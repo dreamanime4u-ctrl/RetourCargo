@@ -1,0 +1,6 @@
+{
+  "name": "RetourCargo",
+  "description": "Moroccan freight transportation marketplace connecting cargo owners and truck drivers across all routes in Morocco, including outbound and return journeys.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

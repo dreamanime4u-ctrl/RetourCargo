@@ -1,0 +1,836 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.Publish
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.data.model.AppLanguage
+import com.example.data.model.CargoRequest
+import com.example.data.model.CargoType
+import com.example.data.model.MoroccanCity
+import com.example.data.model.TruckListing
+import com.example.data.model.TruckType
+import com.example.data.model.UserAccount
+import com.example.data.model.UserRole
+import com.example.data.model.WeightUnit
+import com.example.data.sample.SampleListingsData
+import com.example.domain.ListingValidator
+import com.example.domain.ValidationError
+import com.example.ui.components.CityPickerBottomSheet
+import com.example.ui.components.CitySelectorField
+import com.example.ui.components.Elevated3DCard
+import com.example.ui.components.FreightDatePickerField
+import com.example.ui.components.Primary3DButton
+import com.example.ui.components.Tactile3DChip
+import com.example.ui.components.Tactile3DIconButton
+import com.example.ui.components.TactileSecondaryButton
+import com.example.ui.localization.AppStrings
+import com.example.ui.theme.OrangeGradientBottom
+import com.example.ui.theme.OrangeGradientMid
+import com.example.ui.theme.OrangeGradientTop
+import com.example.ui.theme.OrangeShadowTint
+import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.SuccessGreenContainer
+import kotlinx.coroutines.launch
+
+private enum class PublishMode { DRIVER_TRUCK, CARGO_OWNER }
+private enum class PublishCityTarget { DEPARTURE, DESTINATION }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun PublishScreen(
+    activeUser: UserAccount,
+    availableCities: List<MoroccanCity>,
+    language: AppLanguage,
+    preferredIsCargo: Boolean?,
+    editingTruck: TruckListing?,
+    editingCargo: CargoRequest?,
+    strings: AppStrings,
+    onAddCustomCity: (MoroccanCity) -> Unit,
+    onCancelEdit: () -> Unit,
+    onPublishOrUpdateTruck: suspend (
+        existingId: String?,
+        departureCity: MoroccanCity,
+        destinationCity: MoroccanCity,
+        travelDateIso: String,
+        truckType: TruckType,
+        availableCapacityTons: Double,
+        acceptedCargoTypes: Set<CargoType>,
+        availableSpaceDescription: String,
+        askingPriceMad: Int?,
+        isPriceNegotiable: Boolean,
+        additionalInfo: String,
+        driverName: String,
+        companyName: String?,
+        phoneNumber: String
+    ) -> Result<Unit>,
+    onPublishOrUpdateCargo: suspend (
+        existingId: String?,
+        pickupCity: MoroccanCity,
+        destinationCity: MoroccanCity,
+        cargoType: CargoType,
+        cargoDescription: String,
+        weightValue: Double,
+        weightUnit: WeightUnit,
+        dimensionsOrVolume: String,
+        preferredPickupDateIso: String,
+        preferredDeliveryDateIso: String,
+        budgetMad: Int?,
+        isPriceNegotiable: Boolean,
+        ownerName: String,
+        companyName: String?,
+        phoneNumber: String
+    ) -> Result<Unit>,
+    onNavigateToMyListings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val isEditing = editingTruck != null || editingCargo != null
+
+    var mode by remember(preferredIsCargo, editingTruck, editingCargo, activeUser.role) {
+        mutableStateOf(
+            when {
+                editingCargo != null -> PublishMode.CARGO_OWNER
+                editingTruck != null -> PublishMode.DRIVER_TRUCK
+                preferredIsCargo == true -> PublishMode.CARGO_OWNER
+                preferredIsCargo == false -> PublishMode.DRIVER_TRUCK
+                activeUser.role == UserRole.CARGO_OWNER -> PublishMode.CARGO_OWNER
+                else -> PublishMode.DRIVER_TRUCK
+            }
+        )
+    }
+
+    var departureCity by remember(editingTruck, editingCargo) {
+        mutableStateOf(editingTruck?.departureCity ?: editingCargo?.pickupCity ?: activeUser.homeCity)
+    }
+    var destinationCity by remember(editingTruck, editingCargo) {
+        mutableStateOf(editingTruck?.destinationCity ?: editingCargo?.destinationCity)
+    }
+    var activeCityPicker by remember { mutableStateOf<PublishCityTarget?>(null) }
+
+    // Dates
+    var travelOrPickupDateIso by remember(editingTruck, editingCargo) {
+        mutableStateOf(
+            editingTruck?.travelDateIso
+                ?: editingCargo?.preferredPickupDateIso
+                ?: SampleListingsData.dateOffsetIso(0)
+        )
+    }
+    var deliveryDateIso by remember(editingCargo) {
+        mutableStateOf(editingCargo?.preferredDeliveryDateIso ?: SampleListingsData.dateOffsetIso(1))
+    }
+
+    // Truck fields
+    var truckType by remember(editingTruck) {
+        mutableStateOf(editingTruck?.truckType ?: TruckType.MEDIUM_TRUCK)
+    }
+    var capacityText by remember(editingTruck) {
+        mutableStateOf(editingTruck?.availableCapacityTons?.toString() ?: "")
+    }
+    var acceptedCargoTypes by remember(editingTruck) {
+        mutableStateOf(editingTruck?.acceptedCargoTypes ?: setOf(CargoType.PALLETS, CargoType.GENERAL))
+    }
+    var availableSpaceText by remember(editingTruck) {
+        mutableStateOf(editingTruck?.availableSpaceDescription ?: "")
+    }
+    var additionalInfoText by remember(editingTruck) {
+        mutableStateOf(editingTruck?.additionalInfo(language) ?: "")
+    }
+
+    // Cargo fields
+    var cargoType by remember(editingCargo) {
+        mutableStateOf(editingCargo?.cargoType ?: CargoType.PALLETS)
+    }
+    var cargoDescriptionText by remember(editingCargo) {
+        mutableStateOf(editingCargo?.cargoDescription(language) ?: "")
+    }
+    var weightUnit by remember(editingCargo) {
+        mutableStateOf(editingCargo?.weightUnit ?: WeightUnit.TONS)
+    }
+    var weightText by remember(editingCargo) {
+        mutableStateOf(editingCargo?.weightValue?.toString() ?: "")
+    }
+    var dimensionsText by remember(editingCargo) {
+        mutableStateOf(editingCargo?.dimensionsOrVolume ?: "")
+    }
+
+    // Price & Contact
+    var priceOrBudgetText by remember(editingTruck, editingCargo) {
+        mutableStateOf((editingTruck?.askingPriceMad ?: editingCargo?.budgetMad)?.toString() ?: "")
+    }
+    var isNegotiable by remember(editingTruck, editingCargo) {
+        mutableStateOf(editingTruck?.isPriceNegotiable ?: editingCargo?.isPriceNegotiable ?: true)
+    }
+    var contactName by remember(editingTruck, editingCargo) {
+        mutableStateOf(editingTruck?.driverName ?: editingCargo?.ownerName ?: activeUser.fullName)
+    }
+    var companyName by remember(editingTruck, editingCargo) {
+        mutableStateOf(editingTruck?.companyName ?: editingCargo?.companyName ?: activeUser.companyName)
+    }
+    var phoneNumber by remember(editingTruck, editingCargo) {
+        mutableStateOf(editingTruck?.phoneNumber ?: editingCargo?.phoneNumber ?: activeUser.phoneNumber)
+    }
+
+    LaunchedEffect(activeUser) {
+        if (!isEditing) {
+            if (contactName.isBlank() && activeUser.fullName.isNotBlank()) contactName = activeUser.fullName
+            if (companyName.isBlank() && activeUser.companyName.isNotBlank()) companyName = activeUser.companyName
+            if (phoneNumber.isBlank() && activeUser.phoneNumber.isNotBlank()) phoneNumber = activeUser.phoneNumber
+            if (departureCity == null && activeUser.homeCity != null) departureCity = activeUser.homeCity
+        }
+    }
+
+    var errors by remember { mutableStateOf<Map<String, ValidationError>>(emptyMap()) }
+    var successMessage by remember { mutableStateOf<String?>(null) }
+    var isSubmitting by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            shadowElevation = 2.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isEditing) strings.editListingTitle else strings.publishTitle,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (isEditing) {
+                        TextButton(onClick = onCancelEdit) {
+                            Text(strings.cancelEditButton, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+                Text(
+                    text = strings.publishSubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (!isEditing) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = mode == PublishMode.CARGO_OWNER,
+                            onClick = {
+                                mode = PublishMode.CARGO_OWNER
+                                errors = emptyMap()
+                                successMessage = null
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                            icon = {
+                                Icon(Icons.Rounded.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
+                            },
+                            modifier = Modifier.testTag("publish_mode_cargo")
+                        ) {
+                            Text(strings.roleCargoRequest, maxLines = 1)
+                        }
+                        SegmentedButton(
+                            selected = mode == PublishMode.DRIVER_TRUCK,
+                            onClick = {
+                                mode = PublishMode.DRIVER_TRUCK
+                                errors = emptyMap()
+                                successMessage = null
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                            icon = {
+                                Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
+                            },
+                            modifier = Modifier.testTag("publish_mode_driver")
+                        ) {
+                            Text(strings.roleTruckOffer, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            AnimatedVisibility(visible = successMessage != null) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = SuccessGreenContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = SuccessGreen)
+                            Text(
+                                text = successMessage ?: "",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = SuccessGreen
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        TactileSecondaryButton(
+                            text = strings.viewMyListings,
+                            onClick = onNavigateToMyListings,
+                            minHeight = 48.dp,
+                            modifier = Modifier.testTag("publish_view_my_listings_button")
+                        )
+                    }
+                }
+            }
+
+            // Route & Dates Card
+            Elevated3DCard(
+                cornerRadius = 20.dp,
+                restingElevation = 5.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CitySelectorField(
+                                label = if (mode == PublishMode.DRIVER_TRUCK) strings.currentCityLabel else strings.pickupCityLabel,
+                                city = departureCity,
+                                placeholder = strings.selectCityHint,
+                                language = language,
+                                errorText = strings.validationMessage(errors["departure"]),
+                                testTag = "publish_departure_city",
+                                onClick = { activeCityPicker = PublishCityTarget.DEPARTURE }
+                            )
+                            CitySelectorField(
+                                label = strings.destinationCityLabel,
+                                city = destinationCity,
+                                placeholder = strings.selectCityHint,
+                                language = language,
+                                errorText = strings.validationMessage(errors["destination"]),
+                                testTag = "publish_destination_city",
+                                onClick = { activeCityPicker = PublishCityTarget.DESTINATION }
+                            )
+                        }
+                        Tactile3DIconButton(
+                            onClick = {
+                                val temp = departureCity
+                                departureCity = destinationCity
+                                destinationCity = temp
+                            },
+                            icon = Icons.Rounded.SwapVert,
+                            contentDescription = strings.swapCitiesDesc,
+                            gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
+                            shadowColor = OrangeShadowTint,
+                            iconTint = Color.White,
+                            borderColor = Color.White.copy(alpha = 0.25f),
+                            size = 48.dp,
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 14.dp)
+                        )
+                    }
+
+                    FreightDatePickerField(
+                        label = if (mode == PublishMode.DRIVER_TRUCK) strings.travelDateLabel else strings.pickupDateLabel,
+                        selectedDateIso = travelOrPickupDateIso,
+                        language = language,
+                        strings = strings,
+                        errorText = strings.validationMessage(errors["date"] ?: errors["pickupDate"]),
+                        testTag = "publish_date_field",
+                        onDateSelected = { travelOrPickupDateIso = it }
+                    )
+
+                    if (mode == PublishMode.CARGO_OWNER) {
+                        FreightDatePickerField(
+                            label = strings.deliveryDateLabel,
+                            selectedDateIso = deliveryDateIso,
+                            language = language,
+                            strings = strings,
+                            errorText = strings.validationMessage(errors["deliveryDate"]),
+                            testTag = "publish_delivery_date_field",
+                            onDateSelected = { deliveryDateIso = it }
+                        )
+                    }
+                }
+            }
+
+            // Specs Card
+            Elevated3DCard(
+                cornerRadius = 20.dp,
+                restingElevation = 5.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (mode == PublishMode.DRIVER_TRUCK) {
+                        Text(
+                            text = strings.truckTypeLabel,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TruckType.entries.forEach { type ->
+                                Tactile3DChip(
+                                    text = strings.truckTypeName(type),
+                                    selected = truckType == type,
+                                    onClick = { truckType = type }
+                                )
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = capacityText,
+                            onValueChange = { capacityText = it },
+                            label = { Text(strings.availableCapacityInputLabel) },
+                            suffix = { Text(strings.tonsUnit) },
+                            isError = errors["capacity"] != null,
+                            supportingText = errors["capacity"]?.let { { Text(strings.validationMessage(it) ?: "") } },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("publish_capacity_input")
+                        )
+
+                        Text(
+                            text = strings.acceptedCargoTypesLabel,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            CargoType.entries.forEach { cType ->
+                                val selected = cType in acceptedCargoTypes
+                                Tactile3DChip(
+                                    text = strings.cargoTypeName(cType),
+                                    selected = selected,
+                                    onClick = {
+                                        acceptedCargoTypes = if (selected) {
+                                            acceptedCargoTypes - cType
+                                        } else {
+                                            acceptedCargoTypes + cType
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                        errors["acceptedCargo"]?.let { err ->
+                            Text(
+                                text = strings.validationMessage(err) ?: "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = availableSpaceText,
+                            onValueChange = { availableSpaceText = it },
+                            label = { Text(strings.availableSpaceInputLabel) },
+                            placeholder = { Text(strings.availableSpacePlaceholder) },
+                            isError = errors["space"] != null,
+                            supportingText = errors["space"]?.let { { Text(strings.validationMessage(it) ?: "") } },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("publish_space_input")
+                        )
+
+                        OutlinedTextField(
+                            value = additionalInfoText,
+                            onValueChange = { additionalInfoText = it },
+                            label = { Text(strings.additionalInfoInputLabel) },
+                            placeholder = { Text(strings.additionalInfoPlaceholder) },
+                            maxLines = 3,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Text(
+                            text = strings.cargoTypeLabel,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CargoType.entries.forEach { type ->
+                                Tactile3DChip(
+                                    text = strings.cargoTypeName(type),
+                                    selected = cargoType == type,
+                                    onClick = { cargoType = type }
+                                )
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = cargoDescriptionText,
+                            onValueChange = { cargoDescriptionText = it },
+                            label = { Text(strings.cargoDescriptionInputLabel) },
+                            placeholder = { Text(strings.cargoDescriptionPlaceholder) },
+                            isError = errors["description"] != null,
+                            supportingText = errors["description"]?.let { { Text(strings.validationMessage(it) ?: "") } },
+                            maxLines = 3,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("publish_description_input")
+                        )
+
+                        // Weight + Unit Toggle (KG or Tons)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(strings.weightUnitLabel, style = MaterialTheme.typography.labelLarge)
+                            Tactile3DChip(
+                                text = strings.tonsUnit,
+                                selected = weightUnit == WeightUnit.TONS,
+                                onClick = { weightUnit = WeightUnit.TONS }
+                            )
+                            Tactile3DChip(
+                                text = strings.kgUnit,
+                                selected = weightUnit == WeightUnit.KG,
+                                onClick = { weightUnit = WeightUnit.KG }
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = weightText,
+                            onValueChange = { weightText = it },
+                            label = { Text(strings.cargoWeightInputLabel) },
+                            suffix = { Text(strings.weightUnitName(weightUnit)) },
+                            isError = errors["weight"] != null,
+                            supportingText = errors["weight"]?.let { { Text(strings.validationMessage(it) ?: "") } },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("publish_weight_input")
+                        )
+
+                        OutlinedTextField(
+                            value = dimensionsText,
+                            onValueChange = { dimensionsText = it },
+                            label = { Text(strings.dimensionsOptionalLabel) },
+                            placeholder = { Text(strings.dimensionsPlaceholder) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("publish_dimensions_input")
+                        )
+                    }
+
+                    // Price / Budget + Negotiable Switch
+                    OutlinedTextField(
+                        value = priceOrBudgetText,
+                        onValueChange = { priceOrBudgetText = it.filter { ch -> ch.isDigit() } },
+                        label = {
+                            Text(
+                                if (mode == PublishMode.DRIVER_TRUCK) strings.priceOptionalLabel else strings.budgetOptionalLabel
+                            )
+                        },
+                        suffix = { Text(strings.madUnit) },
+                        isError = errors["price"] != null,
+                        supportingText = errors["price"]?.let { { Text(strings.validationMessage(it) ?: "") } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("publish_price_input")
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = strings.negotiableSwitchLabel,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Switch(
+                            checked = isNegotiable,
+                            onCheckedChange = { isNegotiable = it },
+                            modifier = Modifier.testTag("publish_negotiable_switch")
+                        )
+                    }
+                }
+            }
+
+            // Contact Card
+            Elevated3DCard(
+                cornerRadius = 20.dp,
+                restingElevation = 5.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = strings.contactLabel,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    OutlinedTextField(
+                        value = contactName,
+                        onValueChange = { contactName = it },
+                        label = { Text(strings.contactNameLabel) },
+                        isError = errors["name"] != null,
+                        supportingText = errors["name"]?.let { { Text(strings.validationMessage(it) ?: "") } },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("publish_name_input")
+                    )
+                    OutlinedTextField(
+                        value = companyName,
+                        onValueChange = { companyName = it },
+                        label = { Text(strings.companyOptionalLabel) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = phoneNumber,
+                        onValueChange = { phoneNumber = it },
+                        label = { Text(strings.phoneNumberLabel) },
+                        placeholder = { Text(strings.phonePlaceholder) },
+                        isError = errors["phone"] != null,
+                        supportingText = errors["phone"]?.let { { Text(strings.validationMessage(it) ?: "") } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("publish_phone_input")
+                    )
+                }
+            }
+
+            val btnLabel = when {
+                mode == PublishMode.DRIVER_TRUCK && editingTruck != null -> strings.updateTruckButton
+                mode == PublishMode.DRIVER_TRUCK -> strings.publishTruckButton
+                editingCargo != null -> strings.updateCargoButton
+                else -> strings.publishCargoButton
+            }
+            Primary3DButton(
+                text = btnLabel,
+                icon = Icons.Rounded.Publish,
+                enabled = !isSubmitting,
+                onClick = {
+                    successMessage = null
+                    if (mode == PublishMode.DRIVER_TRUCK) {
+                        val validation = ListingValidator.validateTruckListing(
+                            departureCity = departureCity,
+                            destinationCity = destinationCity,
+                            travelDateIso = travelOrPickupDateIso,
+                            capacityText = capacityText,
+                            acceptedCargoTypes = acceptedCargoTypes,
+                            availableSpace = availableSpaceText,
+                            priceText = priceOrBudgetText,
+                            isNegotiable = isNegotiable,
+                            contactName = contactName,
+                            phoneNumber = phoneNumber
+                        )
+                        errors = validation
+                        if (validation.isEmpty()) {
+                            isSubmitting = true
+                            coroutineScope.launch {
+                                val res = onPublishOrUpdateTruck(
+                                    editingTruck?.id,
+                                    departureCity!!,
+                                    destinationCity!!,
+                                    travelOrPickupDateIso,
+                                    truckType,
+                                    capacityText.replace(",", ".").toDouble(),
+                                    acceptedCargoTypes,
+                                    availableSpaceText,
+                                    priceOrBudgetText.toIntOrNull(),
+                                    isNegotiable,
+                                    additionalInfoText,
+                                    contactName,
+                                    companyName,
+                                    phoneNumber
+                                )
+                                isSubmitting = false
+                                if (res.isSuccess) {
+                                    successMessage = if (editingTruck != null) {
+                                        strings.updateSuccessMsg
+                                    } else {
+                                        strings.publishSuccessTruck
+                                    }
+                                    if (editingTruck == null) {
+                                        destinationCity = null
+                                        capacityText = ""
+                                        availableSpaceText = ""
+                                        additionalInfoText = ""
+                                        priceOrBudgetText = ""
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        val validation = ListingValidator.validateCargoRequest(
+                            pickupCity = departureCity,
+                            destinationCity = destinationCity,
+                            cargoDescription = cargoDescriptionText,
+                            weightText = weightText,
+                            weightUnit = weightUnit,
+                            pickupDateIso = travelOrPickupDateIso,
+                            deliveryDateIso = deliveryDateIso,
+                            budgetText = priceOrBudgetText,
+                            isNegotiable = isNegotiable,
+                            contactName = contactName,
+                            phoneNumber = phoneNumber
+                        )
+                        errors = validation
+                        if (validation.isEmpty()) {
+                            isSubmitting = true
+                            coroutineScope.launch {
+                                val res = onPublishOrUpdateCargo(
+                                    editingCargo?.id,
+                                    departureCity!!,
+                                    destinationCity!!,
+                                    cargoType,
+                                    cargoDescriptionText,
+                                    weightText.replace(",", ".").toDouble(),
+                                    weightUnit,
+                                    dimensionsText,
+                                    travelOrPickupDateIso,
+                                    deliveryDateIso,
+                                    priceOrBudgetText.toIntOrNull(),
+                                    isNegotiable,
+                                    contactName,
+                                    companyName,
+                                    phoneNumber
+                                )
+                                isSubmitting = false
+                                if (res.isSuccess) {
+                                    successMessage = if (editingCargo != null) {
+                                        strings.updateSuccessMsg
+                                    } else {
+                                        strings.publishSuccessCargo
+                                    }
+                                    if (editingCargo == null) {
+                                        destinationCity = null
+                                        cargoDescriptionText = ""
+                                        weightText = ""
+                                        dimensionsText = ""
+                                        priceOrBudgetText = ""
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("publish_submit_button")
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+
+    if (activeCityPicker != null) {
+        val current = when (activeCityPicker) {
+            PublishCityTarget.DEPARTURE -> departureCity
+            PublishCityTarget.DESTINATION -> destinationCity
+            null -> null
+        }
+        CityPickerBottomSheet(
+            cities = availableCities,
+            language = language,
+            strings = strings,
+            selectedCity = current,
+            allowClear = false,
+            onCitySelected = { chosen ->
+                if (chosen != null) {
+                    when (activeCityPicker) {
+                        PublishCityTarget.DEPARTURE -> departureCity = chosen
+                        PublishCityTarget.DESTINATION -> destinationCity = chosen
+                        null -> Unit
+                    }
+                }
+            },
+            onCustomCityAdded = onAddCustomCity,
+            onDismiss = { activeCityPicker = null }
+        )
+    }
+}

@@ -1,0 +1,309 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.data.model.AppLanguage
+import com.example.data.model.CargoRequest
+import com.example.data.model.ListingStatus
+import com.example.data.model.TruckListing
+import com.example.ui.components.CargoRequestCard
+import com.example.ui.components.EmptyStateView
+import com.example.ui.components.Tactile3DChip
+import com.example.ui.components.TactileSecondaryButton
+import com.example.ui.components.TruckListingCard
+import com.example.ui.localization.AppStrings
+
+private enum class MyListingsTab { TRUCKS, CARGO }
+
+private sealed interface DeleteTarget {
+    data class Truck(val item: TruckListing) : DeleteTarget
+    data class Cargo(val item: CargoRequest) : DeleteTarget
+}
+
+@Composable
+fun MyListingsScreen(
+    myTrucks: List<TruckListing>,
+    myCargo: List<CargoRequest>,
+    favoriteIds: Set<String>,
+    truckMatchCounts: Map<String, Int>,
+    cargoMatchCounts: Map<String, Int>,
+    language: AppLanguage,
+    strings: AppStrings,
+    onUpdateTruckStatus: (TruckListing, ListingStatus) -> Unit,
+    onUpdateCargoStatus: (CargoRequest, ListingStatus) -> Unit,
+    onEditTruck: (TruckListing) -> Unit,
+    onEditCargo: (CargoRequest) -> Unit,
+    onDeleteTruck: (TruckListing) -> Unit,
+    onDeleteCargo: (CargoRequest) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onCallPhone: (String) -> Unit,
+    onOpenTruckDetail: (TruckListing) -> Unit,
+    onOpenCargoDetail: (CargoRequest) -> Unit,
+    onNavigateToPublish: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedTab by remember { mutableStateOf(MyListingsTab.TRUCKS) }
+    var pendingDelete by remember { mutableStateOf<DeleteTarget?>(null) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            shadowElevation = 2.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                Text(
+                    text = strings.myListingsTitle,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = strings.myListingsSubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = selectedTab == MyListingsTab.TRUCKS,
+                        onClick = { selectedTab = MyListingsTab.TRUCKS },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        icon = {
+                            Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
+                        },
+                        modifier = Modifier.testTag("my_listings_trucks_tab")
+                    ) {
+                        Text("${strings.myTrucksTab} (${myTrucks.size})", maxLines = 1)
+                    }
+                    SegmentedButton(
+                        selected = selectedTab == MyListingsTab.CARGO,
+                        onClick = { selectedTab = MyListingsTab.CARGO },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        icon = {
+                            Icon(Icons.Rounded.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
+                        },
+                        modifier = Modifier.testTag("my_listings_cargo_tab")
+                    ) {
+                        Text("${strings.myCargoTab} (${myCargo.size})", maxLines = 1)
+                    }
+                }
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (selectedTab == MyListingsTab.TRUCKS) {
+                if (myTrucks.isEmpty()) {
+                    item {
+                        EmptyStateView(
+                            title = strings.emptyMyListingsTitle,
+                            subtitle = strings.emptyMyListingsSubtitle,
+                            actionLabel = strings.createFirstListing,
+                            onAction = onNavigateToPublish
+                        )
+                    }
+                } else {
+                    items(myTrucks, key = { it.id }) { truck ->
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TruckListingCard(
+                                listing = truck,
+                                language = language,
+                                strings = strings,
+                                isFavorite = truck.id in favoriteIds,
+                                onToggleFavorite = { onToggleFavorite(truck.id) },
+                                onCallClick = { onCallPhone(truck.phoneNumber) },
+                                onDetailsClick = { onOpenTruckDetail(truck) }
+                            )
+                            StatusSelectorRow(
+                                currentStatus = truck.status,
+                                strings = strings,
+                                onStatusSelected = { status -> onUpdateTruckStatus(truck, status) }
+                            )
+                            ListingManagementRow(
+                                matchCount = truckMatchCounts[truck.id] ?: 0,
+                                strings = strings,
+                                onMatchesClick = { onOpenTruckDetail(truck) },
+                                onEditClick = { onEditTruck(truck) },
+                                onDeleteClick = { pendingDelete = DeleteTarget.Truck(truck) }
+                            )
+                        }
+                    }
+                }
+            } else {
+                if (myCargo.isEmpty()) {
+                    item {
+                        EmptyStateView(
+                            title = strings.emptyMyListingsTitle,
+                            subtitle = strings.emptyMyListingsSubtitle,
+                            actionLabel = strings.createFirstListing,
+                            onAction = onNavigateToPublish
+                        )
+                    }
+                } else {
+                    items(myCargo, key = { it.id }) { cargo ->
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CargoRequestCard(
+                                request = cargo,
+                                language = language,
+                                strings = strings,
+                                isFavorite = cargo.id in favoriteIds,
+                                onToggleFavorite = { onToggleFavorite(cargo.id) },
+                                onCallClick = { onCallPhone(cargo.phoneNumber) },
+                                onDetailsClick = { onOpenCargoDetail(cargo) }
+                            )
+                            StatusSelectorRow(
+                                currentStatus = cargo.status,
+                                strings = strings,
+                                onStatusSelected = { status -> onUpdateCargoStatus(cargo, status) }
+                            )
+                            ListingManagementRow(
+                                matchCount = cargoMatchCounts[cargo.id] ?: 0,
+                                strings = strings,
+                                onMatchesClick = { onOpenCargoDetail(cargo) },
+                                onEditClick = { onEditCargo(cargo) },
+                                onDeleteClick = { pendingDelete = DeleteTarget.Cargo(cargo) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(strings.deleteConfirmTitle) },
+            text = { Text(strings.deleteConfirmMessage) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        when (target) {
+                            is DeleteTarget.Truck -> onDeleteTruck(target.item)
+                            is DeleteTarget.Cargo -> onDeleteCargo(target.item)
+                        }
+                        pendingDelete = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(strings.confirmDelete)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(strings.cancel)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun StatusSelectorRow(
+    currentStatus: ListingStatus,
+    strings: AppStrings,
+    onStatusSelected: (ListingStatus) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        ListingStatus.entries.forEach { status ->
+            Tactile3DChip(
+                text = strings.statusName(status),
+                selected = currentStatus == status,
+                accentOrange = status == ListingStatus.ACTIVE,
+                onClick = { onStatusSelected(status) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ListingManagementRow(
+    matchCount: Int,
+    strings: AppStrings,
+    onMatchesClick: () -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        TactileSecondaryButton(
+            text = "${strings.findMatchesAction} ($matchCount)",
+            icon = Icons.Rounded.AutoAwesome,
+            onClick = onMatchesClick,
+            modifier = Modifier.weight(1.3f)
+        )
+        TactileSecondaryButton(
+            text = strings.editAction,
+            icon = Icons.Rounded.Edit,
+            onClick = onEditClick,
+            modifier = Modifier.weight(1f)
+        )
+        TactileSecondaryButton(
+            text = "",
+            icon = Icons.Rounded.DeleteOutline,
+            isDestructive = true,
+            onClick = onDeleteClick,
+            modifier = Modifier.weight(0.55f)
+        )
+    }
+}
