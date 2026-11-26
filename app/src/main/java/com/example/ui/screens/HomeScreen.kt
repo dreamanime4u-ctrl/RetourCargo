@@ -327,7 +327,7 @@ fun HomeScreen(
                     }
 
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val stackCities = maxWidth < 290.dp
+                        val stackCities = maxWidth < 285.dp
                         if (stackCities) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -339,6 +339,9 @@ fun HomeScreen(
                                     cities = availableCities,
                                     placeholder = strings.selectCityHint,
                                     language = language,
+                                    dropdownTitle = strings.chooseDepartureCityTitle,
+                                    searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                                    emptySearchText = strings.noCitiesFoundText,
                                     leadingIconTint = NavyPrimary,
                                     compact = true,
                                     isError = routeValidationAttempted && departureCity == null,
@@ -351,6 +354,9 @@ fun HomeScreen(
                                     cities = destinationOptions,
                                     placeholder = strings.selectCityHint,
                                     language = language,
+                                    dropdownTitle = strings.chooseDestinationCityTitle,
+                                    searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                                    emptySearchText = strings.noCitiesFoundText,
                                     leadingIconTint = OrangeAccent,
                                     compact = true,
                                     isError = (routeValidationAttempted || destinationResetWarning) && destinationCity == null,
@@ -362,7 +368,7 @@ fun HomeScreen(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 CityDropdownField(
                                     label = strings.departureCityLabel,
@@ -370,6 +376,9 @@ fun HomeScreen(
                                     cities = availableCities,
                                     placeholder = strings.selectCityHint,
                                     language = language,
+                                    dropdownTitle = strings.chooseDepartureCityTitle,
+                                    searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                                    emptySearchText = strings.noCitiesFoundText,
                                     leadingIconTint = NavyPrimary,
                                     compact = true,
                                     isError = routeValidationAttempted && departureCity == null,
@@ -388,7 +397,6 @@ fun HomeScreen(
                                     },
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
-                                        .size(40.dp)
                                         .testTag("home_swap_cities_button")
                                 ) {
                                     Icon(
@@ -396,7 +404,7 @@ fun HomeScreen(
                                         contentDescription = strings.swapCitiesDesc,
                                         tint = OrangeAccent,
                                         modifier = Modifier
-                                            .size(28.dp)
+                                            .size(26.dp)
                                             .rotate(swapRotation)
                                     )
                                 }
@@ -407,6 +415,9 @@ fun HomeScreen(
                                     cities = destinationOptions,
                                     placeholder = strings.selectCityHint,
                                     language = language,
+                                    dropdownTitle = strings.chooseDestinationCityTitle,
+                                    searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                                    emptySearchText = strings.noCitiesFoundText,
                                     leadingIconTint = OrangeAccent,
                                     compact = true,
                                     isError = (routeValidationAttempted || destinationResetWarning) && destinationCity == null,

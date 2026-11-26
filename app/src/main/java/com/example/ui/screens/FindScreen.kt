@@ -261,6 +261,9 @@ fun FindScreen(
                                         cities = availableCities,
                                         placeholder = strings.selectCityHint,
                                         language = language,
+                                        dropdownTitle = strings.chooseDepartureCityTitle,
+                                        searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                                        emptySearchText = strings.noCitiesFoundText,
                                         errorText = if (routeValidationAttempted && filter.departureCity == null) {
                                             strings.errRequiredDeparture
                                         } else {
@@ -288,6 +291,9 @@ fun FindScreen(
                                         cities = destinationOptions,
                                         placeholder = strings.selectCityHint,
                                         language = language,
+                                        dropdownTitle = strings.chooseDestinationCityTitle,
+                                        searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                                        emptySearchText = strings.noCitiesFoundText,
                                         errorText = when {
                                             destinationResetWarning && filter.destinationCity == null -> strings.destinationResetNotice
                                             routeValidationAttempted && filter.destinationCity == null -> strings.errRequiredDestination

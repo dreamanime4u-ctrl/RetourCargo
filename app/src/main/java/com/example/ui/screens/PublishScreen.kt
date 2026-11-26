@@ -359,6 +359,9 @@ fun PublishScreen(
                                 cities = availableCities,
                                 placeholder = strings.selectCityHint,
                                 language = language,
+                                dropdownTitle = if (mode == PublishMode.DRIVER_TRUCK) strings.chooseDepartureCityTitle else strings.pickupCityLabel,
+                                searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                                emptySearchText = strings.noCitiesFoundText,
                                 errorText = strings.validationMessage(errors["departure"]),
                                 testTag = "publish_departure_city",
                                 onCitySelected = { chosen ->
@@ -379,6 +382,9 @@ fun PublishScreen(
                                 cities = destinationOptions,
                                 placeholder = strings.selectCityHint,
                                 language = language,
+                                dropdownTitle = strings.chooseDestinationCityTitle,
+                                searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                                emptySearchText = strings.noCitiesFoundText,
                                 errorText = if (destinationResetWarning && destinationCity == null) {
                                     strings.destinationResetNotice
                                 } else {

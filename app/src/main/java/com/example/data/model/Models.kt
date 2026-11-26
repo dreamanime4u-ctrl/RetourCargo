@@ -1,5 +1,7 @@
 package com.example.data.model
 
+import java.text.Normalizer
+
 enum class AppLanguage(val code: String) {
     ARABIC("ar"),
     FRENCH("fr");
@@ -98,12 +100,29 @@ data class MoroccanCity(
     }
 
     fun matchesQuery(query: String): Boolean {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) return true
-        return nameFr.lowercase().contains(q) ||
-            nameAr.contains(q) ||
-            regionFr.lowercase().contains(q) ||
-            regionAr.contains(q)
+        val raw = query.trim()
+        if (raw.isEmpty()) return true
+        val normQuery = normalizeForSearch(raw)
+        return normalizeForSearch(nameFr).contains(normQuery) ||
+            normalizeForSearch(nameAr).contains(normQuery)
+    }
+
+    private fun normalizeForSearch(input: String): String {
+        val stripped = Normalizer.normalize(input, Normalizer.Form.NFD)
+            .replace("\\p{Mn}+".toRegex(), "")
+        return buildString(stripped.length) {
+            for (ch in stripped.lowercase()) {
+                when (ch) {
+                    'أ', 'إ', 'آ', 'ٱ' -> append('ا')
+                    'ى' -> append('ي')
+                    'ة' -> append('ه')
+                    'ؤ' -> append('و')
+                    'ئ' -> append('ي')
+                    '\u0640' -> Unit // tatweel
+                    else -> append(ch)
+                }
+            }
+        }
     }
 
     companion object {

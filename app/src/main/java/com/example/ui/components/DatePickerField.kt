@@ -1,27 +1,40 @@
 package com.example.ui.components
 
+import android.view.WindowManager
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CalendarToday
@@ -29,20 +42,23 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,18 +66,37 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.example.data.model.AppLanguage
 import com.example.data.model.MoroccanCity
 import com.example.ui.localization.AppStrings
@@ -72,6 +107,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.roundToInt
 
 @Composable
 fun CityDropdownField(
@@ -83,6 +119,17 @@ fun CityDropdownField(
     onCitySelected: (MoroccanCity) -> Unit,
     testTag: String,
     modifier: Modifier = Modifier,
+    dropdownTitle: String = label,
+    searchPlaceholder: String = if (language == AppLanguage.ARABIC) {
+        "ابحث عن مدينة بكتابة اسمها..."
+    } else {
+        "Rechercher une ville par son nom..."
+    },
+    emptySearchText: String = if (language == AppLanguage.ARABIC) {
+        "لم يتم العثور على مدينة"
+    } else {
+        "Aucune ville trouvée"
+    },
     errorText: String? = null,
     isError: Boolean = false,
     leadingIcon: ImageVector = Icons.Rounded.LocationOn,
@@ -94,9 +141,28 @@ fun CityDropdownField(
     onClear: (() -> Unit)? = null
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     var fieldWidthPx by remember { mutableIntStateOf(0) }
+    var anchorBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
     val density = LocalDensity.current
-    val menuScrollState = rememberScrollState()
+    val layoutDirection = LocalLayoutDirection.current
+    val listState = rememberLazyListState()
+
+    val filteredCities = remember(searchQuery, cities) {
+        cities.filter { it.matchesQuery(searchQuery) }
+    }
+
+    LaunchedEffect(expanded) {
+        if (!expanded) {
+            searchQuery = ""
+        }
+    }
+
+    LaunchedEffect(searchQuery) {
+        if (expanded && filteredCities.isNotEmpty()) {
+            listState.scrollToItem(0)
+        }
+    }
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -116,15 +182,18 @@ fun CityDropdownField(
         label = "city_dropdown_arrow"
     )
     val shape = RoundedCornerShape(14.dp)
-    val minHeight = if (compact) 62.dp else 66.dp
+    val minHeight = if (compact) 64.dp else 66.dp
 
     val fieldWidthDp = with(density) { fieldWidthPx.toDp() }
-    val menuWidth = if (fieldWidthDp > 220.dp) fieldWidthDp else 220.dp
+    val popupWidth = if (fieldWidthDp >= 272.dp) fieldWidthDp else 284.dp
 
     Column(modifier = modifier) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    anchorBoundsInWindow = coords.boundsInWindow()
+                }
                 .onSizeChanged { fieldWidthPx = it.width }
         ) {
             Box(
@@ -142,7 +211,10 @@ fun CityDropdownField(
             ) {
                 val showErrorBorder = isError || errorText != null
                 Surface(
-                    onClick = { expanded = true },
+                    onClick = {
+                        searchQuery = ""
+                        expanded = true
+                    },
                     interactionSource = interactionSource,
                     shape = shape,
                     color = Color.Transparent,
@@ -160,25 +232,70 @@ fun CityDropdownField(
                         .defaultMinSize(minHeight = minHeight)
                         .testTag(testTag)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
-                            .padding(
-                                horizontal = if (compact) 10.dp else 12.dp,
-                                vertical = if (compact) 8.dp else 10.dp
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 10.dp)
-                    ) {
-                        if (compact) {
-                            Icon(
-                                imageVector = leadingIcon,
-                                contentDescription = null,
-                                tint = leadingIconTint,
-                                modifier = Modifier.size(19.dp)
+                    if (compact) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 17.sp
+                                ),
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 2,
+                                modifier = Modifier.fillMaxWidth()
                             )
-                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = leadingIcon,
+                                    contentDescription = null,
+                                    tint = leadingIconTint,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Text(
+                                    text = selectedCity?.displayName(language) ?: placeholder,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontWeight = if (selectedCity != null) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 14.5.sp
+                                    ),
+                                    color = if (selectedCity != null) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = if (expanded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .size(19.dp)
+                                        .rotate(arrowRotation)
+                                )
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(36.dp)
@@ -192,173 +309,423 @@ fun CityDropdownField(
                                     modifier = Modifier.size(19.dp)
                                 )
                             }
-                        }
 
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(if (compact) 1.dp else 2.dp))
-                            Text(
-                                text = selectedCity?.displayName(language) ?: placeholder,
-                                style = (if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge).copy(
-                                    fontWeight = if (selectedCity != null) FontWeight.Bold else FontWeight.Medium
-                                ),
-                                color = if (selectedCity != null) {
-                                    MaterialTheme.colorScheme.onSurface
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        if (allowClear && selectedCity != null && onClear != null && !compact) {
-                            IconButton(
-                                onClick = {
-                                    expanded = false
-                                    onClear()
-                                },
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .testTag("${testTag}_clear")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = clearLabel.ifBlank { null },
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
-                        }
-
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = if (expanded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .size(if (compact) 20.dp else 22.dp)
-                                .rotate(arrowRotation)
-                        )
-                    }
-                }
-            }
-
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                scrollState = menuScrollState,
-                shape = RoundedCornerShape(16.dp),
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 3.dp,
-                shadowElevation = 8.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier
-                    .width(menuWidth)
-                    .heightIn(max = 310.dp)
-                    .testTag("${testTag}_menu")
-            ) {
-                if (allowClear && selectedCity != null && onClear != null && clearLabel.isNotBlank()) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = clearLabel,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.error,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onClear()
-                        },
-                        modifier = Modifier.testTag("${testTag}_clear_option")
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                }
-
-                cities.forEach { city ->
-                    val isSelected = selectedCity?.id == city.id
-                    DropdownMenuItem(
-                        text = {
-                            Column(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = city.displayName(language),
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 2
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = selectedCity?.displayName(language) ?: placeholder,
                                     style = MaterialTheme.typography.bodyLarge.copy(
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        fontWeight = if (selectedCity != null) FontWeight.Bold else FontWeight.Medium
                                     ),
-                                    color = if (isSelected) {
-                                        MaterialTheme.colorScheme.secondary
-                                    } else {
+                                    color = if (selectedCity != null) {
                                         MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
                                     },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                val region = city.regionName(language)
-                                if (region.isNotBlank()) {
-                                    Text(
-                                        text = region,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                            }
+
+                            if (allowClear && selectedCity != null && onClear != null) {
+                                IconButton(
+                                    onClick = {
+                                        expanded = false
+                                        onClear()
+                                    },
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .testTag("${testTag}_clear")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = clearLabel.ifBlank { null },
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(17.dp)
                                     )
                                 }
                             }
-                        },
-                        leadingIcon = {
+
                             Icon(
-                                imageVector = Icons.Rounded.LocationOn,
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
                                 contentDescription = null,
-                                tint = if (isSelected) {
-                                    MaterialTheme.colorScheme.secondary
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
-                                modifier = Modifier.size(18.dp)
+                                tint = if (expanded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .rotate(arrowRotation)
                             )
-                        },
-                        trailingIcon = if (isSelected) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                        onClick = {
-                            expanded = false
-                            onCitySelected(city)
-                        },
-                        modifier = Modifier
-                            .background(
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-                                } else {
-                                    Color.Transparent
-                                }
-                            )
-                            .testTag("${testTag}_option_${city.id}")
+                        }
+                    }
+                }
+            }
+
+            if (expanded) {
+                Dialog(
+                    onDismissRequest = { expanded = false },
+                    properties = DialogProperties(
+                        usePlatformDefaultWidth = false,
+                        decorFitsSystemWindows = false,
+                        dismissOnBackPress = true,
+                        dismissOnClickOutside = false
                     )
+                ) {
+                    val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+                    SideEffect {
+                        dialogWindow?.let { window ->
+                            window.setDimAmount(0f)
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                            @Suppress("DEPRECATION")
+                            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                        }
+                    }
+
+                    val keyboardController = LocalSoftwareKeyboardController.current
+                    val focusRequester = remember { FocusRequester() }
+                    val searchInteractionSource = remember { MutableInteractionSource() }
+                    val backdropInteractionSource = remember { MutableInteractionSource() }
+                    val cardInteractionSource = remember { MutableInteractionSource() }
+
+                    LaunchedEffect(searchInteractionSource) {
+                        searchInteractionSource.interactions.collect { interaction ->
+                            if (interaction is PressInteraction.Release) {
+                                focusRequester.requestFocus()
+                                keyboardController?.show()
+                            }
+                        }
+                    }
+
+                    var containerSize by remember { mutableStateOf(IntSize.Zero) }
+                    var popupSize by remember { mutableStateOf(IntSize.Zero) }
+
+                    val horizontalPaddingPx = with(density) { 10.dp.roundToPx() }
+                    val verticalMarginPx = with(density) { 6.dp.roundToPx() }
+                    val safeTopPx = WindowInsets.statusBars.getTop(density)
+                    val safeBottomPx = maxOf(
+                        WindowInsets.navigationBars.getBottom(density),
+                        WindowInsets.ime.getBottom(density)
+                    )
+
+                    val availableBottomLimit = (containerSize.height - safeBottomPx - verticalMarginPx)
+                        .coerceAtLeast(safeTopPx + verticalMarginPx)
+                    val maxDropdownHeightPx = (availableBottomLimit - safeTopPx - verticalMarginPx)
+                        .coerceAtLeast(with(density) { 180.dp.roundToPx() })
+                    val maxDropdownHeightDp = with(density) { maxDropdownHeightPx.toDp() }
+
+                    val anchor = anchorBoundsInWindow
+                    val maxX = (containerSize.width - popupSize.width - horizontalPaddingPx)
+                        .coerceAtLeast(horizontalPaddingPx)
+                    val rawX = if (anchor != null) {
+                        if (layoutDirection == LayoutDirection.Rtl) {
+                            anchor.right.roundToInt() - popupSize.width
+                        } else {
+                            anchor.left.roundToInt()
+                        }
+                    } else {
+                        horizontalPaddingPx
+                    }
+                    val x = rawX.coerceIn(horizontalPaddingPx, maxX)
+
+                    val y = if (anchor != null) {
+                        val spaceBelow = availableBottomLimit - anchor.bottom.roundToInt() - verticalMarginPx
+                        val spaceAbove = anchor.top.roundToInt() - safeTopPx - verticalMarginPx
+                        if (spaceBelow >= popupSize.height || spaceBelow >= spaceAbove) {
+                            (anchor.bottom.roundToInt() + verticalMarginPx)
+                                .coerceAtMost(
+                                    (availableBottomLimit - popupSize.height)
+                                        .coerceAtLeast(safeTopPx + verticalMarginPx)
+                                )
+                        } else {
+                            (anchor.top.roundToInt() - popupSize.height - verticalMarginPx)
+                                .coerceAtLeast(safeTopPx + verticalMarginPx)
+                        }
+                    } else {
+                        safeTopPx + verticalMarginPx
+                    }
+
+                    val isPositioned = containerSize.width > 0 && popupSize.height > 0
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .onSizeChanged { containerSize = it }
+                            .clickable(
+                                interactionSource = backdropInteractionSource,
+                                indication = null
+                            ) {
+                                keyboardController?.hide()
+                                expanded = false
+                            }
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 3.dp,
+                            shadowElevation = 10.dp,
+                            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
+                            modifier = Modifier
+                                .absoluteOffset { IntOffset(x, y) }
+                                .width(popupWidth)
+                                .heightIn(max = maxDropdownHeightDp)
+                                .onSizeChanged { popupSize = it }
+                                .alpha(if (isPositioned) 1f else 0f)
+                                .clickable(
+                                    interactionSource = cardInteractionSource,
+                                    indication = null
+                                ) {
+                                    // Consume clicks inside the dropdown card so backdrop never dismisses
+                                }
+                                .testTag("${testTag}_menu")
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                // Clear title identifying the target city field
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = leadingIcon,
+                                        contentDescription = null,
+                                        tint = leadingIconTint,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = dropdownTitle,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            keyboardController?.hide()
+                                            expanded = false
+                                        },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+
+                                // Real interactive search TextField inside the dropdown
+                                OutlinedTextField(
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    interactionSource = searchInteractionSource,
+                                    placeholder = {
+                                        Text(
+                                            text = searchPlaceholder,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Search,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    },
+                                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                                        {
+                                            IconButton(
+                                                onClick = {
+                                                    searchQuery = ""
+                                                    focusRequester.requestFocus()
+                                                },
+                                                modifier = Modifier
+                                                    .size(28.dp)
+                                                    .testTag("${testTag}_clear_search")
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Close,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(
+                                        onSearch = { keyboardController?.hide() }
+                                    ),
+                                    textStyle = MaterialTheme.typography.bodyMedium,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                        cursorColor = MaterialTheme.colorScheme.primary,
+                                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                        unfocusedContainerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.55f)
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        .focusRequester(focusRequester)
+                                        .onFocusChanged { focusState ->
+                                            if (focusState.isFocused) {
+                                                keyboardController?.show()
+                                            }
+                                        }
+                                        .testTag("${testTag}_search_input")
+                                )
+
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                                if (allowClear && selectedCity != null && onClear != null && clearLabel.isNotBlank() && searchQuery.isBlank()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                keyboardController?.hide()
+                                                expanded = false
+                                                searchQuery = ""
+                                                onClear()
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                                            .testTag("${testTag}_clear_option"),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = clearLabel,
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.error,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                }
+
+                                if (filteredCities.isEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 22.dp)
+                                            .testTag("${testTag}_empty_state"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = emptySearchText,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                } else {
+                                    LazyColumn(
+                                        state = listState,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f, fill = false)
+                                            .heightIn(max = 228.dp)
+                                    ) {
+                                        items(filteredCities, key = { it.id }) { city ->
+                                            val isSelected = selectedCity?.id == city.id
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .background(
+                                                        if (isSelected) {
+                                                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                                                        } else {
+                                                            Color.Transparent
+                                                        }
+                                                    )
+                                                    .clickable {
+                                                        keyboardController?.hide()
+                                                        expanded = false
+                                                        searchQuery = ""
+                                                        onCitySelected(city)
+                                                    }
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                                                    .testTag("${testTag}_option_${city.id}"),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.LocationOn,
+                                                    contentDescription = null,
+                                                    tint = if (isSelected) {
+                                                        MaterialTheme.colorScheme.secondary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.primary
+                                                    },
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = city.displayName(language),
+                                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                                        ),
+                                                        color = if (isSelected) {
+                                                            MaterialTheme.colorScheme.secondary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        },
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    val region = city.regionName(language)
+                                                    if (region.isNotBlank()) {
+                                                        Text(
+                                                            text = region,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+                                                if (isSelected) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.secondary,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            }
+                                            HorizontalDivider(
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

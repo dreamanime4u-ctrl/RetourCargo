@@ -159,6 +159,20 @@ class RetourCargoDomainTest {
         val custom = MoroccanCity.custom("Tiznit")
         assertTrue(custom.isCustom)
         assertTrue(all.any { it.matchesQuery("الدار") })
+        val casaMatchesAr = all.filter { it.matchesQuery("الدار البيضاء") }
+        assertEquals(listOf("casablanca"), casaMatchesAr.map { it.id })
+        val casaMatchesFr = all.filter { it.matchesQuery("Casablanca") }
+        assertEquals(listOf("casablanca"), casaMatchesFr.map { it.id })
+        assertTrue(destForCasa.none { it.matchesQuery("الدار البيضاء") })
+        assertTrue(destForCasa.any { it.matchesQuery("مراكش") })
+        assertTrue(destForCasa.any { it.matchesQuery("Marrakech") })
+        assertEquals(all.size, all.filter { it.matchesQuery("") }.size)
+        assertTrue(MoroccanCitiesData.findById("agadir")!!.matchesQuery("اكادير"))
+        assertTrue(MoroccanCitiesData.findById("safi")!!.matchesQuery("اسفي"))
+        assertTrue(MoroccanCitiesData.findById("fes")!!.matchesQuery("fes"))
+        assertTrue(MoroccanCitiesData.findById("laayoune")!!.matchesQuery("laayoune"))
+        assertTrue(MoroccanCitiesData.findById("beni_mellal")!!.matchesQuery("Beni Mellal"))
+        assertTrue(MoroccanCitiesData.findById("casablanca")!!.matchesQuery("CASABLANCA"))
         assertFalse(all.first().matchesQuery("nonexistentcityxyz"))
     }
 
