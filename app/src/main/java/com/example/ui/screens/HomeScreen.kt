@@ -93,8 +93,9 @@ import com.example.data.model.SearchMode
 import com.example.data.model.TruckListing
 import com.example.data.model.UiState
 import com.example.data.model.UserAccount
+import com.example.data.sample.MoroccanCitiesData
 import com.example.ui.components.CargoListingThumbnailArt
-import com.example.ui.components.CityPickerBottomSheet
+import com.example.ui.components.CityDropdownField
 import com.example.ui.components.Elevated3DCard
 import com.example.ui.components.ElevatedActionCard
 import com.example.ui.components.EmptyStateView
@@ -137,8 +138,6 @@ import com.example.ui.theme.SurfaceGradientBottom
 import com.example.ui.theme.SurfaceGradientTop
 import com.example.ui.viewmodel.ListingsBundle
 
-private enum class HomeCityTarget { DEPARTURE, DESTINATION }
-
 @Composable
 fun HomeScreen(
     listingsState: UiState<ListingsBundle>,
@@ -166,12 +165,19 @@ fun HomeScreen(
     var departureCity by remember { mutableStateOf<MoroccanCity?>(null) }
     var destinationCity by remember { mutableStateOf<MoroccanCity?>(null) }
     var activeOpportunityTab by remember { mutableStateOf(SearchMode.TRUCKS) }
-    var activeCityPicker by remember { mutableStateOf<HomeCityTarget?>(null) }
+    var routeValidationAttempted by remember { mutableStateOf(false) }
+    var destinationResetWarning by remember { mutableStateOf(false) }
     var swapCount by remember { mutableStateOf(0) }
     val swapRotation by animateFloatAsState(
         targetValue = swapCount * 180f,
         label = "home_swap_rotation"
     )
+    val destinationOptions = remember(departureCity, availableCities) {
+        MoroccanCitiesData.destinationOptionsFor(departureCity, availableCities)
+    }
+    val canExecuteSearch = departureCity != null &&
+        destinationCity != null &&
+        !MoroccanCitiesData.isSameCity(departureCity, destinationCity)
 
     LazyColumn(
         modifier = modifier
@@ -299,6 +305,27 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
+                    val onDeparturePicked: (MoroccanCity) -> Unit = { chosen ->
+                        val wasSameAsDest = MoroccanCitiesData.isSameCity(chosen, destinationCity)
+                        departureCity = chosen
+                        if (wasSameAsDest) {
+                            destinationCity = null
+                            destinationResetWarning = true
+                        } else {
+                            destinationResetWarning = false
+                        }
+                        if (departureCity != null && destinationCity != null) {
+                            routeValidationAttempted = false
+                        }
+                    }
+                    val onDestinationPicked: (MoroccanCity) -> Unit = { chosen ->
+                        destinationCity = chosen
+                        destinationResetWarning = false
+                        if (departureCity != null) {
+                            routeValidationAttempted = false
+                        }
+                    }
+
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         val stackCities = maxWidth < 290.dp
                         if (stackCities) {
@@ -306,23 +333,29 @@ fun HomeScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                CompactCityPillField(
+                                CityDropdownField(
                                     label = strings.departureCityLabel,
-                                    city = departureCity,
+                                    selectedCity = departureCity,
+                                    cities = availableCities,
                                     placeholder = strings.selectCityHint,
                                     language = language,
-                                    pinTint = NavyPrimary,
+                                    leadingIconTint = NavyPrimary,
+                                    compact = true,
+                                    isError = routeValidationAttempted && departureCity == null,
                                     testTag = "home_departure_city_field",
-                                    onClick = { activeCityPicker = HomeCityTarget.DEPARTURE }
+                                    onCitySelected = onDeparturePicked
                                 )
-                                CompactCityPillField(
+                                CityDropdownField(
                                     label = strings.destinationCityLabel,
-                                    city = destinationCity,
+                                    selectedCity = destinationCity,
+                                    cities = destinationOptions,
                                     placeholder = strings.selectCityHint,
                                     language = language,
-                                    pinTint = OrangeAccent,
+                                    leadingIconTint = OrangeAccent,
+                                    compact = true,
+                                    isError = (routeValidationAttempted || destinationResetWarning) && destinationCity == null,
                                     testTag = "home_destination_city_field",
-                                    onClick = { activeCityPicker = HomeCityTarget.DESTINATION }
+                                    onCitySelected = onDestinationPicked
                                 )
                             }
                         } else {
@@ -331,14 +364,17 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                CompactCityPillField(
+                                CityDropdownField(
                                     label = strings.departureCityLabel,
-                                    city = departureCity,
+                                    selectedCity = departureCity,
+                                    cities = availableCities,
                                     placeholder = strings.selectCityHint,
                                     language = language,
-                                    pinTint = NavyPrimary,
+                                    leadingIconTint = NavyPrimary,
+                                    compact = true,
+                                    isError = routeValidationAttempted && departureCity == null,
                                     testTag = "home_departure_city_field",
-                                    onClick = { activeCityPicker = HomeCityTarget.DEPARTURE },
+                                    onCitySelected = onDeparturePicked,
                                     modifier = Modifier.weight(1f)
                                 )
 
@@ -347,6 +383,7 @@ fun HomeScreen(
                                         val temp = departureCity
                                         departureCity = destinationCity
                                         destinationCity = temp
+                                        destinationResetWarning = false
                                         swapCount += 1
                                     },
                                     modifier = Modifier
@@ -364,18 +401,41 @@ fun HomeScreen(
                                     )
                                 }
 
-                                CompactCityPillField(
+                                CityDropdownField(
                                     label = strings.destinationCityLabel,
-                                    city = destinationCity,
+                                    selectedCity = destinationCity,
+                                    cities = destinationOptions,
                                     placeholder = strings.selectCityHint,
                                     language = language,
-                                    pinTint = OrangeAccent,
+                                    leadingIconTint = OrangeAccent,
+                                    compact = true,
+                                    isError = (routeValidationAttempted || destinationResetWarning) && destinationCity == null,
                                     testTag = "home_destination_city_field",
-                                    onClick = { activeCityPicker = HomeCityTarget.DESTINATION },
+                                    onCitySelected = onDestinationPicked,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                         }
+                    }
+
+                    val routeMessage = when {
+                        destinationResetWarning && destinationCity == null -> strings.destinationResetNotice
+                        routeValidationAttempted && departureCity == null && destinationCity == null -> strings.errSelectBothCities
+                        routeValidationAttempted && departureCity == null -> strings.errRequiredDeparture
+                        routeValidationAttempted && destinationCity == null -> strings.errRequiredDestination
+                        routeValidationAttempted && MoroccanCitiesData.isSameCity(departureCity, destinationCity) -> strings.errSameCities
+                        else -> null
+                    }
+                    if (routeMessage != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = routeMessage,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .testTag("home_route_validation_error")
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -383,7 +443,13 @@ fun HomeScreen(
                     Pill3DSearchButton(
                         text = strings.searchOpportunitiesButton,
                         onClick = {
-                            onNavigateToFind(departureCity, destinationCity, activeOpportunityTab)
+                            if (canExecuteSearch) {
+                                routeValidationAttempted = false
+                                destinationResetWarning = false
+                                onNavigateToFind(departureCity, destinationCity, activeOpportunityTab)
+                            } else {
+                                routeValidationAttempted = true
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -630,30 +696,6 @@ fun HomeScreen(
                 }
             }
         }
-    }
-
-    if (activeCityPicker != null) {
-        val current = when (activeCityPicker) {
-            HomeCityTarget.DEPARTURE -> departureCity
-            HomeCityTarget.DESTINATION -> destinationCity
-            null -> null
-        }
-        CityPickerBottomSheet(
-            cities = availableCities,
-            language = language,
-            strings = strings,
-            selectedCity = current,
-            allowClear = true,
-            onCitySelected = { chosen ->
-                when (activeCityPicker) {
-                    HomeCityTarget.DEPARTURE -> departureCity = chosen
-                    HomeCityTarget.DESTINATION -> destinationCity = chosen
-                    null -> Unit
-                }
-            },
-            onCustomCityAdded = onAddCustomCity,
-            onDismiss = { activeCityPicker = null }
-        )
     }
 }
 
@@ -955,83 +997,6 @@ private fun Hero3DActionCard(
                         modifier = Modifier.size(16.dp)
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompactCityPillField(
-    label: String,
-    city: MoroccanCity?,
-    placeholder: String,
-    language: AppLanguage,
-    pinTint: Color,
-    testTag: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val offsetY by animateDpAsState(
-        targetValue = if (isPressed) 1.5.dp else 0.dp,
-        animationSpec = tween(140, easing = FastOutSlowInEasing),
-        label = "compact_city_offset"
-    )
-    val shape = RoundedCornerShape(14.dp)
-
-    Surface(
-        onClick = onClick,
-        interactionSource = interactionSource,
-        shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (city != null) NavyPrimary.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outline
-        ),
-        modifier = modifier
-            .defaultMinSize(minHeight = 62.dp)
-            .graphicsLayer { translationY = offsetY.toPx() }
-            .shadow(
-                elevation = if (isPressed) 1.dp else 3.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = NavyShadowTint.copy(alpha = 0.14f),
-                spotColor = NavyShadowTint.copy(alpha = 0.18f)
-            )
-            .testTag(testTag)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.LocationOn,
-                contentDescription = null,
-                tint = pinTint,
-                modifier = Modifier.size(20.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = NavyPrimaryDark,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = city?.displayName(language) ?: placeholder,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontWeight = if (city != null) FontWeight.Bold else FontWeight.Medium
-                    ),
-                    color = if (city != null) NavyPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
     }

@@ -66,8 +66,7 @@ import com.example.data.model.UserAccount
 import com.example.data.model.UserRole
 import com.example.domain.ListingValidator
 import com.example.domain.ValidationError
-import com.example.ui.components.CityPickerBottomSheet
-import com.example.ui.components.CitySelectorField
+import com.example.ui.components.CityDropdownField
 import com.example.ui.components.Elevated3DCard
 import com.example.ui.components.Primary3DButton
 import com.example.ui.components.Secondary3DButton
@@ -131,7 +130,6 @@ fun ProfileScreen(
 
     var validationErrors by remember { mutableStateOf<Map<String, ValidationError>>(emptyMap()) }
     var statusBanner by remember { mutableStateOf<String?>(null) }
-    var showCityPicker by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
 
@@ -460,13 +458,17 @@ fun ProfileScreen(
                             .testTag("profile_phone_input")
                     )
 
-                    CitySelectorField(
+                    CityDropdownField(
                         label = strings.homeCityLabel,
-                        city = homeCity,
+                        selectedCity = homeCity,
+                        cities = availableCities,
                         placeholder = strings.selectCityHint,
                         language = language,
+                        allowClear = true,
+                        clearLabel = strings.clearCitySelection,
+                        onClear = { homeCity = null },
                         testTag = "profile_home_city",
-                        onClick = { showCityPicker = true }
+                        onCitySelected = { homeCity = it }
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -605,19 +607,6 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
-    }
-
-    if (showCityPicker) {
-        CityPickerBottomSheet(
-            cities = availableCities,
-            language = language,
-            strings = strings,
-            selectedCity = homeCity,
-            allowClear = true,
-            onCitySelected = { homeCity = it },
-            onCustomCityAdded = onAddCustomCity,
-            onDismiss = { showCityPicker = false }
-        )
     }
 
     if (showHelpDialog) {

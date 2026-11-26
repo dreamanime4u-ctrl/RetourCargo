@@ -261,11 +261,24 @@ class RetourCargoViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun setSearchDeparture(city: MoroccanCity?) {
-        _searchFilter.update { it.copy(departureCity = city) }
+        _searchFilter.update { current ->
+            val resetDest = if (MoroccanCitiesData.isSameCity(city, current.destinationCity)) {
+                null
+            } else {
+                current.destinationCity
+            }
+            current.copy(departureCity = city, destinationCity = resetDest)
+        }
     }
 
     fun setSearchDestination(city: MoroccanCity?) {
-        _searchFilter.update { it.copy(destinationCity = city) }
+        _searchFilter.update { current ->
+            if (MoroccanCitiesData.isSameCity(city, current.departureCity)) {
+                current
+            } else {
+                current.copy(destinationCity = city)
+            }
+        }
     }
 
     fun swapSearchCities() {

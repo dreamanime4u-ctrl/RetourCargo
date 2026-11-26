@@ -58,11 +58,11 @@ import com.example.data.model.TruckType
 import com.example.data.model.UserAccount
 import com.example.data.model.UserRole
 import com.example.data.model.WeightUnit
+import com.example.data.sample.MoroccanCitiesData
 import com.example.data.sample.SampleListingsData
 import com.example.domain.ListingValidator
 import com.example.domain.ValidationError
-import com.example.ui.components.CityPickerBottomSheet
-import com.example.ui.components.CitySelectorField
+import com.example.ui.components.CityDropdownField
 import com.example.ui.components.Elevated3DCard
 import com.example.ui.components.FreightDatePickerField
 import com.example.ui.components.Primary3DButton
@@ -79,7 +79,6 @@ import com.example.ui.theme.SuccessGreenContainer
 import kotlinx.coroutines.launch
 
 private enum class PublishMode { DRIVER_TRUCK, CARGO_OWNER }
-private enum class PublishCityTarget { DEPARTURE, DESTINATION }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -151,7 +150,10 @@ fun PublishScreen(
     var destinationCity by remember(editingTruck, editingCargo) {
         mutableStateOf(editingTruck?.destinationCity ?: editingCargo?.destinationCity)
     }
-    var activeCityPicker by remember { mutableStateOf<PublishCityTarget?>(null) }
+    var destinationResetWarning by remember { mutableStateOf(false) }
+    val destinationOptions = remember(departureCity, availableCities) {
+        MoroccanCitiesData.destinationOptionsFor(departureCity, availableCities)
+    }
 
     // Dates
     var travelOrPickupDateIso by remember(editingTruck, editingCargo) {
@@ -351,23 +353,43 @@ fun PublishScreen(
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            CitySelectorField(
+                            CityDropdownField(
                                 label = if (mode == PublishMode.DRIVER_TRUCK) strings.currentCityLabel else strings.pickupCityLabel,
-                                city = departureCity,
+                                selectedCity = departureCity,
+                                cities = availableCities,
                                 placeholder = strings.selectCityHint,
                                 language = language,
                                 errorText = strings.validationMessage(errors["departure"]),
                                 testTag = "publish_departure_city",
-                                onClick = { activeCityPicker = PublishCityTarget.DEPARTURE }
+                                onCitySelected = { chosen ->
+                                    val sameAsDest = MoroccanCitiesData.isSameCity(chosen, destinationCity)
+                                    departureCity = chosen
+                                    if (sameAsDest) {
+                                        destinationCity = null
+                                        destinationResetWarning = true
+                                    } else {
+                                        destinationResetWarning = false
+                                    }
+                                    errors = errors - "departure"
+                                }
                             )
-                            CitySelectorField(
+                            CityDropdownField(
                                 label = strings.destinationCityLabel,
-                                city = destinationCity,
+                                selectedCity = destinationCity,
+                                cities = destinationOptions,
                                 placeholder = strings.selectCityHint,
                                 language = language,
-                                errorText = strings.validationMessage(errors["destination"]),
+                                errorText = if (destinationResetWarning && destinationCity == null) {
+                                    strings.destinationResetNotice
+                                } else {
+                                    strings.validationMessage(errors["destination"])
+                                },
                                 testTag = "publish_destination_city",
-                                onClick = { activeCityPicker = PublishCityTarget.DESTINATION }
+                                onCitySelected = { chosen ->
+                                    destinationCity = chosen
+                                    destinationResetWarning = false
+                                    errors = errors - "destination"
+                                }
                             )
                         }
                         Tactile3DIconButton(
@@ -375,6 +397,7 @@ fun PublishScreen(
                                 val temp = departureCity
                                 departureCity = destinationCity
                                 destinationCity = temp
+                                destinationResetWarning = false
                             },
                             icon = Icons.Rounded.SwapVert,
                             contentDescription = strings.swapCitiesDesc,
@@ -806,31 +829,5 @@ fun PublishScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
-    }
-
-    if (activeCityPicker != null) {
-        val current = when (activeCityPicker) {
-            PublishCityTarget.DEPARTURE -> departureCity
-            PublishCityTarget.DESTINATION -> destinationCity
-            null -> null
-        }
-        CityPickerBottomSheet(
-            cities = availableCities,
-            language = language,
-            strings = strings,
-            selectedCity = current,
-            allowClear = false,
-            onCitySelected = { chosen ->
-                if (chosen != null) {
-                    when (activeCityPicker) {
-                        PublishCityTarget.DEPARTURE -> departureCity = chosen
-                        PublishCityTarget.DESTINATION -> destinationCity = chosen
-                        null -> Unit
-                    }
-                }
-            },
-            onCustomCityAdded = onAddCustomCity,
-            onDismiss = { activeCityPicker = null }
-        )
     }
 }

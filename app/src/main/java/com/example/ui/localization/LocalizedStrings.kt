@@ -247,6 +247,8 @@ data class AppStrings(
     // Validation Errors
     val errRequiredDeparture: String,
     val errRequiredDestination: String,
+    val errSelectBothCities: String,
+    val destinationResetNotice: String,
     val errSameCities: String,
     val errRequiredDate: String,
     val errDeliveryBeforePickup: String,

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,14 +61,15 @@ import com.example.data.model.SearchMode
 import com.example.data.model.TruckListing
 import com.example.data.model.TruckType
 import com.example.data.model.UiState
+import com.example.data.sample.MoroccanCitiesData
 import com.example.ui.components.CargoRequestCard
-import com.example.ui.components.CityPickerBottomSheet
-import com.example.ui.components.CitySelectorField
+import com.example.ui.components.CityDropdownField
 import com.example.ui.components.Elevated3DCard
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.ErrorStateView
 import com.example.ui.components.FreightDatePickerDialog
 import com.example.ui.components.LoadingStateView
+import com.example.ui.components.Primary3DButton
 import com.example.ui.components.Tactile3DChip
 import com.example.ui.components.Tactile3DIconButton
 import com.example.ui.components.TactileSecondaryButton
@@ -79,8 +81,6 @@ import com.example.ui.theme.OrangeGradientMid
 import com.example.ui.theme.OrangeGradientTop
 import com.example.ui.theme.OrangeShadowTint
 import com.example.ui.viewmodel.ListingsBundle
-
-private enum class FindCityTarget { DEPARTURE, DESTINATION }
 
 @Composable
 fun FindScreen(
@@ -113,10 +113,14 @@ fun FindScreen(
     onOpenCargoDetail: (CargoRequest) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var activeCityPicker by remember { mutableStateOf<FindCityTarget?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
     var filtersExpanded by remember { mutableStateOf(true) }
+    var routeValidationAttempted by remember { mutableStateOf(false) }
+    var destinationResetWarning by remember { mutableStateOf(false) }
     var swapCount by remember { mutableStateOf(0) }
+    val destinationOptions = remember(filter.departureCity, availableCities) {
+        MoroccanCitiesData.destinationOptionsFor(filter.departureCity, availableCities)
+    }
     val swapRotation by animateFloatAsState(
         targetValue = swapCount * 180f,
         label = "find_swap_rotation"
@@ -251,26 +255,64 @@ fun FindScreen(
 
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    CitySelectorField(
+                                    CityDropdownField(
                                         label = strings.departureCityLabel,
-                                        city = filter.departureCity,
+                                        selectedCity = filter.departureCity,
+                                        cities = availableCities,
                                         placeholder = strings.selectCityHint,
                                         language = language,
+                                        errorText = if (routeValidationAttempted && filter.departureCity == null) {
+                                            strings.errRequiredDeparture
+                                        } else {
+                                            null
+                                        },
+                                        allowClear = true,
+                                        clearLabel = strings.clearCitySelection,
+                                        onClear = {
+                                            destinationResetWarning = false
+                                            onDepartureChange(null)
+                                        },
                                         testTag = "find_departure_city",
-                                        onClick = { activeCityPicker = FindCityTarget.DEPARTURE }
+                                        onCitySelected = { chosen ->
+                                            val sameAsDest = MoroccanCitiesData.isSameCity(chosen, filter.destinationCity)
+                                            onDepartureChange(chosen)
+                                            destinationResetWarning = sameAsDest
+                                            if (filter.destinationCity != null && !sameAsDest) {
+                                                routeValidationAttempted = false
+                                            }
+                                        }
                                     )
-                                    CitySelectorField(
+                                    CityDropdownField(
                                         label = strings.destinationCityLabel,
-                                        city = filter.destinationCity,
+                                        selectedCity = filter.destinationCity,
+                                        cities = destinationOptions,
                                         placeholder = strings.selectCityHint,
                                         language = language,
+                                        errorText = when {
+                                            destinationResetWarning && filter.destinationCity == null -> strings.destinationResetNotice
+                                            routeValidationAttempted && filter.destinationCity == null -> strings.errRequiredDestination
+                                            else -> null
+                                        },
+                                        allowClear = true,
+                                        clearLabel = strings.clearCitySelection,
+                                        onClear = {
+                                            destinationResetWarning = false
+                                            onDestinationChange(null)
+                                        },
                                         testTag = "find_destination_city",
-                                        onClick = { activeCityPicker = FindCityTarget.DESTINATION }
+                                        onCitySelected = { chosen ->
+                                            destinationResetWarning = false
+                                            onDestinationChange(chosen)
+                                            if (filter.departureCity != null) {
+                                                routeValidationAttempted = false
+                                            }
+                                        }
                                     )
                                 }
                                 Tactile3DIconButton(
                                     onClick = {
                                         swapCount += 1
+                                        destinationResetWarning = false
                                         onSwapCities()
                                     },
                                     icon = Icons.Rounded.SwapVert,
@@ -287,6 +329,29 @@ fun FindScreen(
                                         .testTag("find_swap_cities_button")
                                 )
                             }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Primary3DButton(
+                                text = strings.searchButton,
+                                icon = Icons.Rounded.Search,
+                                minHeight = 46.dp,
+                                onClick = {
+                                    val canSearch = filter.departureCity != null &&
+                                        filter.destinationCity != null &&
+                                        !MoroccanCitiesData.isSameCity(filter.departureCity, filter.destinationCity)
+                                    if (canSearch) {
+                                        routeValidationAttempted = false
+                                        destinationResetWarning = false
+                                        filtersExpanded = false
+                                    } else {
+                                        routeValidationAttempted = true
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("find_route_search_button")
+                            )
 
                             Spacer(modifier = Modifier.height(10.dp))
 
@@ -571,30 +636,6 @@ fun FindScreen(
                 }
             }
         }
-    }
-
-    if (activeCityPicker != null) {
-        val current = when (activeCityPicker) {
-            FindCityTarget.DEPARTURE -> filter.departureCity
-            FindCityTarget.DESTINATION -> filter.destinationCity
-            null -> null
-        }
-        CityPickerBottomSheet(
-            cities = availableCities,
-            language = language,
-            strings = strings,
-            selectedCity = current,
-            allowClear = true,
-            onCitySelected = { chosen ->
-                when (activeCityPicker) {
-                    FindCityTarget.DEPARTURE -> onDepartureChange(chosen)
-                    FindCityTarget.DESTINATION -> onDestinationChange(chosen)
-                    null -> Unit
-                }
-            },
-            onCustomCityAdded = onAddCustomCity,
-            onDismiss = { activeCityPicker = null }
-        )
     }
 
     if (showDatePicker) {

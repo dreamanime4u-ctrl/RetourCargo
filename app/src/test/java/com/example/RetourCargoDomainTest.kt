@@ -134,15 +134,32 @@ class RetourCargoDomainTest {
             "casablanca", "rabat", "marrakech", "agadir", "tangier", "fes", "meknes",
             "oujda", "kenitra", "safi", "el_jadida", "beni_mellal", "khouribga",
             "settat", "laayoune", "dakhla", "tetouan", "nador", "taza",
-            "essaouira", "ouarzazate", "errachidia"
+            "essaouira", "ouarzazate", "errachidia", "chefchaouen", "azrou",
+            "tiznit", "zagora", "tinghir", "boujdour", "sidi_ifni", "taounate"
         )
         expectedIds.forEach { id ->
             assertTrue("Missing city $id", MoroccanCitiesData.findById(id) != null)
         }
+        val all = MoroccanCitiesData.allCities
+        assertTrue(all.size >= 100)
+        assertEquals(all.size, all.map { it.id }.distinct().size)
+        assertEquals(all.size, all.map { it.nameAr }.distinct().size)
+        assertEquals(all.size, all.map { it.nameFr.lowercase() }.distinct().size)
+
+        val casa = MoroccanCitiesData.findById("casablanca")!!
+        val destForCasa = MoroccanCitiesData.destinationOptionsFor(casa)
+        assertEquals(all.size - 1, destForCasa.size)
+        assertFalse(destForCasa.any { it.id == "casablanca" })
+
+        val rabat = MoroccanCitiesData.findById("rabat")!!
+        val destForRabat = MoroccanCitiesData.destinationOptionsFor(rabat)
+        assertTrue(destForRabat.any { it.id == "casablanca" })
+        assertFalse(destForRabat.any { it.id == "rabat" })
+
         val custom = MoroccanCity.custom("Tiznit")
         assertTrue(custom.isCustom)
-        assertTrue(MoroccanCitiesData.allCities.any { it.matchesQuery("الدار") })
-        assertFalse(MoroccanCitiesData.allCities.first().matchesQuery("nonexistentcityxyz"))
+        assertTrue(all.any { it.matchesQuery("الدار") })
+        assertFalse(all.first().matchesQuery("nonexistentcityxyz"))
     }
 
     @Test
