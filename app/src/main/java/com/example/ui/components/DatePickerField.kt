@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +27,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -66,7 +64,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -77,6 +74,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -89,8 +87,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -185,7 +181,7 @@ fun CityDropdownField(
     val minHeight = if (compact) 64.dp else 66.dp
 
     val fieldWidthDp = with(density) { fieldWidthPx.toDp() }
-    val popupWidth = if (fieldWidthDp >= 272.dp) fieldWidthDp else 284.dp
+    val popupWidth = if (fieldWidthDp >= 308.dp) fieldWidthDp else 308.dp
 
     Column(modifier = modifier) {
         Box(
@@ -400,9 +396,6 @@ fun CityDropdownField(
                         }
                     }
 
-                    var containerSize by remember { mutableStateOf(IntSize.Zero) }
-                    var popupSize by remember { mutableStateOf(IntSize.Zero) }
-
                     val horizontalPaddingPx = with(density) { 10.dp.roundToPx() }
                     val verticalMarginPx = with(density) { 6.dp.roundToPx() }
                     val safeTopPx = WindowInsets.statusBars.getTop(density)
@@ -410,78 +403,34 @@ fun CityDropdownField(
                         WindowInsets.navigationBars.getBottom(density),
                         WindowInsets.ime.getBottom(density)
                     )
-
-                    val availableBottomLimit = (containerSize.height - safeBottomPx - verticalMarginPx)
-                        .coerceAtLeast(safeTopPx + verticalMarginPx)
-                    val maxDropdownHeightPx = (availableBottomLimit - safeTopPx - verticalMarginPx)
-                        .coerceAtLeast(with(density) { 180.dp.roundToPx() })
-                    val maxDropdownHeightDp = with(density) { maxDropdownHeightPx.toDp() }
-
                     val anchor = anchorBoundsInWindow
-                    val maxX = (containerSize.width - popupSize.width - horizontalPaddingPx)
-                        .coerceAtLeast(horizontalPaddingPx)
-                    val rawX = if (anchor != null) {
-                        if (layoutDirection == LayoutDirection.Rtl) {
-                            anchor.right.roundToInt() - popupSize.width
-                        } else {
-                            anchor.left.roundToInt()
-                        }
-                    } else {
-                        horizontalPaddingPx
-                    }
-                    val x = rawX.coerceIn(horizontalPaddingPx, maxX)
 
-                    val y = if (anchor != null) {
-                        val spaceBelow = availableBottomLimit - anchor.bottom.roundToInt() - verticalMarginPx
-                        val spaceAbove = anchor.top.roundToInt() - safeTopPx - verticalMarginPx
-                        if (spaceBelow >= popupSize.height || spaceBelow >= spaceAbove) {
-                            (anchor.bottom.roundToInt() + verticalMarginPx)
-                                .coerceAtMost(
-                                    (availableBottomLimit - popupSize.height)
-                                        .coerceAtLeast(safeTopPx + verticalMarginPx)
-                                )
-                        } else {
-                            (anchor.top.roundToInt() - popupSize.height - verticalMarginPx)
-                                .coerceAtLeast(safeTopPx + verticalMarginPx)
-                        }
-                    } else {
-                        safeTopPx + verticalMarginPx
-                    }
-
-                    val isPositioned = containerSize.width > 0 && popupSize.height > 0
-
-                    Box(
+                    Layout(
                         modifier = Modifier
                             .fillMaxSize()
-                            .onSizeChanged { containerSize = it }
                             .clickable(
                                 interactionSource = backdropInteractionSource,
                                 indication = null
                             ) {
                                 keyboardController?.hide()
                                 expanded = false
-                            }
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 3.dp,
-                            shadowElevation = 10.dp,
-                            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
-                            modifier = Modifier
-                                .absoluteOffset { IntOffset(x, y) }
-                                .width(popupWidth)
-                                .heightIn(max = maxDropdownHeightDp)
-                                .onSizeChanged { popupSize = it }
-                                .alpha(if (isPositioned) 1f else 0f)
-                                .clickable(
-                                    interactionSource = cardInteractionSource,
-                                    indication = null
-                                ) {
-                                    // Consume clicks inside the dropdown card so backdrop never dismisses
-                                }
-                                .testTag("${testTag}_menu")
-                        ) {
+                            },
+                        content = {
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 3.dp,
+                                shadowElevation = 10.dp,
+                                border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
+                                modifier = Modifier
+                                    .clickable(
+                                        interactionSource = cardInteractionSource,
+                                        indication = null
+                                    ) {
+                                        // Consume clicks inside the dropdown card so backdrop never dismisses
+                                    }
+                                    .testTag("${testTag}_menu")
+                            ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 // Clear title identifying the target city field
                                 Row(
@@ -724,6 +673,59 @@ fun CityDropdownField(
                                     }
                                 }
                             }
+                        }
+                    }) { measurables, constraints ->
+                        val containerWidth = constraints.maxWidth
+                        val containerHeight = constraints.maxHeight
+                        val maxAllowedWidthPx = (containerWidth - horizontalPaddingPx * 2).coerceAtLeast(1)
+                        val desiredWidthPx = with(density) { popupWidth.roundToPx() }
+                            .coerceIn(1, maxAllowedWidthPx)
+                        val availableBottomLimit = (containerHeight - safeBottomPx - verticalMarginPx)
+                            .coerceAtLeast(safeTopPx + verticalMarginPx)
+                        val maxDropdownHeightPx = (availableBottomLimit - safeTopPx - verticalMarginPx)
+                            .coerceAtLeast(with(density) { 180.dp.roundToPx() }.coerceAtMost(containerHeight))
+
+                        val placeable = measurables.first().measure(
+                            constraints.copy(
+                                minWidth = desiredWidthPx,
+                                maxWidth = desiredWidthPx,
+                                minHeight = 0,
+                                maxHeight = maxDropdownHeightPx
+                            )
+                        )
+
+                        val maxX = (containerWidth - placeable.width - horizontalPaddingPx)
+                            .coerceAtLeast(horizontalPaddingPx)
+                        val rawX = if (anchor != null) {
+                            if (layoutDirection == LayoutDirection.Rtl) {
+                                anchor.right.roundToInt() - placeable.width
+                            } else {
+                                anchor.left.roundToInt()
+                            }
+                        } else {
+                            horizontalPaddingPx
+                        }
+                        val x = rawX.coerceIn(horizontalPaddingPx, maxX)
+
+                        val y = if (anchor != null) {
+                            val spaceBelow = availableBottomLimit - anchor.bottom.roundToInt() - verticalMarginPx
+                            val spaceAbove = anchor.top.roundToInt() - safeTopPx - verticalMarginPx
+                            if (spaceBelow >= placeable.height || spaceBelow >= spaceAbove) {
+                                (anchor.bottom.roundToInt() + verticalMarginPx)
+                                    .coerceAtMost(
+                                        (availableBottomLimit - placeable.height)
+                                            .coerceAtLeast(safeTopPx + verticalMarginPx)
+                                    )
+                            } else {
+                                (anchor.top.roundToInt() - placeable.height - verticalMarginPx)
+                                    .coerceAtLeast(safeTopPx + verticalMarginPx)
+                            }
+                        } else {
+                            safeTopPx + verticalMarginPx
+                        }
+
+                        layout(containerWidth, containerHeight) {
+                            placeable.place(x, y)
                         }
                     }
                 }
