@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build RetourCargo APK
+    name: Test & Build RetourCargo APK
     runs-on: ubuntu-latest
 
     steps:
@@ -68,6 +68,15 @@ jobs:
                 -validity 10000 \
                 -dname "CN=Android Debug,O=Android,C=US"
             fi
+          fi
+
+      - name: Run Unit Tests
+        shell: bash
+        run: |
+          if [ -x "./gradlew" ]; then
+            ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+          else
+            gradle :app:testDebugUnitTest --no-daemon --stacktrace
           fi
 
       - name: Build Debug APK
@@ -127,6 +136,94 @@ jobs:
           {
             echo "## RetourCargo APK Ready"
             echo ""
+            echo "- **Unit Tests:** Passed (\`:app:testDebugUnitTest\`)."
             echo "- **Actions Artifact:** Scroll down to **Artifacts** on this run page and click **RetourCargo-APK**."
             echo "- **Direct APK (Releases):** Open the repository **Releases** page and download **RetourCargo-debug.apk**."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  release_bundle:
+    name: Build Signed Play Store AAB (When Signing Secrets Configured)
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check signing secrets availability
+        id: check_secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD) not configured; skipping AAB build."
+          fi
+
+      - name: Checkout repository
+        if: steps.check_secrets.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        if: steps.check_secrets.outputs.enabled == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Accept Android SDK licenses
+        if: steps.check_secrets.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_ROOT" ] && [ -d "/usr/local/lib/android/sdk" ]; then
+            SDK_ROOT="/usr/local/lib/android/sdk"
+            echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          fi
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Set up Gradle 9.3.1
+        if: steps.check_secrets.outputs.enabled == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Decode upload keystore & build signed release AAB
+        if: steps.check_secrets.outputs.enabled == 'true'
+        id: build_aab
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+        shell: bash
+        run: |
+          KEYSTORE_FILE="$RUNNER_TEMP/my-upload-key.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+          export KEYSTORE_PATH="$KEYSTORE_FILE"
+          if [ -x "./gradlew" ]; then
+            ./gradlew bundleRelease --no-daemon --stacktrace
+          else
+            gradle bundleRelease --no-daemon --stacktrace
+          fi
+          AAB_SOURCE="$(find app/build/outputs/bundle/release -name '*.aab' -type f | head -n 1)"
+          mkdir -p dist-aab
+          cp "$AAB_SOURCE" "dist-aab/RetourCargo-release.aab"
+          echo "aab_path=dist-aab/RetourCargo-release.aab" >> "$GITHUB_OUTPUT"
+          rm -f "$KEYSTORE_FILE"
+
+      - name: Upload Signed Release AAB Artifact
+        if: steps.check_secrets.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RetourCargo-Release-AAB
+          path: ${{ steps.build_aab.outputs.aab_path }}
+          if-no-files-found: error
+          retention-days: 30

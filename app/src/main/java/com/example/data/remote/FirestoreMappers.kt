@@ -1,0 +1,410 @@
+package com.example.data.remote
+
+import com.example.data.model.AccountStatus
+import com.example.data.model.AppNotificationItem
+import com.example.data.model.CargoRequest
+import com.example.data.model.CargoType
+import com.example.data.model.ListingCategory
+import com.example.data.model.ListingReport
+import com.example.data.model.ListingStatus
+import com.example.data.model.MoroccanCity
+import com.example.data.model.NotificationType
+import com.example.data.model.ReportReason
+import com.example.data.model.TransportReview
+import com.example.data.model.TruckListing
+import com.example.data.model.TruckType
+import com.example.data.model.UserAccount
+import com.example.data.model.UserRole
+import com.example.data.model.WeightUnit
+import com.example.data.sample.MoroccanCitiesData
+import com.example.domain.InputSanitizer
+import com.example.domain.ListingValidator
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+
+object FirestoreMappers {
+
+    fun cityToMap(city: MoroccanCity): Map<String, Any> {
+        return mapOf(
+            "id" to InputSanitizer.sanitizeSingleLine(city.id, 80),
+            "nameAr" to InputSanitizer.sanitizeSingleLine(city.nameAr, 80),
+            "nameFr" to InputSanitizer.sanitizeSingleLine(city.nameFr, 80),
+            "regionAr" to InputSanitizer.sanitizeSingleLine(city.regionAr, 100),
+            "regionFr" to InputSanitizer.sanitizeSingleLine(city.regionFr, 100),
+            "custom" to city.isCustom
+        )
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    fun mapToCity(raw: Any?): MoroccanCity? {
+        val map = raw as? Map<String, Any?> ?: return null
+        val id = map["id"] as? String ?: return null
+        val nameAr = map["nameAr"] as? String ?: return null
+        val nameFr = map["nameFr"] as? String ?: return null
+        val regionAr = map["regionAr"] as? String ?: ""
+        val regionFr = map["regionFr"] as? String ?: ""
+        val isCustom = map["custom"] as? Boolean ?: false
+        return MoroccanCitiesData.findById(id) ?: MoroccanCity(
+            id = id,
+            nameAr = nameAr,
+            nameFr = nameFr,
+            regionAr = regionAr,
+            regionFr = regionFr,
+            isCustom = isCustom
+        )
+    }
+
+    fun customCityToCreateMap(city: MoroccanCity, creatorUid: String): Map<String, Any> {
+        return mapOf(
+            "id" to InputSanitizer.sanitizeSingleLine(city.id, 80),
+            "nameAr" to InputSanitizer.sanitizeSingleLine(city.nameAr, 80),
+            "nameFr" to InputSanitizer.sanitizeSingleLine(city.nameFr, 80),
+            "regionAr" to InputSanitizer.sanitizeSingleLine(city.regionAr, 100),
+            "regionFr" to InputSanitizer.sanitizeSingleLine(city.regionFr, 100),
+            "custom" to true,
+            "createdBy" to creatorUid,
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+    }
+
+    fun docToCustomCity(doc: DocumentSnapshot): MoroccanCity? {
+        val data = doc.data ?: return null
+        val nameAr = data["nameAr"] as? String ?: return null
+        val nameFr = data["nameFr"] as? String ?: return null
+        return MoroccanCity(
+            id = (data["id"] as? String)?.takeIf { it.isNotBlank() } ?: doc.id,
+            nameAr = nameAr,
+            nameFr = nameFr,
+            regionAr = data["regionAr"] as? String ?: "",
+            regionFr = data["regionFr"] as? String ?: "",
+            isCustom = data["custom"] as? Boolean ?: true
+        )
+    }
+
+    fun userProfileToCreateMap(account: UserAccount, fcmToken: String? = null): Map<String, Any> {
+        val raw = mutableMapOf<String, Any?>(
+            "userId" to account.id,
+            "fullName" to InputSanitizer.sanitizeSingleLine(account.fullName, 100),
+            "companyName" to InputSanitizer.sanitizeSingleLine(account.companyName, 120),
+            "phoneNumber" to InputSanitizer.sanitizePhone(account.phoneNumber, 25),
+            "email" to InputSanitizer.sanitizeEmail(account.email, 160),
+            "homeCity" to account.homeCity?.let { cityToMap(it) },
+            "role" to account.role.name,
+            "status" to AccountStatus.ACTIVE.name,
+            "fcmToken" to fcmToken?.takeIf { it.isNotBlank() }?.take(512),
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        @Suppress("UNCHECKED_CAST")
+        return raw.filterValues { it != null } as Map<String, Any>
+    }
+
+    fun userProfileToUpdateMap(account: UserAccount): Map<String, Any> {
+        val raw = mutableMapOf<String, Any>(
+            "fullName" to InputSanitizer.sanitizeSingleLine(account.fullName, 100),
+            "companyName" to InputSanitizer.sanitizeSingleLine(account.companyName, 120),
+            "phoneNumber" to InputSanitizer.sanitizePhone(account.phoneNumber, 25),
+            "email" to InputSanitizer.sanitizeEmail(account.email, 160),
+            "role" to account.role.name,
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        raw["homeCity"] = account.homeCity?.let { cityToMap(it) } ?: FieldValue.delete()
+        return raw
+    }
+
+    fun docToUserAccount(
+        doc: DocumentSnapshot,
+        isAnonymous: Boolean = false,
+        isPhoneVerified: Boolean = false
+    ): UserAccount? {
+        val data = doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) ?: return null
+        val uid = (data["userId"] as? String)?.takeIf { it.isNotBlank() } ?: doc.id
+        val role = UserRole.entries.firstOrNull { it.name == data["role"] as? String } ?: UserRole.BOTH
+        val status = AccountStatus.entries.firstOrNull { it.name == data["status"] as? String }
+            ?: AccountStatus.ACTIVE
+        val createdMillis = (data["createdAt"] as? Timestamp)?.toDate()?.time
+            ?: System.currentTimeMillis()
+        return UserAccount(
+            id = uid,
+            fullName = data["fullName"] as? String ?: "",
+            companyName = data["companyName"] as? String ?: "",
+            phoneNumber = data["phoneNumber"] as? String ?: "",
+            email = data["email"] as? String ?: "",
+            homeCity = mapToCity(data["homeCity"]),
+            role = role,
+            status = status,
+            isLoggedIn = true,
+            isAnonymous = isAnonymous,
+            isPhoneVerified = isPhoneVerified,
+            createdAtMillis = createdMillis
+        )
+    }
+
+    fun truckToCreateMap(listing: TruckListing, uid: String): Map<String, Any> {
+        val raw = mutableMapOf<String, Any?>(
+            "ownerId" to uid,
+            "departureCity" to cityToMap(listing.departureCity),
+            "destinationCity" to cityToMap(listing.destinationCity),
+            "travelDateIso" to listing.travelDateIso,
+            "truckType" to listing.truckType.key,
+            "availableCapacityTons" to listing.availableCapacityTons,
+            "acceptedCargoTypes" to listing.acceptedCargoTypes.map { it.key }.ifEmpty { listOf(CargoType.GENERAL.key) },
+            "availableSpaceDescription" to InputSanitizer.sanitizeSingleLine(listing.availableSpaceDescription, 300),
+            "askingPriceMad" to listing.askingPriceMad,
+            "priceNegotiable" to listing.isPriceNegotiable,
+            "additionalInfoAr" to InputSanitizer.sanitizeMultiline(listing.additionalInfoAr, 1000),
+            "additionalInfoFr" to InputSanitizer.sanitizeMultiline(listing.additionalInfoFr, 1000),
+            "driverName" to InputSanitizer.sanitizeSingleLine(listing.driverName, 100),
+            "companyName" to listing.companyName?.let { InputSanitizer.sanitizeSingleLine(it, 120) }?.takeIf { it.isNotBlank() },
+            "phoneNumber" to ListingValidator.normalizeMoroccanPhoneToE164(listing.phoneNumber),
+            "status" to ListingStatus.ACTIVE.key,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        @Suppress("UNCHECKED_CAST")
+        return raw.filterValues { it != null } as Map<String, Any>
+    }
+
+    fun truckToUpdateMap(listing: TruckListing): Map<String, Any> {
+        val raw = mutableMapOf<String, Any>(
+            "departureCity" to cityToMap(listing.departureCity),
+            "destinationCity" to cityToMap(listing.destinationCity),
+            "travelDateIso" to listing.travelDateIso,
+            "truckType" to listing.truckType.key,
+            "availableCapacityTons" to listing.availableCapacityTons,
+            "acceptedCargoTypes" to listing.acceptedCargoTypes.map { it.key }.ifEmpty { listOf(CargoType.GENERAL.key) },
+            "availableSpaceDescription" to InputSanitizer.sanitizeSingleLine(listing.availableSpaceDescription, 300),
+            "priceNegotiable" to listing.isPriceNegotiable,
+            "additionalInfoAr" to InputSanitizer.sanitizeMultiline(listing.additionalInfoAr, 1000),
+            "additionalInfoFr" to InputSanitizer.sanitizeMultiline(listing.additionalInfoFr, 1000),
+            "driverName" to InputSanitizer.sanitizeSingleLine(listing.driverName, 100),
+            "phoneNumber" to ListingValidator.normalizeMoroccanPhoneToE164(listing.phoneNumber),
+            "status" to listing.status.key,
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        raw["askingPriceMad"] = listing.askingPriceMad ?: FieldValue.delete()
+        val cleanCompany = listing.companyName?.let { InputSanitizer.sanitizeSingleLine(it, 120) }
+            ?.takeIf { it.isNotBlank() }
+        raw["companyName"] = cleanCompany ?: FieldValue.delete()
+        return raw
+    }
+
+    fun docToTruckListing(doc: DocumentSnapshot): TruckListing? {
+        val data = doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) ?: return null
+        val depCity = mapToCity(data["departureCity"]) ?: return null
+        val destCity = mapToCity(data["destinationCity"]) ?: return null
+        val acceptedRaw = (data["acceptedCargoTypes"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
+        val accepted = acceptedRaw.map { CargoType.fromKey(it) }.toSet().ifEmpty { setOf(CargoType.GENERAL) }
+        val createdMillis = (data["createdAt"] as? Timestamp)?.toDate()?.time
+            ?: System.currentTimeMillis()
+        return TruckListing(
+            id = doc.id,
+            ownerId = data["ownerId"] as? String ?: "",
+            departureCity = depCity,
+            destinationCity = destCity,
+            travelDateIso = data["travelDateIso"] as? String ?: "",
+            truckType = TruckType.fromKey(data["truckType"] as? String),
+            availableCapacityTons = (data["availableCapacityTons"] as? Number)?.toDouble() ?: 1.0,
+            acceptedCargoTypes = accepted,
+            availableSpaceDescription = data["availableSpaceDescription"] as? String ?: "",
+            askingPriceMad = (data["askingPriceMad"] as? Number)?.toInt(),
+            isPriceNegotiable = data["priceNegotiable"] as? Boolean ?: true,
+            additionalInfoAr = data["additionalInfoAr"] as? String ?: "",
+            additionalInfoFr = data["additionalInfoFr"] as? String ?: "",
+            driverName = data["driverName"] as? String ?: "",
+            companyName = data["companyName"] as? String,
+            phoneNumber = data["phoneNumber"] as? String ?: "",
+            isSample = false,
+            status = ListingStatus.fromKey(data["status"] as? String),
+            createdAtMillis = createdMillis
+        )
+    }
+
+    fun cargoToCreateMap(request: CargoRequest, uid: String): Map<String, Any> {
+        val raw = mutableMapOf<String, Any?>(
+            "ownerId" to uid,
+            "pickupCity" to cityToMap(request.pickupCity),
+            "destinationCity" to cityToMap(request.destinationCity),
+            "cargoType" to request.cargoType.key,
+            "cargoDescriptionAr" to InputSanitizer.sanitizeMultiline(request.cargoDescriptionAr, 1000),
+            "cargoDescriptionFr" to InputSanitizer.sanitizeMultiline(request.cargoDescriptionFr, 1000),
+            "weightValue" to request.weightValue,
+            "weightUnit" to request.weightUnit.key,
+            "dimensionsOrVolume" to InputSanitizer.sanitizeSingleLine(request.dimensionsOrVolume, 200),
+            "preferredPickupDateIso" to request.preferredPickupDateIso,
+            "preferredDeliveryDateIso" to request.preferredDeliveryDateIso,
+            "budgetMad" to request.budgetMad,
+            "priceNegotiable" to request.isPriceNegotiable,
+            "ownerName" to InputSanitizer.sanitizeSingleLine(request.ownerName, 100),
+            "companyName" to request.companyName?.let { InputSanitizer.sanitizeSingleLine(it, 120) }?.takeIf { it.isNotBlank() },
+            "phoneNumber" to ListingValidator.normalizeMoroccanPhoneToE164(request.phoneNumber),
+            "status" to ListingStatus.ACTIVE.key,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        @Suppress("UNCHECKED_CAST")
+        return raw.filterValues { it != null } as Map<String, Any>
+    }
+
+    fun cargoToUpdateMap(request: CargoRequest): Map<String, Any> {
+        val raw = mutableMapOf<String, Any>(
+            "pickupCity" to cityToMap(request.pickupCity),
+            "destinationCity" to cityToMap(request.destinationCity),
+            "cargoType" to request.cargoType.key,
+            "cargoDescriptionAr" to InputSanitizer.sanitizeMultiline(request.cargoDescriptionAr, 1000),
+            "cargoDescriptionFr" to InputSanitizer.sanitizeMultiline(request.cargoDescriptionFr, 1000),
+            "weightValue" to request.weightValue,
+            "weightUnit" to request.weightUnit.key,
+            "dimensionsOrVolume" to InputSanitizer.sanitizeSingleLine(request.dimensionsOrVolume, 200),
+            "preferredPickupDateIso" to request.preferredPickupDateIso,
+            "preferredDeliveryDateIso" to request.preferredDeliveryDateIso,
+            "priceNegotiable" to request.isPriceNegotiable,
+            "ownerName" to InputSanitizer.sanitizeSingleLine(request.ownerName, 100),
+            "phoneNumber" to ListingValidator.normalizeMoroccanPhoneToE164(request.phoneNumber),
+            "status" to request.status.key,
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        raw["budgetMad"] = request.budgetMad ?: FieldValue.delete()
+        val cleanCompany = request.companyName?.let { InputSanitizer.sanitizeSingleLine(it, 120) }
+            ?.takeIf { it.isNotBlank() }
+        raw["companyName"] = cleanCompany ?: FieldValue.delete()
+        return raw
+    }
+
+    fun docToCargoRequest(doc: DocumentSnapshot): CargoRequest? {
+        val data = doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) ?: return null
+        val pickupCity = mapToCity(data["pickupCity"]) ?: return null
+        val destCity = mapToCity(data["destinationCity"]) ?: return null
+        val createdMillis = (data["createdAt"] as? Timestamp)?.toDate()?.time
+            ?: System.currentTimeMillis()
+        return CargoRequest(
+            id = doc.id,
+            ownerId = data["ownerId"] as? String ?: "",
+            pickupCity = pickupCity,
+            destinationCity = destCity,
+            cargoType = CargoType.fromKey(data["cargoType"] as? String),
+            cargoDescriptionAr = data["cargoDescriptionAr"] as? String ?: "",
+            cargoDescriptionFr = data["cargoDescriptionFr"] as? String ?: "",
+            weightValue = (data["weightValue"] as? Number)?.toDouble() ?: 1.0,
+            weightUnit = WeightUnit.fromKey(data["weightUnit"] as? String),
+            dimensionsOrVolume = data["dimensionsOrVolume"] as? String ?: "",
+            preferredPickupDateIso = data["preferredPickupDateIso"] as? String ?: "",
+            preferredDeliveryDateIso = data["preferredDeliveryDateIso"] as? String ?: "",
+            budgetMad = (data["budgetMad"] as? Number)?.toInt(),
+            isPriceNegotiable = data["priceNegotiable"] as? Boolean ?: true,
+            ownerName = data["ownerName"] as? String ?: "",
+            companyName = data["companyName"] as? String,
+            phoneNumber = data["phoneNumber"] as? String ?: "",
+            isSample = false,
+            status = ListingStatus.fromKey(data["status"] as? String),
+            createdAtMillis = createdMillis
+        )
+    }
+
+    fun notificationToCreateMap(item: AppNotificationItem): Map<String, Any> {
+        val raw = mutableMapOf<String, Any?>(
+            "type" to item.type.name,
+            "titleAr" to InputSanitizer.sanitizeSingleLine(item.titleAr, 160),
+            "titleFr" to InputSanitizer.sanitizeSingleLine(item.titleFr, 160),
+            "bodyAr" to InputSanitizer.sanitizeMultiline(item.bodyAr, 500),
+            "bodyFr" to InputSanitizer.sanitizeMultiline(item.bodyFr, 500),
+            "relatedListingId" to item.relatedListingId?.takeIf { it.isNotBlank() }?.take(128),
+            "relatedCategory" to item.relatedCategory?.key,
+            "read" to item.isRead,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        @Suppress("UNCHECKED_CAST")
+        return raw.filterValues { it != null } as Map<String, Any>
+    }
+
+    fun docToNotification(doc: DocumentSnapshot): AppNotificationItem? {
+        val data = doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) ?: return null
+        val type = NotificationType.entries.firstOrNull { it.name == data["type"] as? String }
+            ?: NotificationType.ACCOUNT_NOTICE
+        val cat = (data["relatedCategory"] as? String)?.let { key ->
+            ListingCategory.entries.firstOrNull { it.key == key }
+        }
+        val createdMillis = (data["createdAt"] as? Timestamp)?.toDate()?.time
+            ?: System.currentTimeMillis()
+        return AppNotificationItem(
+            id = doc.id,
+            type = type,
+            titleAr = data["titleAr"] as? String ?: "",
+            titleFr = data["titleFr"] as? String ?: "",
+            bodyAr = data["bodyAr"] as? String ?: "",
+            bodyFr = data["bodyFr"] as? String ?: "",
+            relatedListingId = data["relatedListingId"] as? String,
+            relatedCategory = cat,
+            timestampMillis = createdMillis,
+            isRead = data["read"] as? Boolean ?: false
+        )
+    }
+
+    fun reportToCreateMap(report: ListingReport, uid: String): Map<String, Any> {
+        return mapOf(
+            "listingId" to report.listingId,
+            "category" to report.category.key,
+            "reporterId" to uid,
+            "reason" to report.reason.key,
+            "notes" to InputSanitizer.sanitizeMultiline(report.notes, 600),
+            "status" to "pending",
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+    }
+
+    fun docToReport(doc: DocumentSnapshot): ListingReport? {
+        val data = doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) ?: return null
+        val cat = ListingCategory.entries.firstOrNull { it.key == data["category"] as? String }
+            ?: ListingCategory.TRUCK
+        val reason = ReportReason.entries.firstOrNull { it.key == data["reason"] as? String }
+            ?: ReportReason.MISLEADING
+        val createdMillis = (data["createdAt"] as? Timestamp)?.toDate()?.time
+            ?: System.currentTimeMillis()
+        return ListingReport(
+            id = doc.id,
+            listingId = data["listingId"] as? String ?: "",
+            category = cat,
+            reporterId = data["reporterId"] as? String ?: "",
+            reason = reason,
+            notes = data["notes"] as? String ?: "",
+            createdAtMillis = createdMillis
+        )
+    }
+
+    fun reviewToCreateMap(review: TransportReview, uid: String, authorName: String): Map<String, Any> {
+        return mapOf(
+            "targetUserId" to review.targetUserId,
+            "targetRole" to review.targetRole.name,
+            "authorId" to uid,
+            "authorName" to InputSanitizer.sanitizeSingleLine(authorName, 100).ifBlank { "RetourCargo User" },
+            "listingId" to review.listingId,
+            "rating" to review.rating.coerceIn(1, 5),
+            "comment" to InputSanitizer.sanitizeMultiline(review.comment, 600),
+            "visibility" to "public",
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+    }
+
+    fun docToReview(doc: DocumentSnapshot): TransportReview? {
+        val data = doc.getData(DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) ?: return null
+        val targetRole = UserRole.entries.firstOrNull { it.name == data["targetRole"] as? String }
+            ?: UserRole.DRIVER
+        val createdMillis = (data["createdAt"] as? Timestamp)?.toDate()?.time
+            ?: System.currentTimeMillis()
+        return TransportReview(
+            id = doc.id,
+            targetUserId = data["targetUserId"] as? String ?: "",
+            targetRole = targetRole,
+            authorId = data["authorId"] as? String ?: "",
+            authorName = data["authorName"] as? String ?: "",
+            listingId = data["listingId"] as? String ?: "",
+            rating = (data["rating"] as? Number)?.toInt()?.coerceIn(1, 5) ?: 5,
+            comment = data["comment"] as? String ?: "",
+            createdAtMillis = createdMillis
+        )
+    }
+}

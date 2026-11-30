@@ -18,21 +18,60 @@ enum class ValidationError {
     INVALID_PRICE,
     REQUIRED_NAME,
     INVALID_PHONE,
-    INVALID_EMAIL,
-    WEAK_PASSWORD
+    INVALID_EMAIL
 }
 
 object ListingValidator {
 
-    fun isValidMoroccanOrIntlPhone(raw: String): Boolean {
-        val digits = raw.filter { it.isDigit() || it == '+' }
-        val numericOnly = digits.removePrefix("+")
-        return numericOnly.length in 9..15 && numericOnly.all { it.isDigit() }
+    const val MAX_PRICE_MAD = 1_000_000
+    const val MAX_SPACE_LEN = 300
+    const val MAX_DESCRIPTION_LEN = 1_000
+    const val MAX_NAME_LEN = 100
+    const val MAX_COMPANY_LEN = 120
+
+    private val moroccanPhoneRegex = Regex("^(\\+212|00212|0)[5-7][0-9]{8}$")
+    private val moroccanE164Regex = Regex("^\\+212[5-7][0-9]{8}$")
+
+    fun compactPhone(raw: String): String {
+        return raw.trim().replace(Regex("[\\s\\-.()]"), "")
+    }
+
+    fun isValidMoroccanPhone(raw: String): Boolean {
+        val sanitized = InputSanitizer.sanitizePhone(raw)
+        if (sanitized.isBlank() || sanitized.length > 25) return false
+        val compacted = compactPhone(raw)
+        return moroccanPhoneRegex.matches(compacted)
+    }
+
+    fun isValidMoroccanOrIntlPhone(raw: String): Boolean = isValidMoroccanPhone(raw)
+
+    fun normalizeMoroccanPhoneToE164(raw: String): String {
+        val compacted = compactPhone(raw)
+        val e164 = when {
+            compacted.startsWith("00212") -> "+212" + compacted.removePrefix("00212")
+            compacted.startsWith("0") -> "+212" + compacted.removePrefix("0")
+            compacted.startsWith("+212") -> compacted
+            else -> compacted
+        }
+        return if (moroccanE164Regex.matches(e164)) {
+            e164
+        } else {
+            InputSanitizer.sanitizePhone(raw)
+        }
+    }
+
+    fun toWhatsAppPhoneDigits(raw: String): String {
+        val e164 = normalizeMoroccanPhoneToE164(raw)
+        if (moroccanE164Regex.matches(e164)) {
+            return e164.removePrefix("+")
+        }
+        val digitsOnly = InputSanitizer.sanitizePhone(raw).filter { it.isDigit() }
+        return if (digitsOnly.length in 10..15) digitsOnly else ""
     }
 
     fun isValidEmail(email: String): Boolean {
-        val trimmed = email.trim()
-        return trimmed.contains("@") && trimmed.contains(".") && trimmed.length >= 5
+        val trimmed = InputSanitizer.sanitizeEmail(email)
+        return trimmed.contains("@") && trimmed.contains(".") && trimmed.length in 5..160
     }
 
     fun validateTruckListing(
@@ -70,18 +109,19 @@ object ListingValidator {
         if (acceptedCargoTypes.isEmpty()) {
             errors["acceptedCargo"] = ValidationError.REQUIRED_ACCEPTED_CARGO_TYPES
         }
-        if (availableSpace.isBlank()) {
+        val cleanSpace = InputSanitizer.sanitizeSingleLine(availableSpace, MAX_SPACE_LEN)
+        if (cleanSpace.isBlank()) {
             errors["space"] = ValidationError.REQUIRED_AVAILABLE_SPACE
         }
         if (priceText.isNotBlank()) {
             val price = priceText.toIntOrNull()
-            if (price == null || price <= 0) {
+            if (price == null || price <= 0 || price > MAX_PRICE_MAD) {
                 errors["price"] = ValidationError.INVALID_PRICE
             }
         } else if (!isNegotiable) {
             errors["price"] = ValidationError.INVALID_PRICE
         }
-        if (contactName.isBlank()) {
+        if (InputSanitizer.sanitizeSingleLine(contactName, MAX_NAME_LEN).isBlank()) {
             errors["name"] = ValidationError.REQUIRED_NAME
         }
         if (!isValidMoroccanOrIntlPhone(phoneNumber)) {
@@ -116,7 +156,8 @@ object ListingValidator {
         ) {
             errors["destination"] = ValidationError.SAME_DEPARTURE_AND_DESTINATION
         }
-        if (cargoDescription.isBlank()) {
+        val cleanDesc = InputSanitizer.sanitizeMultiline(cargoDescription, MAX_DESCRIPTION_LEN)
+        if (cleanDesc.isBlank()) {
             errors["description"] = ValidationError.REQUIRED_CARGO_DESCRIPTION
         }
         val weight = weightText.replace(",", ".").toDoubleOrNull()
@@ -134,13 +175,13 @@ object ListingValidator {
         }
         if (budgetText.isNotBlank()) {
             val budget = budgetText.toIntOrNull()
-            if (budget == null || budget <= 0) {
+            if (budget == null || budget <= 0 || budget > MAX_PRICE_MAD) {
                 errors["price"] = ValidationError.INVALID_PRICE
             }
         } else if (!isNegotiable) {
             errors["price"] = ValidationError.INVALID_PRICE
         }
-        if (contactName.isBlank()) {
+        if (InputSanitizer.sanitizeSingleLine(contactName, MAX_NAME_LEN).isBlank()) {
             errors["name"] = ValidationError.REQUIRED_NAME
         }
         if (!isValidMoroccanOrIntlPhone(phoneNumber)) {
@@ -149,17 +190,21 @@ object ListingValidator {
         return errors
     }
 
-    fun validateRegistration(
+    fun validateProfileUpdate(
         fullName: String,
         phoneNumber: String,
-        email: String,
-        password: String
+        email: String
     ): Map<String, ValidationError> {
         val errors = mutableMapOf<String, ValidationError>()
-        if (fullName.isBlank()) errors["name"] = ValidationError.REQUIRED_NAME
-        if (!isValidMoroccanOrIntlPhone(phoneNumber)) errors["phone"] = ValidationError.INVALID_PHONE
-        if (email.isNotBlank() && !isValidEmail(email)) errors["email"] = ValidationError.INVALID_EMAIL
-        if (password.length < 6) errors["password"] = ValidationError.WEAK_PASSWORD
+        if (InputSanitizer.sanitizeSingleLine(fullName, MAX_NAME_LEN).isBlank()) {
+            errors["name"] = ValidationError.REQUIRED_NAME
+        }
+        if (phoneNumber.isNotBlank() && !isValidMoroccanOrIntlPhone(phoneNumber)) {
+            errors["profilePhone"] = ValidationError.INVALID_PHONE
+        }
+        if (email.isNotBlank() && !isValidEmail(email)) {
+            errors["email"] = ValidationError.INVALID_EMAIL
+        }
         return errors
     }
 }

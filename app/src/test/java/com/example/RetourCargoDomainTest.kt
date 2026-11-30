@@ -1,6 +1,5 @@
 package com.example
 
-import com.example.data.local.PasswordHasher
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoType
 import com.example.data.model.DateFilterOption
@@ -12,13 +11,13 @@ import com.example.data.model.TruckType
 import com.example.data.model.WeightUnit
 import com.example.data.sample.MoroccanCitiesData
 import com.example.data.sample.SampleListingsData
+import com.example.domain.InputSanitizer
 import com.example.domain.ListingValidator
 import com.example.domain.SmartMatchingEngine
 import com.example.domain.ValidationError
 import com.example.ui.localization.stringsFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -87,7 +86,7 @@ class RetourCargoDomainTest {
     }
 
     @Test
-    fun validatorRejectsInvalidTruckAndCargoInputs() {
+    fun validatorRejectsInvalidTruckCargoAndProfileInputs() {
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val truckErrors = ListingValidator.validateTruckListing(
             departureCity = casa,
@@ -119,13 +118,32 @@ class RetourCargoDomainTest {
             weightUnit = WeightUnit.KG,
             pickupDateIso = "2026-11-26",
             deliveryDateIso = "2026-11-25",
-            budgetText = "",
+            budgetText = (ListingValidator.MAX_PRICE_MAD + 1).toString(),
             isNegotiable = true,
             contactName = "Amine",
             phoneNumber = "+212 600-000199"
         )
         assertEquals(ValidationError.REQUIRED_CARGO_DESCRIPTION, cargoErrors["description"])
         assertEquals(ValidationError.DELIVERY_BEFORE_PICKUP, cargoErrors["deliveryDate"])
+        assertEquals(ValidationError.INVALID_PRICE, cargoErrors["price"])
+
+        val profileErrors = ListingValidator.validateProfileUpdate(
+            fullName = " ",
+            phoneNumber = "12",
+            email = "invalid-email"
+        )
+        assertEquals(ValidationError.REQUIRED_NAME, profileErrors["name"])
+        assertEquals(ValidationError.INVALID_PHONE, profileErrors["profilePhone"])
+        assertEquals(ValidationError.INVALID_EMAIL, profileErrors["email"])
+    }
+
+    @Test
+    fun inputSanitizerStripsControlCharsAndValidatesDocumentIds() {
+        assertEquals("Casablanca Express", InputSanitizer.sanitizeSingleLine("  Casablanca\n\t Express\u0000  ", 40))
+        assertEquals("+212 600-000199", InputSanitizer.sanitizePhone("  +212 600-000199!! "))
+        assertTrue(InputSanitizer.isValidDocumentId("truck_abc-123_XYZ"))
+        assertFalse(InputSanitizer.isValidDocumentId("../bad/id"))
+        assertFalse(InputSanitizer.isValidDocumentId(""))
     }
 
     @Test
@@ -177,15 +195,6 @@ class RetourCargoDomainTest {
     }
 
     @Test
-    fun passwordHasherHashesAndVerifiesWithoutPlaintext() {
-        val salt = PasswordHasher.generateSaltBase64()
-        val hash = PasswordHasher.hashPassword("Secret123", salt)
-        assertNotEquals("Secret123", hash)
-        assertTrue(PasswordHasher.verify("Secret123", salt, hash))
-        assertFalse(PasswordHasher.verify("WrongPass", salt, hash))
-    }
-
-    @Test
     fun arabicAndFrenchTranslationsCoverAllEnumsAndBrandSlogan() {
         val ar = stringsFor(AppLanguage.ARABIC)
         val fr = stringsFor(AppLanguage.FRENCH)
@@ -206,5 +215,83 @@ class RetourCargoDomainTest {
             filter = SearchFilter(dateFilter = DateFilterOption.TODAY)
         )
         assertTrue(todayMatches.isNotEmpty())
+    }
+
+    @Test
+    fun moroccanPhoneValidationNormalizationAndWhatsAppFormatting() {
+        val validNumbers = listOf(
+            "0612345678",
+            "0712345678",
+            "0522345678",
+            "+212612345678",
+            "+212 6 12 34 56 78",
+            "+212-712-345678",
+            "00212612345678",
+            "00212 522 34 56 78"
+        )
+        validNumbers.forEach { phone ->
+            assertTrue("Expected valid Moroccan phone: $phone", ListingValidator.isValidMoroccanPhone(phone))
+        }
+
+        val invalidNumbers = listOf(
+            "",
+            "123456789",
+            "0812345678",
+            "0412345678",
+            "+33612345678",
+            "+212812345678",
+            "061234567",
+            "06123456789"
+        )
+        invalidNumbers.forEach { phone ->
+            assertFalse("Expected invalid Moroccan phone: $phone", ListingValidator.isValidMoroccanPhone(phone))
+        }
+
+        assertEquals("+212612345678", ListingValidator.normalizeMoroccanPhoneToE164("06 12 34 56 78"))
+        assertEquals("+212712345678", ListingValidator.normalizeMoroccanPhoneToE164("00212 712-345678"))
+        assertEquals("+212522345678", ListingValidator.normalizeMoroccanPhoneToE164("+212522345678"))
+
+        assertEquals("212612345678", ListingValidator.toWhatsAppPhoneDigits("0612345678"))
+        assertEquals("212712345678", ListingValidator.toWhatsAppPhoneDigits("+212 712-345678"))
+        assertEquals("212522345678", ListingValidator.toWhatsAppPhoneDigits("00212522345678"))
+        assertEquals("", ListingValidator.toWhatsAppPhoneDigits("123"))
+    }
+
+    @Test
+    fun publishingTruckOrCargoRequiresNameAndValidMoroccanPhone() {
+        val casa = MoroccanCitiesData.findById("casablanca")!!
+        val rabat = MoroccanCitiesData.findById("rabat")!!
+        val today = SampleListingsData.dateOffsetIso(0)
+        val tomorrow = SampleListingsData.dateOffsetIso(1)
+
+        val validTruck = ListingValidator.validateTruckListing(
+            departureCity = casa,
+            destinationCity = rabat,
+            travelDateIso = today,
+            capacityText = "12",
+            acceptedCargoTypes = setOf(CargoType.PALLETS),
+            availableSpace = "Full trailer",
+            priceText = "2500",
+            isNegotiable = true,
+            contactName = "Hassan Benali",
+            phoneNumber = "0612345678"
+        )
+        assertTrue(validTruck.isEmpty())
+
+        val missingContactCargo = ListingValidator.validateCargoRequest(
+            pickupCity = casa,
+            destinationCity = rabat,
+            cargoDescription = "10 pallets of olive oil",
+            weightText = "5",
+            weightUnit = WeightUnit.TONS,
+            pickupDateIso = today,
+            deliveryDateIso = tomorrow,
+            budgetText = "",
+            isNegotiable = true,
+            contactName = "  ",
+            phoneNumber = "0812345678"
+        )
+        assertEquals(ValidationError.REQUIRED_NAME, missingContactCargo["name"])
+        assertEquals(ValidationError.INVALID_PHONE, missingContactCargo["phone"])
     }
 }

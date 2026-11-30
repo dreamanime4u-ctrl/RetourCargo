@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bookmark
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
@@ -83,7 +85,13 @@ import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.NavyPrimaryLight
 import com.example.ui.theme.OrangeAccent
 import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.WhatsAppGradientBottom
+import com.example.ui.theme.WhatsAppGradientMid
+import com.example.ui.theme.WhatsAppGradientTop
+import com.example.ui.theme.WhatsAppShadowTint
 import kotlinx.coroutines.launch
+
+import com.example.data.remote.friendlyFirestoreErrorMessage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,9 +104,10 @@ fun TruckDetailBottomSheet(
     strings: AppStrings,
     onToggleFavorite: () -> Unit,
     onCallPhone: (String) -> Unit,
-    onReport: suspend (ReportReason, String, Boolean) -> Unit,
+    onWhatsAppPhone: (String) -> Unit = {},
+    onReport: suspend (ReportReason, String, Boolean) -> Result<Unit>,
     onBlock: () -> Unit,
-    onSubmitReview: suspend (Int, String) -> Unit,
+    onSubmitReview: suspend (Int, String) -> Result<Unit>,
     onShowMessage: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -210,22 +219,42 @@ fun TruckDetailBottomSheet(
             DetailInfoRow(
                 Icons.Rounded.Person,
                 strings.contactLabel,
-                listOfNotNull(listing.driverName, listing.companyName, listing.phoneNumber).joinToString(" • ")
+                listOfNotNull(listing.driverName, listing.companyName).joinToString(" • ")
+            )
+            DetailInfoRow(
+                Icons.Rounded.Phone,
+                strings.directPhoneLabel,
+                listing.phoneNumber
             )
             DetailInfoRow(Icons.Rounded.Schedule, strings.publishedOnLabel, formatTimestampDate(listing.createdAtMillis, language))
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            Success3DButton(
-                text = "${strings.callButton} • ${listing.phoneNumber}",
-                icon = Icons.Rounded.Call,
-                onClick = { onCallPhone(listing.phoneNumber) },
-                minHeight = 52.dp,
-                cornerRadius = 14.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("detail_call_button")
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Success3DButton(
+                    text = strings.callButton,
+                    icon = Icons.Rounded.Call,
+                    onClick = { onCallPhone(listing.phoneNumber) },
+                    minHeight = 52.dp,
+                    cornerRadius = 14.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("detail_call_button")
+                )
+                WhatsApp3DButton(
+                    text = strings.whatsappButton,
+                    icon = Icons.AutoMirrored.Rounded.Chat,
+                    onClick = { onWhatsAppPhone(listing.phoneNumber) },
+                    minHeight = 52.dp,
+                    cornerRadius = 14.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("detail_whatsapp_button")
+                )
+            }
 
             Spacer(modifier = Modifier.height(18.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -290,16 +319,28 @@ fun TruckDetailBottomSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Tactile3DIconButton(
-                                onClick = { onCallPhone(scored.request.phoneNumber) },
-                                icon = Icons.Rounded.Call,
-                                contentDescription = strings.callButton,
-                                gradientColors = listOf(GreenGradientTop, GreenGradientMid, GreenGradientBottom),
-                                shadowColor = GreenShadowTint,
-                                iconTint = Color.White,
-                                borderColor = Color.White.copy(alpha = 0.25f),
-                                size = 48.dp
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Tactile3DIconButton(
+                                    onClick = { onCallPhone(scored.request.phoneNumber) },
+                                    icon = Icons.Rounded.Call,
+                                    contentDescription = strings.callButton,
+                                    gradientColors = listOf(GreenGradientTop, GreenGradientMid, GreenGradientBottom),
+                                    shadowColor = GreenShadowTint,
+                                    iconTint = Color.White,
+                                    borderColor = Color.White.copy(alpha = 0.25f),
+                                    size = 48.dp
+                                )
+                                Tactile3DIconButton(
+                                    onClick = { onWhatsAppPhone(scored.request.phoneNumber) },
+                                    icon = Icons.AutoMirrored.Rounded.Chat,
+                                    contentDescription = strings.whatsappButton,
+                                    gradientColors = listOf(WhatsAppGradientTop, WhatsAppGradientMid, WhatsAppGradientBottom),
+                                    shadowColor = WhatsAppShadowTint,
+                                    iconTint = Color.White,
+                                    borderColor = Color.White.copy(alpha = 0.25f),
+                                    size = 48.dp
+                                )
+                            }
                         }
                     }
                 }
@@ -311,10 +352,16 @@ fun TruckDetailBottomSheet(
 
             TrustAndSafetySection(
                 reviews = reviews,
-                canReview = listing.status == ListingStatus.COMPLETED,
+                canReview = listing.status == ListingStatus.COMPLETED && !listing.isSample,
                 strings = strings,
                 onLeaveReview = { showReviewDialog = true },
-                onReport = { showReportDialog = true },
+                onReport = {
+                    if (listing.isSample) {
+                        onShowMessage(strings.sampleModerationDisabledMsg)
+                    } else {
+                        showReportDialog = true
+                    }
+                },
                 onBlock = {
                     onBlock()
                     onShowMessage(strings.listingBlockedMsg)
@@ -329,10 +376,14 @@ fun TruckDetailBottomSheet(
             strings = strings,
             onSubmit = { reason, notes, alsoBlock ->
                 scope.launch {
-                    onReport(reason, notes, alsoBlock)
+                    val res = onReport(reason, notes, alsoBlock)
                     showReportDialog = false
-                    onShowMessage(strings.reportSubmittedMsg)
-                    if (alsoBlock) onDismiss()
+                    res.onSuccess {
+                        onShowMessage(strings.reportSubmittedMsg)
+                        if (alsoBlock) onDismiss()
+                    }.onFailure { err ->
+                        onShowMessage(friendlyFirestoreErrorMessage(err, strings))
+                    }
                 }
             },
             onDismiss = { showReportDialog = false }
@@ -344,9 +395,13 @@ fun TruckDetailBottomSheet(
             strings = strings,
             onSubmit = { stars, comment ->
                 scope.launch {
-                    onSubmitReview(stars, comment)
+                    val res = onSubmitReview(stars, comment)
                     showReviewDialog = false
-                    onShowMessage(strings.reviewSubmittedMsg)
+                    res.onSuccess {
+                        onShowMessage(strings.reviewSubmittedMsg)
+                    }.onFailure { err ->
+                        onShowMessage(friendlyFirestoreErrorMessage(err, strings))
+                    }
                 }
             },
             onDismiss = { showReviewDialog = false }
@@ -365,9 +420,10 @@ fun CargoDetailBottomSheet(
     strings: AppStrings,
     onToggleFavorite: () -> Unit,
     onCallPhone: (String) -> Unit,
-    onReport: suspend (ReportReason, String, Boolean) -> Unit,
+    onWhatsAppPhone: (String) -> Unit = {},
+    onReport: suspend (ReportReason, String, Boolean) -> Result<Unit>,
     onBlock: () -> Unit,
-    onSubmitReview: suspend (Int, String) -> Unit,
+    onSubmitReview: suspend (Int, String) -> Result<Unit>,
     onShowMessage: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -473,22 +529,42 @@ fun CargoDetailBottomSheet(
             DetailInfoRow(
                 Icons.Rounded.Person,
                 strings.contactLabel,
-                listOfNotNull(request.ownerName, request.companyName, request.phoneNumber).joinToString(" • ")
+                listOfNotNull(request.ownerName, request.companyName).joinToString(" • ")
+            )
+            DetailInfoRow(
+                Icons.Rounded.Phone,
+                strings.directPhoneLabel,
+                request.phoneNumber
             )
             DetailInfoRow(Icons.Rounded.Schedule, strings.publishedOnLabel, formatTimestampDate(request.createdAtMillis, language))
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            Success3DButton(
-                text = "${strings.callButton} • ${request.phoneNumber}",
-                icon = Icons.Rounded.Call,
-                onClick = { onCallPhone(request.phoneNumber) },
-                minHeight = 52.dp,
-                cornerRadius = 14.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("detail_call_button")
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Success3DButton(
+                    text = strings.callButton,
+                    icon = Icons.Rounded.Call,
+                    onClick = { onCallPhone(request.phoneNumber) },
+                    minHeight = 52.dp,
+                    cornerRadius = 14.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("detail_call_button")
+                )
+                WhatsApp3DButton(
+                    text = strings.whatsappButton,
+                    icon = Icons.AutoMirrored.Rounded.Chat,
+                    onClick = { onWhatsAppPhone(request.phoneNumber) },
+                    minHeight = 52.dp,
+                    cornerRadius = 14.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("detail_whatsapp_button")
+                )
+            }
 
             Spacer(modifier = Modifier.height(18.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -552,16 +628,28 @@ fun CargoDetailBottomSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Tactile3DIconButton(
-                                onClick = { onCallPhone(scored.listing.phoneNumber) },
-                                icon = Icons.Rounded.Call,
-                                contentDescription = strings.callButton,
-                                gradientColors = listOf(GreenGradientTop, GreenGradientMid, GreenGradientBottom),
-                                shadowColor = GreenShadowTint,
-                                iconTint = Color.White,
-                                borderColor = Color.White.copy(alpha = 0.25f),
-                                size = 48.dp
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Tactile3DIconButton(
+                                    onClick = { onCallPhone(scored.listing.phoneNumber) },
+                                    icon = Icons.Rounded.Call,
+                                    contentDescription = strings.callButton,
+                                    gradientColors = listOf(GreenGradientTop, GreenGradientMid, GreenGradientBottom),
+                                    shadowColor = GreenShadowTint,
+                                    iconTint = Color.White,
+                                    borderColor = Color.White.copy(alpha = 0.25f),
+                                    size = 48.dp
+                                )
+                                Tactile3DIconButton(
+                                    onClick = { onWhatsAppPhone(scored.listing.phoneNumber) },
+                                    icon = Icons.AutoMirrored.Rounded.Chat,
+                                    contentDescription = strings.whatsappButton,
+                                    gradientColors = listOf(WhatsAppGradientTop, WhatsAppGradientMid, WhatsAppGradientBottom),
+                                    shadowColor = WhatsAppShadowTint,
+                                    iconTint = Color.White,
+                                    borderColor = Color.White.copy(alpha = 0.25f),
+                                    size = 48.dp
+                                )
+                            }
                         }
                     }
                 }
@@ -573,10 +661,16 @@ fun CargoDetailBottomSheet(
 
             TrustAndSafetySection(
                 reviews = reviews,
-                canReview = request.status == ListingStatus.COMPLETED,
+                canReview = request.status == ListingStatus.COMPLETED && !request.isSample,
                 strings = strings,
                 onLeaveReview = { showReviewDialog = true },
-                onReport = { showReportDialog = true },
+                onReport = {
+                    if (request.isSample) {
+                        onShowMessage(strings.sampleModerationDisabledMsg)
+                    } else {
+                        showReportDialog = true
+                    }
+                },
                 onBlock = {
                     onBlock()
                     onShowMessage(strings.listingBlockedMsg)
@@ -591,10 +685,14 @@ fun CargoDetailBottomSheet(
             strings = strings,
             onSubmit = { reason, notes, alsoBlock ->
                 scope.launch {
-                    onReport(reason, notes, alsoBlock)
+                    val res = onReport(reason, notes, alsoBlock)
                     showReportDialog = false
-                    onShowMessage(strings.reportSubmittedMsg)
-                    if (alsoBlock) onDismiss()
+                    res.onSuccess {
+                        onShowMessage(strings.reportSubmittedMsg)
+                        if (alsoBlock) onDismiss()
+                    }.onFailure { err ->
+                        onShowMessage(friendlyFirestoreErrorMessage(err, strings))
+                    }
                 }
             },
             onDismiss = { showReportDialog = false }
@@ -606,9 +704,13 @@ fun CargoDetailBottomSheet(
             strings = strings,
             onSubmit = { stars, comment ->
                 scope.launch {
-                    onSubmitReview(stars, comment)
+                    val res = onSubmitReview(stars, comment)
                     showReviewDialog = false
-                    onShowMessage(strings.reviewSubmittedMsg)
+                    res.onSuccess {
+                        onShowMessage(strings.reviewSubmittedMsg)
+                    }.onFailure { err ->
+                        onShowMessage(friendlyFirestoreErrorMessage(err, strings))
+                    }
                 }
             },
             onDismiss = { showReviewDialog = false }

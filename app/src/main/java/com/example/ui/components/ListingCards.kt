@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
@@ -69,6 +71,7 @@ fun TruckListingCard(
     matchQuality: MatchQuality? = null,
     onToggleFavorite: () -> Unit = {},
     onCallClick: () -> Unit,
+    onWhatsAppClick: () -> Unit = {},
     onDetailsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -239,7 +242,7 @@ fun TruckListingCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = listing.companyName ?: listing.phoneNumber,
+                        text = listOfNotNull(listing.companyName, listing.phoneNumber).joinToString(" • "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -252,22 +255,32 @@ fun TruckListingCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TactileSecondaryButton(
                     text = strings.detailsButton,
                     onClick = onDetailsClick,
                     minHeight = 48.dp,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.95f)
                 )
                 Success3DButton(
-                    text = strings.callButton,
+                    text = strings.callShortButton,
                     icon = Icons.Rounded.Call,
                     onClick = onCallClick,
                     minHeight = 48.dp,
                     modifier = Modifier
-                        .weight(1.25f)
+                        .weight(1f)
                         .testTag("call_truck_${listing.id}")
+                )
+                WhatsApp3DButton(
+                    text = strings.whatsappShortButton,
+                    icon = Icons.AutoMirrored.Rounded.Chat,
+                    onClick = onWhatsAppClick,
+                    minHeight = 48.dp,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .testTag("whatsapp_truck_${listing.id}")
                 )
             }
         }
@@ -284,6 +297,7 @@ fun CargoRequestCard(
     matchQuality: MatchQuality? = null,
     onToggleFavorite: () -> Unit = {},
     onCallClick: () -> Unit,
+    onWhatsAppClick: () -> Unit = {},
     onDetailsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -461,7 +475,7 @@ fun CargoRequestCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = request.companyName ?: request.phoneNumber,
+                        text = listOfNotNull(request.companyName, request.phoneNumber).joinToString(" • "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -474,22 +488,32 @@ fun CargoRequestCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TactileSecondaryButton(
                     text = strings.detailsButton,
                     onClick = onDetailsClick,
                     minHeight = 48.dp,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.95f)
                 )
                 Success3DButton(
-                    text = strings.callButton,
+                    text = strings.callShortButton,
                     icon = Icons.Rounded.Call,
                     onClick = onCallClick,
                     minHeight = 48.dp,
                     modifier = Modifier
-                        .weight(1.25f)
+                        .weight(1f)
                         .testTag("call_cargo_${request.id}")
+                )
+                WhatsApp3DButton(
+                    text = strings.whatsappShortButton,
+                    icon = Icons.AutoMirrored.Rounded.Chat,
+                    onClick = onWhatsAppClick,
+                    minHeight = 48.dp,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .testTag("whatsapp_cargo_${request.id}")
                 )
             }
         }

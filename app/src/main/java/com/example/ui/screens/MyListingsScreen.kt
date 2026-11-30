@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
+import com.example.data.model.ListingCategory
 import com.example.data.model.ListingStatus
 import com.example.data.model.TruckListing
 import com.example.ui.components.CargoRequestCard
@@ -73,8 +74,9 @@ fun MyListingsScreen(
     onEditCargo: (CargoRequest) -> Unit,
     onDeleteTruck: (TruckListing) -> Unit,
     onDeleteCargo: (CargoRequest) -> Unit,
-    onToggleFavorite: (String) -> Unit,
+    onToggleFavorite: (String, ListingCategory) -> Unit,
     onCallPhone: (String) -> Unit,
+    onWhatsAppPhone: (String) -> Unit = {},
     onOpenTruckDetail: (TruckListing) -> Unit,
     onOpenCargoDetail: (CargoRequest) -> Unit,
     onNavigateToPublish: () -> Unit,
@@ -154,23 +156,27 @@ fun MyListingsScreen(
                     }
                 } else {
                     items(myTrucks, key = { it.id }) { truck ->
+                        val isTerminal = truck.status == ListingStatus.COMPLETED || truck.status == ListingStatus.CANCELLED
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             TruckListingCard(
                                 listing = truck,
                                 language = language,
                                 strings = strings,
                                 isFavorite = truck.id in favoriteIds,
-                                onToggleFavorite = { onToggleFavorite(truck.id) },
+                                onToggleFavorite = { onToggleFavorite(truck.id, ListingCategory.TRUCK) },
                                 onCallClick = { onCallPhone(truck.phoneNumber) },
+                                onWhatsAppClick = { onWhatsAppPhone(truck.phoneNumber) },
                                 onDetailsClick = { onOpenTruckDetail(truck) }
                             )
                             StatusSelectorRow(
                                 currentStatus = truck.status,
+                                isLocked = isTerminal,
                                 strings = strings,
                                 onStatusSelected = { status -> onUpdateTruckStatus(truck, status) }
                             )
                             ListingManagementRow(
                                 matchCount = truckMatchCounts[truck.id] ?: 0,
+                                editEnabled = !isTerminal,
                                 strings = strings,
                                 onMatchesClick = { onOpenTruckDetail(truck) },
                                 onEditClick = { onEditTruck(truck) },
@@ -191,23 +197,27 @@ fun MyListingsScreen(
                     }
                 } else {
                     items(myCargo, key = { it.id }) { cargo ->
+                        val isTerminal = cargo.status == ListingStatus.COMPLETED || cargo.status == ListingStatus.CANCELLED
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             CargoRequestCard(
                                 request = cargo,
                                 language = language,
                                 strings = strings,
                                 isFavorite = cargo.id in favoriteIds,
-                                onToggleFavorite = { onToggleFavorite(cargo.id) },
+                                onToggleFavorite = { onToggleFavorite(cargo.id, ListingCategory.CARGO) },
                                 onCallClick = { onCallPhone(cargo.phoneNumber) },
+                                onWhatsAppClick = { onWhatsAppPhone(cargo.phoneNumber) },
                                 onDetailsClick = { onOpenCargoDetail(cargo) }
                             )
                             StatusSelectorRow(
                                 currentStatus = cargo.status,
+                                isLocked = isTerminal,
                                 strings = strings,
                                 onStatusSelected = { status -> onUpdateCargoStatus(cargo, status) }
                             )
                             ListingManagementRow(
                                 matchCount = cargoMatchCounts[cargo.id] ?: 0,
+                                editEnabled = !isTerminal,
                                 strings = strings,
                                 onMatchesClick = { onOpenCargoDetail(cargo) },
                                 onEditClick = { onEditCargo(cargo) },
@@ -251,22 +261,37 @@ fun MyListingsScreen(
 @Composable
 private fun StatusSelectorRow(
     currentStatus: ListingStatus,
+    isLocked: Boolean,
     strings: AppStrings,
     onStatusSelected: (ListingStatus) -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        ListingStatus.entries.forEach { status ->
-            Tactile3DChip(
-                text = strings.statusName(status),
-                selected = currentStatus == status,
-                accentOrange = status == ListingStatus.ACTIVE,
-                onClick = { onStatusSelected(status) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ListingStatus.entries.forEach { status ->
+                Tactile3DChip(
+                    text = strings.statusName(status),
+                    selected = currentStatus == status,
+                    accentOrange = status == ListingStatus.ACTIVE,
+                    onClick = {
+                        if (!isLocked && status != currentStatus) {
+                            onStatusSelected(status)
+                        }
+                    }
+                )
+            }
+        }
+        if (isLocked) {
+            Text(
+                text = strings.listingTerminalLockedNote,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 6.dp)
             )
         }
     }
@@ -275,6 +300,7 @@ private fun StatusSelectorRow(
 @Composable
 private fun ListingManagementRow(
     matchCount: Int,
+    editEnabled: Boolean,
     strings: AppStrings,
     onMatchesClick: () -> Unit,
     onEditClick: () -> Unit,
@@ -295,6 +321,7 @@ private fun ListingManagementRow(
         TactileSecondaryButton(
             text = strings.editAction,
             icon = Icons.Rounded.Edit,
+            enabled = editEnabled,
             onClick = onEditClick,
             modifier = Modifier.weight(1f)
         )

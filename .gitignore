@@ -16,3 +16,8 @@
 local.properties
 .env
 debug.keystore
+*-debug.log
+*.jks
+dist-apk/
+functions/lib/
+functions/node_modules/

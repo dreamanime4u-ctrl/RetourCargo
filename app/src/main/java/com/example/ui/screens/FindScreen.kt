@@ -82,6 +82,13 @@ import com.example.ui.theme.OrangeGradientTop
 import com.example.ui.theme.OrangeShadowTint
 import com.example.ui.viewmodel.ListingsBundle
 
+import com.example.ads.AdMobBannerCard
+import com.example.data.model.ListingCategory
+import com.example.ui.components.AuthSessionErrorBanner
+import com.example.ui.components.DemoListingsBannerWithToggle
+import com.example.ui.components.LoadMoreFooterButton
+import com.example.ui.components.OfflineStatusBanner
+
 @Composable
 fun FindScreen(
     listingsState: UiState<ListingsBundle>,
@@ -92,6 +99,11 @@ fun FindScreen(
     filteredCargo: List<ScoredCargoMatch>,
     language: AppLanguage,
     strings: AppStrings,
+    isOnline: Boolean,
+    showDemoListings: Boolean,
+    hasMoreTrucks: Boolean,
+    hasMoreCargo: Boolean,
+    canRequestAds: Boolean,
     onRetry: () -> Unit,
     onModeChange: (SearchMode) -> Unit,
     onDepartureChange: (MoroccanCity?) -> Unit,
@@ -105,12 +117,20 @@ fun FindScreen(
     onPriceRangeChange: (Int?, Int?) -> Unit,
     onToggleReverseReturn: () -> Unit,
     onToggleFavoritesOnly: () -> Unit,
+    onToggleDemoListings: (Boolean) -> Unit,
+    onLoadMoreTrucks: () -> Unit,
+    onLoadMoreCargo: () -> Unit,
     onClearFilters: () -> Unit,
-    onToggleFavorite: (String) -> Unit,
+    onToggleFavorite: (String, ListingCategory) -> Unit,
     onAddCustomCity: (MoroccanCity) -> Unit,
     onCallPhone: (String) -> Unit,
+    onWhatsAppPhone: (String) -> Unit = {},
     onOpenTruckDetail: (TruckListing) -> Unit,
     onOpenCargoDetail: (CargoRequest) -> Unit,
+    authErrorMessage: String? = null,
+    isRetryingAuth: Boolean = false,
+    onRetryAuth: () -> Unit = {},
+    onFallbackGoogleSignIn: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
@@ -216,6 +236,23 @@ fun FindScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (!isOnline) {
+                item {
+                    OfflineStatusBanner(text = strings.offlineBannerMessage)
+                }
+            }
+            if (!authErrorMessage.isNullOrBlank()) {
+                item {
+                    AuthSessionErrorBanner(
+                        message = authErrorMessage,
+                        retryLabel = strings.retryButton,
+                        googleSignInLabel = strings.googleSignInFallbackButton,
+                        isRetrying = isRetryingAuth,
+                        onRetry = onRetryAuth,
+                        onGoogleSignIn = onFallbackGoogleSignIn
+                    )
+                }
+            }
             item {
                 AnimatedVisibility(visible = filtersExpanded) {
                     Elevated3DCard(
@@ -603,10 +640,19 @@ fun FindScreen(
                                     strings = strings,
                                     isFavorite = scored.listing.id in favoriteIds,
                                     matchQuality = scored.quality,
-                                    onToggleFavorite = { onToggleFavorite(scored.listing.id) },
+                                    onToggleFavorite = { onToggleFavorite(scored.listing.id, ListingCategory.TRUCK) },
                                     onCallClick = { onCallPhone(scored.listing.phoneNumber) },
+                                    onWhatsAppClick = { onWhatsAppPhone(scored.listing.phoneNumber) },
                                     onDetailsClick = { onOpenTruckDetail(scored.listing) }
                                 )
+                            }
+                            if (hasMoreTrucks) {
+                                item {
+                                    LoadMoreFooterButton(
+                                        text = strings.loadMoreButton,
+                                        onClick = onLoadMoreTrucks
+                                    )
+                                }
                             }
                         }
                     } else {
@@ -632,12 +678,37 @@ fun FindScreen(
                                     strings = strings,
                                     isFavorite = scored.request.id in favoriteIds,
                                     matchQuality = scored.quality,
-                                    onToggleFavorite = { onToggleFavorite(scored.request.id) },
+                                    onToggleFavorite = { onToggleFavorite(scored.request.id, ListingCategory.CARGO) },
                                     onCallClick = { onCallPhone(scored.request.phoneNumber) },
+                                    onWhatsAppClick = { onWhatsAppPhone(scored.request.phoneNumber) },
                                     onDetailsClick = { onOpenCargoDetail(scored.request) }
                                 )
                             }
+                            if (hasMoreCargo) {
+                                item {
+                                    LoadMoreFooterButton(
+                                        text = strings.loadMoreButton,
+                                        onClick = onLoadMoreCargo
+                                    )
+                                }
+                            }
                         }
+                    }
+
+                    item {
+                        DemoListingsBannerWithToggle(
+                            bannerText = strings.sampleDataBanner,
+                            toggleLabel = strings.demoPreviewToggleLabel,
+                            showDemoListings = showDemoListings,
+                            onToggle = onToggleDemoListings
+                        )
+                    }
+
+                    item {
+                        AdMobBannerCard(
+                            disclosureLabel = strings.adDisclosureLabel,
+                            canRequestAds = canRequestAds
+                        )
                     }
                 }
             }

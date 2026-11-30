@@ -73,6 +73,11 @@ import com.example.ui.theme.OrangeShadowTint
 import com.example.ui.theme.SurfaceBevelEdge
 import com.example.ui.theme.SurfaceGradientBottom
 import com.example.ui.theme.SurfaceGradientTop
+import com.example.ui.theme.WhatsAppBevelDark
+import com.example.ui.theme.WhatsAppGradientBottom
+import com.example.ui.theme.WhatsAppGradientMid
+import com.example.ui.theme.WhatsAppGradientTop
+import com.example.ui.theme.WhatsAppShadowTint
 
 private const val PRESS_ANIM_MS = 150
 
@@ -397,6 +402,59 @@ fun Success3DButton(
 }
 
 /**
+ * WhatsApp green 3D button used for direct WhatsApp contact actions on listings and details.
+ */
+@Composable
+fun WhatsApp3DButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    minHeight: Dp = 48.dp,
+    cornerRadius: Dp = 13.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+) {
+    Tactile3DButtonBase(
+        onClick = onClick,
+        gradientColors = listOf(WhatsAppGradientTop, WhatsAppGradientMid, WhatsAppGradientBottom),
+        bevelColor = WhatsAppBevelDark,
+        shadowColor = WhatsAppShadowTint,
+        contentColor = Color.White,
+        enabled = enabled,
+        cornerRadius = cornerRadius,
+        restingElevation = 6.dp,
+        restingBevel = 2.dp,
+        minHeight = minHeight,
+        topHighlightAlpha = 0.34f,
+        borderColor = Color.White.copy(alpha = 0.22f),
+        contentPadding = contentPadding,
+        modifier = modifier
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp)
+            )
+            if (text.isNotBlank()) {
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+        }
+        if (text.isNotBlank()) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
  * Soft elevated pearl-white 3D button for secondary actions (Details, Edit, Matches, Delete, Logout).
  */
 @Composable
@@ -406,6 +464,7 @@ fun TactileSecondaryButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     isDestructive: Boolean = false,
+    enabled: Boolean = true,
     minHeight: Dp = 48.dp,
     cornerRadius: Dp = 13.dp
 ) {
@@ -433,6 +492,7 @@ fun TactileSecondaryButton(
         bevelColor = bevel,
         shadowColor = shadow,
         contentColor = contentTint,
+        enabled = enabled,
         cornerRadius = cornerRadius,
         restingElevation = 4.dp,
         restingBevel = 1.5.dp,

@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,35 +16,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudQueue
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,29 +56,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.example.auth.GoogleLinkResult
+import com.example.data.model.AccountStatus
 import com.example.data.model.AppLanguage
 import com.example.data.model.MoroccanCity
 import com.example.data.model.UserAccount
 import com.example.data.model.UserRole
+import com.example.data.remote.friendlyFirestoreErrorMessage
 import com.example.domain.ListingValidator
 import com.example.domain.ValidationError
+import com.example.notifications.NotificationHelper
+import com.example.ui.components.AuthSessionErrorBanner
 import com.example.ui.components.CityDropdownField
 import com.example.ui.components.Elevated3DCard
-import com.example.ui.components.Primary3DButton
 import com.example.ui.components.Secondary3DButton
+import com.example.ui.components.StatusPill
 import com.example.ui.components.Tactile3DChip
 import com.example.ui.components.TactileSecondaryButton
 import com.example.ui.localization.AppStrings
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.SuccessGreenContainer
+import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.WarningAmberContainer
 import kotlinx.coroutines.launch
-
-private enum class AuthTab { LOGIN, REGISTER }
 
 @Composable
 fun ProfileScreen(
@@ -87,30 +94,24 @@ fun ProfileScreen(
     myListingsCount: Int,
     favoritesCount: Int,
     strings: AppStrings,
-    onRegister: suspend (
-        fullName: String,
-        companyName: String,
-        phoneNumber: String,
-        email: String,
-        password: String,
-        homeCity: MoroccanCity?,
-        role: UserRole
-    ) -> Result<UserAccount>,
-    onLogin: suspend (identifier: String, password: String) -> Result<UserAccount>,
     onLogout: () -> Unit,
+    onDeleteAccount: suspend () -> Result<Unit>,
     onSaveProfile: suspend (UserAccount) -> Result<Unit>,
+    onLinkWithGoogle: suspend () -> GoogleLinkResult = { GoogleLinkResult.Cancelled },
+    onSwitchToGoogleAccount: suspend () -> Result<Unit> = { Result.success(Unit) },
     onLanguageChange: (AppLanguage) -> Unit,
     onAddCustomCity: (MoroccanCity) -> Unit,
     onNavigateToMyListings: () -> Unit,
     onNavigateToFavorites: () -> Unit,
+    onShowMessage: (String) -> Unit,
+    authErrorMessage: String? = null,
+    isRetryingAuth: Boolean = false,
+    onRetryAuth: () -> Unit = {},
+    onFallbackGoogleSignIn: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
-
-    var authTab by remember { mutableStateOf(AuthTab.REGISTER) }
-    var loginIdentifier by remember { mutableStateOf("") }
-    var authPassword by remember { mutableStateOf("") }
-    var authErrorText by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
 
     var fullName by remember { mutableStateOf(activeUser.fullName) }
     var companyName by remember { mutableStateOf(activeUser.companyName) }
@@ -130,8 +131,28 @@ fun ProfileScreen(
 
     var validationErrors by remember { mutableStateOf<Map<String, ValidationError>>(emptyMap()) }
     var statusBanner by remember { mutableStateOf<String?>(null) }
+    var errorBanner by remember { mutableStateOf<String?>(null) }
+    var isSavingProfile by remember { mutableStateOf(false) }
+    var isLinkingGoogle by remember { mutableStateOf(false) }
+    var isDeletingAccount by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var showAccountCollisionDialog by remember { mutableStateOf(false) }
+
+    var hasNotificationPermission by remember {
+        mutableStateOf(NotificationHelper.hasNotificationPermission(context))
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotificationPermission = granted || NotificationHelper.hasNotificationPermission(context)
+        if (hasNotificationPermission) {
+            coroutineScope.launch {
+                NotificationHelper.syncCurrentFcmToken(context.applicationContext)
+            }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -171,6 +192,16 @@ fun ProfileScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            if (!authErrorMessage.isNullOrBlank()) {
+                AuthSessionErrorBanner(
+                    message = authErrorMessage,
+                    retryLabel = strings.retryButton,
+                    googleSignInLabel = strings.googleSignInFallbackButton,
+                    isRetrying = isRetryingAuth,
+                    onRetry = onRetryAuth,
+                    onGoogleSignIn = onFallbackGoogleSignIn
+                )
+            }
             AnimatedVisibility(visible = statusBanner != null) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -187,6 +218,144 @@ fun ProfileScreen(
                             text = statusBanner ?: "",
                             style = MaterialTheme.typography.titleSmall,
                             color = SuccessGreen
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(visible = errorBanner != null) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Text(
+                            text = errorBanner ?: "",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+
+            // Guest Session or Verified Google Account Summary Card
+            Elevated3DCard(
+                cornerRadius = 20.dp,
+                restingElevation = 5.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = if (activeUser.isAnonymous) {
+                                    Icons.Rounded.AccountCircle
+                                } else {
+                                    Icons.Rounded.VerifiedUser
+                                },
+                                contentDescription = null,
+                                tint = if (activeUser.isAnonymous) {
+                                    MaterialTheme.colorScheme.secondary
+                                } else {
+                                    SuccessGreen
+                                }
+                            )
+                            Text(
+                                text = if (activeUser.isAnonymous) {
+                                    strings.guestSessionBadge
+                                } else {
+                                    strings.verifiedGoogleBadge
+                                },
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        val isSuspended = activeUser.status == AccountStatus.SUSPENDED
+                        StatusPill(
+                            text = if (isSuspended) strings.accountStatusSuspended else strings.accountStatusActive,
+                            containerColor = if (isSuspended) WarningAmberContainer else SuccessGreenContainer,
+                            contentColor = if (isSuspended) WarningAmber else SuccessGreen
+                        )
+                    }
+                    if (activeUser.isAnonymous) {
+                        Text(
+                            text = strings.guestSessionSubtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = strings.phoneVerificationOptionalNote,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Secondary3DButton(
+                            text = when {
+                                isLinkingGoogle -> strings.googleSignInInProgress
+                                !activeUser.isLoggedIn -> strings.googleSignInFallbackButton
+                                else -> strings.linkGoogleAccountButton
+                            },
+                            icon = Icons.Rounded.VerifiedUser,
+                            enabled = !isLinkingGoogle,
+                            minHeight = 50.dp,
+                            onClick = {
+                                statusBanner = null
+                                errorBanner = null
+                                isLinkingGoogle = true
+                                coroutineScope.launch {
+                                    if (!activeUser.isLoggedIn) {
+                                        val res = onSwitchToGoogleAccount()
+                                        isLinkingGoogle = false
+                                        res.onSuccess {
+                                            statusBanner = strings.authSuccessLogin
+                                        }.onFailure { err ->
+                                            if (err !is GetCredentialCancellationException) {
+                                                errorBanner = "${strings.googleSignInFailedPrefix} ${err.localizedMessage.orEmpty()}"
+                                            }
+                                        }
+                                    } else {
+                                        val result = onLinkWithGoogle()
+                                        isLinkingGoogle = false
+                                        when (result) {
+                                            GoogleLinkResult.Linked,
+                                            GoogleLinkResult.AlreadyLinked -> {
+                                                statusBanner = strings.linkGoogleSuccess
+                                            }
+                                            GoogleLinkResult.Cancelled -> Unit
+                                            is GoogleLinkResult.Collision -> {
+                                                showAccountCollisionDialog = true
+                                            }
+                                            is GoogleLinkResult.Error -> {
+                                                errorBanner = "${strings.googleSignInFailedPrefix} ${result.message}"
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("profile_link_google_button")
+                        )
+                    } else if (activeUser.email.isNotBlank()) {
+                        Text(
+                            text = activeUser.email,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -236,173 +405,48 @@ fun ProfileScreen(
                 }
             }
 
-            // Auth Card (when Guest) or Active Account Summary + Logout
-            if (!activeUser.isLoggedIn) {
-                Elevated3DCard(
-                    cornerRadius = 20.dp,
-                    restingElevation = 5.dp
+            // Push Notification Permission Card
+            Elevated3DCard(
+                cornerRadius = 20.dp,
+                restingElevation = 5.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = strings.guestModeNotice,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsActive,
+                            contentDescription = null,
+                            tint = if (hasNotificationPermission) SuccessGreen else MaterialTheme.colorScheme.secondary
                         )
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            SegmentedButton(
-                                selected = authTab == AuthTab.LOGIN,
-                                onClick = {
-                                    authTab = AuthTab.LOGIN
-                                    authErrorText = null
-                                    validationErrors = emptyMap()
-                                },
-                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                                modifier = Modifier.testTag("auth_tab_login")
-                            ) {
-                                Text(strings.loginTab)
-                            }
-                            SegmentedButton(
-                                selected = authTab == AuthTab.REGISTER,
-                                onClick = {
-                                    authTab = AuthTab.REGISTER
-                                    authErrorText = null
-                                    validationErrors = emptyMap()
-                                },
-                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                                modifier = Modifier.testTag("auth_tab_register")
-                            ) {
-                                Text(strings.registerTab)
-                            }
-                        }
-
-                        if (authTab == AuthTab.LOGIN) {
-                            OutlinedTextField(
-                                value = loginIdentifier,
-                                onValueChange = { loginIdentifier = it; authErrorText = null },
-                                label = { Text(strings.loginIdentifierLabel) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("login_identifier_input")
-                            )
-                            OutlinedTextField(
-                                value = authPassword,
-                                onValueChange = { authPassword = it; authErrorText = null },
-                                label = { Text(strings.passwordLabel) },
-                                visualTransformation = PasswordVisualTransformation(),
-                                leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("login_password_input")
-                            )
-                            authErrorText?.let { err ->
-                                Text(err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                            }
-                            Secondary3DButton(
-                                text = strings.loginButton,
-                                icon = Icons.AutoMirrored.Rounded.Login,
-                                minHeight = 50.dp,
-                                onClick = {
-                                    coroutineScope.launch {
-                                        val res = onLogin(loginIdentifier, authPassword)
-                                        if (res.isSuccess) {
-                                            authPassword = ""
-                                            authErrorText = null
-                                            statusBanner = strings.authSuccessLogin
-                                        } else {
-                                            authErrorText = strings.authErrorInvalid
-                                        }
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("login_submit_button")
-                            )
-                        } else {
-                            OutlinedTextField(
-                                value = fullName,
-                                onValueChange = { fullName = it },
-                                label = { Text(strings.fullNameLabel) },
-                                isError = validationErrors["name"] != null,
-                                supportingText = validationErrors["name"]?.let { { Text(strings.validationMessage(it) ?: "") } },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("register_name_input")
-                            )
-                            OutlinedTextField(
-                                value = phoneNumber,
-                                onValueChange = { phoneNumber = it },
-                                label = { Text(strings.phoneNumberLabel) },
-                                isError = validationErrors["phone"] != null,
-                                supportingText = validationErrors["phone"]?.let { { Text(strings.validationMessage(it) ?: "") } },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("register_phone_input")
-                            )
-                            OutlinedTextField(
-                                value = email,
-                                onValueChange = { email = it },
-                                label = { Text(strings.emailOptionalLabel) },
-                                isError = validationErrors["email"] != null,
-                                supportingText = validationErrors["email"]?.let { { Text(strings.validationMessage(it) ?: "") } },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            OutlinedTextField(
-                                value = authPassword,
-                                onValueChange = { authPassword = it; authErrorText = null },
-                                label = { Text(strings.passwordLabel) },
-                                isError = validationErrors["password"] != null,
-                                supportingText = validationErrors["password"]?.let { { Text(strings.validationMessage(it) ?: "") } },
-                                visualTransformation = PasswordVisualTransformation(),
-                                leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("register_password_input")
-                            )
-                            authErrorText?.let { err ->
-                                Text(err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                            }
-                            Primary3DButton(
-                                text = strings.registerButton,
-                                icon = Icons.Rounded.PersonAdd,
-                                minHeight = 50.dp,
-                                onClick = {
-                                    val errs = ListingValidator.validateRegistration(fullName, phoneNumber, email, authPassword)
-                                    validationErrors = errs
-                                    if (errs.isEmpty()) {
-                                        coroutineScope.launch {
-                                            val res = onRegister(fullName, companyName, phoneNumber, email, authPassword, homeCity, role)
-                                            if (res.isSuccess) {
-                                                authPassword = ""
-                                                authErrorText = null
-                                                statusBanner = strings.authSuccessRegister
-                                            } else {
-                                                authErrorText = strings.authErrorDuplicate
-                                            }
-                                        }
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("register_submit_button")
-                            )
-                        }
+                        Text(
+                            text = strings.notificationsPermissionTitle,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (hasNotificationPermission) {
+                        Text(
+                            text = strings.notificationsPermissionEnabled,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SuccessGreen
+                        )
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        Secondary3DButton(
+                            text = strings.notificationsPermissionRequest,
+                            icon = Icons.Rounded.NotificationsActive,
+                            minHeight = 48.dp,
+                            onClick = {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("request_notifications_permission_button")
+                        )
                     }
                 }
             }
@@ -424,9 +468,11 @@ fun ProfileScreen(
 
                     OutlinedTextField(
                         value = fullName,
-                        onValueChange = { fullName = it },
+                        onValueChange = { fullName = it; validationErrors = validationErrors - "name" },
                         label = { Text(strings.fullNameLabel) },
                         placeholder = { Text(strings.fullNamePlaceholder) },
+                        isError = validationErrors["name"] != null,
+                        supportingText = validationErrors["name"]?.let { { Text(strings.validationMessage(it) ?: "") } },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
@@ -445,7 +491,7 @@ fun ProfileScreen(
 
                     OutlinedTextField(
                         value = phoneNumber,
-                        onValueChange = { phoneNumber = it },
+                        onValueChange = { phoneNumber = it; validationErrors = validationErrors - "profilePhone" },
                         label = { Text(strings.phoneNumberLabel) },
                         placeholder = { Text(strings.phonePlaceholder) },
                         isError = validationErrors["profilePhone"] != null,
@@ -456,6 +502,18 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("profile_phone_input")
+                    )
+
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it; validationErrors = validationErrors - "email" },
+                        label = { Text(strings.emailOptionalLabel) },
+                        isError = validationErrors["email"] != null,
+                        supportingText = validationErrors["email"]?.let { { Text(strings.validationMessage(it) ?: "") } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     CityDropdownField(
@@ -471,7 +529,10 @@ fun ProfileScreen(
                         clearLabel = strings.clearCitySelection,
                         onClear = { homeCity = null },
                         testTag = "profile_home_city",
-                        onCitySelected = { homeCity = it }
+                        onCitySelected = { chosen ->
+                            homeCity = chosen
+                            onAddCustomCity(chosen)
+                        }
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -508,25 +569,33 @@ fun ProfileScreen(
                     Secondary3DButton(
                         text = strings.saveProfileButton,
                         icon = Icons.Rounded.Save,
+                        enabled = !isSavingProfile,
                         minHeight = 50.dp,
                         onClick = {
-                            if (phoneNumber.isNotBlank() && !ListingValidator.isValidMoroccanOrIntlPhone(phoneNumber)) {
-                                validationErrors = mapOf("profilePhone" to ValidationError.INVALID_PHONE)
-                                return@Secondary3DButton
-                            }
-                            validationErrors = emptyMap()
-                            coroutineScope.launch {
-                                onSaveProfile(
-                                    activeUser.copy(
-                                        fullName = fullName.trim(),
-                                        companyName = companyName.trim(),
-                                        phoneNumber = phoneNumber.trim(),
-                                        email = email.trim(),
-                                        homeCity = homeCity,
-                                        role = role
+                            statusBanner = null
+                            errorBanner = null
+                            val errs = ListingValidator.validateProfileUpdate(fullName, phoneNumber, email)
+                            validationErrors = errs
+                            if (errs.isEmpty()) {
+                                isSavingProfile = true
+                                coroutineScope.launch {
+                                    val res = onSaveProfile(
+                                        activeUser.copy(
+                                            fullName = fullName.trim(),
+                                            companyName = companyName.trim(),
+                                            phoneNumber = phoneNumber.trim(),
+                                            email = email.trim(),
+                                            homeCity = homeCity,
+                                            role = role
+                                        )
                                     )
-                                )
-                                statusBanner = strings.profileSavedMessage
+                                    isSavingProfile = false
+                                    res.onSuccess {
+                                        statusBanner = strings.profileSavedMessage
+                                    }.onFailure { err ->
+                                        errorBanner = friendlyFirestoreErrorMessage(err, strings)
+                                    }
+                                }
                             }
                         },
                         modifier = Modifier
@@ -534,21 +603,34 @@ fun ProfileScreen(
                             .testTag("profile_save_button")
                     )
 
-                    if (activeUser.isLoggedIn) {
+                    if (!activeUser.isAnonymous) {
                         TactileSecondaryButton(
                             text = strings.logoutButton,
                             icon = Icons.AutoMirrored.Rounded.Logout,
                             isDestructive = true,
                             minHeight = 48.dp,
                             onClick = {
-                                onLogout()
                                 statusBanner = null
+                                errorBanner = null
+                                onLogout()
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("logout_button")
                         )
                     }
+
+                    TactileSecondaryButton(
+                        text = strings.deleteAccountButton,
+                        icon = Icons.Rounded.DeleteForever,
+                        isDestructive = true,
+                        enabled = !isDeletingAccount,
+                        minHeight = 48.dp,
+                        onClick = { showDeleteAccountDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("delete_account_button")
+                    )
                 }
             }
 
@@ -588,7 +670,7 @@ fun ProfileScreen(
                 }
             }
 
-            // Honest Firebase readiness note
+            // Firebase Cloud Status Note
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
@@ -612,6 +694,43 @@ fun ProfileScreen(
         }
     }
 
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isDeletingAccount) showDeleteAccountDialog = false },
+            title = { Text(strings.deleteAccountConfirmTitle) },
+            text = { Text(strings.deleteAccountConfirmMessage) },
+            confirmButton = {
+                TextButton(
+                    enabled = !isDeletingAccount,
+                    onClick = {
+                        isDeletingAccount = true
+                        coroutineScope.launch {
+                            val res = onDeleteAccount()
+                            isDeletingAccount = false
+                            showDeleteAccountDialog = false
+                            res.onSuccess {
+                                onShowMessage(strings.deleteAccountSuccess)
+                            }.onFailure { err ->
+                                errorBanner = friendlyFirestoreErrorMessage(err, strings)
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(strings.confirmDelete)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isDeletingAccount,
+                    onClick = { showDeleteAccountDialog = false }
+                ) {
+                    Text(strings.cancel)
+                }
+            }
+        )
+    }
+
     if (showHelpDialog) {
         AlertDialog(
             onDismissRequest = { showHelpDialog = false },
@@ -619,6 +738,42 @@ fun ProfileScreen(
             text = { Text(strings.helpAndSupportBody) },
             confirmButton = {
                 TextButton(onClick = { showHelpDialog = false }) { Text(strings.closeButton) }
+            }
+        )
+    }
+
+    if (showAccountCollisionDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isLinkingGoogle) showAccountCollisionDialog = false },
+            title = { Text(strings.googleSignInTitle) },
+            text = { Text(strings.linkGoogleCollisionError) },
+            confirmButton = {
+                TextButton(
+                    enabled = !isLinkingGoogle,
+                    onClick = {
+                        isLinkingGoogle = true
+                        coroutineScope.launch {
+                            val res = onSwitchToGoogleAccount()
+                            isLinkingGoogle = false
+                            showAccountCollisionDialog = false
+                            res.onFailure { err ->
+                                if (err !is GetCredentialCancellationException) {
+                                    errorBanner = "${strings.googleSignInFailedPrefix} ${err.localizedMessage.orEmpty()}"
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text(strings.switchToGoogleAccountButton)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isLinkingGoogle,
+                    onClick = { showAccountCollisionDialog = false }
+                ) {
+                    Text(strings.cancel)
+                }
             }
         )
     }

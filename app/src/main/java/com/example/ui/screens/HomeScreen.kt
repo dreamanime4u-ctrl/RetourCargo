@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AddCircleOutline
@@ -110,6 +111,7 @@ import com.example.ui.components.Tactile3DIconButton
 import com.example.ui.components.TactileSecondaryButton
 import com.example.ui.components.TruckListingCard
 import com.example.ui.components.TruckListingThumbnailArt
+import com.example.ui.components.WhatsApp3DButton
 import com.example.ui.components.formatFreightDate
 import com.example.ui.components.formatTons
 import com.example.ui.components.formatWeight
@@ -138,6 +140,12 @@ import com.example.ui.theme.SurfaceGradientBottom
 import com.example.ui.theme.SurfaceGradientTop
 import com.example.ui.viewmodel.ListingsBundle
 
+import com.example.ads.AdMobBannerCard
+import com.example.data.model.ListingCategory
+import com.example.ui.components.AuthSessionErrorBanner
+import com.example.ui.components.DemoListingsBannerWithToggle
+import com.example.ui.components.OfflineStatusBanner
+
 @Composable
 fun HomeScreen(
     listingsState: UiState<ListingsBundle>,
@@ -148,18 +156,27 @@ fun HomeScreen(
     activeUser: UserAccount,
     language: AppLanguage,
     strings: AppStrings,
+    isOnline: Boolean,
+    showDemoListings: Boolean,
+    canRequestAds: Boolean,
     onRetry: () -> Unit,
     onToggleLanguage: (AppLanguage) -> Unit,
+    onToggleDemoListings: (Boolean) -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenAccount: () -> Unit,
     onNavigateToFind: (MoroccanCity?, MoroccanCity?, SearchMode) -> Unit,
     onNavigateToPublishCargo: () -> Unit,
     onNavigateToPublishTruck: () -> Unit,
-    onToggleFavorite: (String) -> Unit,
+    onToggleFavorite: (String, ListingCategory) -> Unit,
     onAddCustomCity: (MoroccanCity) -> Unit,
     onCallPhone: (String) -> Unit,
+    onWhatsAppPhone: (String) -> Unit = {},
     onOpenTruckDetail: (TruckListing) -> Unit,
     onOpenCargoDetail: (CargoRequest) -> Unit,
+    authErrorMessage: String? = null,
+    isRetryingAuth: Boolean = false,
+    onRetryAuth: () -> Unit = {},
+    onFallbackGoogleSignIn: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var departureCity by remember { mutableStateOf<MoroccanCity?>(null) }
@@ -197,6 +214,29 @@ fun HomeScreen(
                 onOpenNotifications = onOpenNotifications,
                 onOpenAccount = onOpenAccount
             )
+        }
+
+        if (!isOnline) {
+            item {
+                OfflineStatusBanner(
+                    text = strings.offlineBannerMessage,
+                    modifier = Modifier.padding(horizontal = 14.dp)
+                )
+            }
+        }
+
+        if (!authErrorMessage.isNullOrBlank()) {
+            item {
+                AuthSessionErrorBanner(
+                    message = authErrorMessage,
+                    retryLabel = strings.retryButton,
+                    googleSignInLabel = strings.googleSignInFallbackButton,
+                    isRetrying = isRetryingAuth,
+                    onRetry = onRetryAuth,
+                    onGoogleSignIn = onFallbackGoogleSignIn,
+                    modifier = Modifier.padding(horizontal = 14.dp)
+                )
+            }
         }
 
         // 2. Two Prominent Side-by-Side 3D Action Cards ("أبحث عن شاحنة" Orange & "أوفر شاحنة" Navy)
@@ -574,6 +614,7 @@ fun HomeScreen(
                                 language = language,
                                 strings = strings,
                                 onCallClick = { onCallPhone(truck.phoneNumber) },
+                                onWhatsAppClick = { onWhatsAppPhone(truck.phoneNumber) },
                                 onDetailsClick = { onOpenTruckDetail(truck) },
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             )
@@ -597,6 +638,7 @@ fun HomeScreen(
                                 language = language,
                                 strings = strings,
                                 onCallClick = { onCallPhone(cargo.phoneNumber) },
+                                onWhatsAppClick = { onWhatsAppPhone(cargo.phoneNumber) },
                                 onDetailsClick = { onOpenCargoDetail(cargo) },
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             )
@@ -639,6 +681,7 @@ fun HomeScreen(
                                 language = language,
                                 strings = strings,
                                 onCallClick = { onCallPhone(cargo.phoneNumber) },
+                                onWhatsAppClick = { onWhatsAppPhone(cargo.phoneNumber) },
                                 onDetailsClick = { onOpenCargoDetail(cargo) },
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             )
@@ -661,6 +704,7 @@ fun HomeScreen(
                                 language = language,
                                 strings = strings,
                                 onCallClick = { onCallPhone(truck.phoneNumber) },
+                                onWhatsAppClick = { onWhatsAppPhone(truck.phoneNumber) },
                                 onDetailsClick = { onOpenTruckDetail(truck) },
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             )
@@ -690,18 +734,30 @@ fun HomeScreen(
                             strings = strings,
                             isFavorite = scored.listing.id in favoriteIds,
                             matchQuality = MatchQuality.REVERSE_ROUTE_MATCH,
-                            onToggleFavorite = { onToggleFavorite(scored.listing.id) },
+                            onToggleFavorite = { onToggleFavorite(scored.listing.id, ListingCategory.TRUCK) },
                             onCallClick = { onCallPhone(scored.listing.phoneNumber) },
+                            onWhatsAppClick = { onWhatsAppPhone(scored.listing.phoneNumber) },
                             onDetailsClick = { onOpenTruckDetail(scored.listing) },
                             modifier = Modifier.padding(horizontal = 14.dp)
                         )
                     }
                 }
 
-                // Demo Data Notice
+                // Demo Preview Toggle & Disclaimer
                 item {
-                    SampleDataDisclaimerBanner(
-                        text = strings.sampleDataBanner,
+                    DemoListingsBannerWithToggle(
+                        bannerText = strings.sampleDataBanner,
+                        toggleLabel = strings.demoPreviewToggleLabel,
+                        showDemoListings = showDemoListings,
+                        onToggle = onToggleDemoListings,
+                        modifier = Modifier.padding(horizontal = 14.dp)
+                    )
+                }
+
+                item {
+                    AdMobBannerCard(
+                        disclosureLabel = strings.adDisclosureLabel,
+                        canRequestAds = canRequestAds,
                         modifier = Modifier.padding(horizontal = 14.dp)
                     )
                 }
@@ -1214,6 +1270,7 @@ private fun HomeTruckOpportunityCard(
     language: AppLanguage,
     strings: AppStrings,
     onCallClick: () -> Unit,
+    onWhatsAppClick: () -> Unit,
     onDetailsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1347,17 +1404,29 @@ private fun HomeTruckOpportunityCard(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     TactileSecondaryButton(
                         text = strings.detailsButton,
                         onClick = onDetailsClick,
-                        minHeight = 44.dp,
+                        minHeight = 48.dp,
                         cornerRadius = 50.dp
                     )
                     NavyCall3DButton(
                         text = strings.callShortButton,
                         onClick = onCallClick,
                         modifier = Modifier.testTag("call_truck_${listing.id}")
+                    )
+                    WhatsApp3DButton(
+                        text = strings.whatsappShortButton,
+                        icon = Icons.AutoMirrored.Rounded.Chat,
+                        onClick = onWhatsAppClick,
+                        minHeight = 48.dp,
+                        cornerRadius = 50.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("whatsapp_truck_${listing.id}")
                     )
                 }
             }
@@ -1372,6 +1441,7 @@ private fun HomeCargoOpportunityCard(
     language: AppLanguage,
     strings: AppStrings,
     onCallClick: () -> Unit,
+    onWhatsAppClick: () -> Unit,
     onDetailsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1505,17 +1575,29 @@ private fun HomeCargoOpportunityCard(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     TactileSecondaryButton(
                         text = strings.detailsButton,
                         onClick = onDetailsClick,
-                        minHeight = 44.dp,
+                        minHeight = 48.dp,
                         cornerRadius = 50.dp
                     )
                     NavyCall3DButton(
                         text = strings.callShortButton,
                         onClick = onCallClick,
                         modifier = Modifier.testTag("call_cargo_${request.id}")
+                    )
+                    WhatsApp3DButton(
+                        text = strings.whatsappShortButton,
+                        icon = Icons.AutoMirrored.Rounded.Chat,
+                        onClick = onWhatsAppClick,
+                        minHeight = 48.dp,
+                        cornerRadius = 50.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("whatsapp_cargo_${request.id}")
                     )
                 }
             }
@@ -1540,7 +1622,7 @@ private fun NavyCall3DButton(
 
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .graphicsLayer { translationY = offsetY.toPx() }
             .shadow(
                 elevation = if (isPressed) 1.5.dp else 5.dp,

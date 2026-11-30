@@ -21,10 +21,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.SwapVert
+import com.example.data.remote.friendlyFirestoreErrorMessage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -62,6 +64,7 @@ import com.example.data.sample.MoroccanCitiesData
 import com.example.data.sample.SampleListingsData
 import com.example.domain.ListingValidator
 import com.example.domain.ValidationError
+import com.example.ui.components.AuthSessionErrorBanner
 import com.example.ui.components.CityDropdownField
 import com.example.ui.components.Elevated3DCard
 import com.example.ui.components.FreightDatePickerField
@@ -126,6 +129,10 @@ fun PublishScreen(
         phoneNumber: String
     ) -> Result<Unit>,
     onNavigateToMyListings: () -> Unit,
+    authErrorMessage: String? = null,
+    isRetryingAuth: Boolean = false,
+    onRetryAuth: () -> Unit = {},
+    onFallbackGoogleSignIn: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -229,6 +236,7 @@ fun PublishScreen(
 
     var errors by remember { mutableStateOf<Map<String, ValidationError>>(emptyMap()) }
     var successMessage by remember { mutableStateOf<String?>(null) }
+    var submitErrorMessage by remember { mutableStateOf<String?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
 
     Column(
@@ -313,6 +321,41 @@ fun PublishScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            if (!authErrorMessage.isNullOrBlank()) {
+                AuthSessionErrorBanner(
+                    message = authErrorMessage,
+                    retryLabel = strings.retryButton,
+                    googleSignInLabel = strings.googleSignInFallbackButton,
+                    isRetrying = isRetryingAuth,
+                    onRetry = onRetryAuth,
+                    onGoogleSignIn = onFallbackGoogleSignIn
+                )
+            }
+            AnimatedVisibility(visible = submitErrorMessage != null) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ErrorOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                        Text(
+                            text = submitErrorMessage ?: "",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+
             AnimatedVisibility(visible = successMessage != null) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
@@ -425,7 +468,10 @@ fun PublishScreen(
                         strings = strings,
                         errorText = strings.validationMessage(errors["date"] ?: errors["pickupDate"]),
                         testTag = "publish_date_field",
-                        onDateSelected = { travelOrPickupDateIso = it }
+                        onDateSelected = {
+                            travelOrPickupDateIso = it
+                            errors = errors - "date" - "pickupDate"
+                        }
                     )
 
                     if (mode == PublishMode.CARGO_OWNER) {
@@ -436,7 +482,10 @@ fun PublishScreen(
                             strings = strings,
                             errorText = strings.validationMessage(errors["deliveryDate"]),
                             testTag = "publish_delivery_date_field",
-                            onDateSelected = { deliveryDateIso = it }
+                            onDateSelected = {
+                                deliveryDateIso = it
+                                errors = errors - "deliveryDate"
+                            }
                         )
                     }
                 }
@@ -474,7 +523,10 @@ fun PublishScreen(
 
                         OutlinedTextField(
                             value = capacityText,
-                            onValueChange = { capacityText = it },
+                            onValueChange = {
+                                capacityText = it
+                                errors = errors - "capacity"
+                            },
                             label = { Text(strings.availableCapacityInputLabel) },
                             suffix = { Text(strings.tonsUnit) },
                             isError = errors["capacity"] != null,
@@ -507,6 +559,7 @@ fun PublishScreen(
                                         } else {
                                             acceptedCargoTypes + cType
                                         }
+                                        errors = errors - "acceptedCargo"
                                     }
                                 )
                             }
@@ -521,7 +574,10 @@ fun PublishScreen(
 
                         OutlinedTextField(
                             value = availableSpaceText,
-                            onValueChange = { availableSpaceText = it },
+                            onValueChange = {
+                                availableSpaceText = it
+                                errors = errors - "space"
+                            },
                             label = { Text(strings.availableSpaceInputLabel) },
                             placeholder = { Text(strings.availableSpacePlaceholder) },
                             isError = errors["space"] != null,
@@ -565,7 +621,10 @@ fun PublishScreen(
 
                         OutlinedTextField(
                             value = cargoDescriptionText,
-                            onValueChange = { cargoDescriptionText = it },
+                            onValueChange = {
+                                cargoDescriptionText = it
+                                errors = errors - "description"
+                            },
                             label = { Text(strings.cargoDescriptionInputLabel) },
                             placeholder = { Text(strings.cargoDescriptionPlaceholder) },
                             isError = errors["description"] != null,
@@ -597,7 +656,10 @@ fun PublishScreen(
 
                         OutlinedTextField(
                             value = weightText,
-                            onValueChange = { weightText = it },
+                            onValueChange = {
+                                weightText = it
+                                errors = errors - "weight"
+                            },
                             label = { Text(strings.cargoWeightInputLabel) },
                             suffix = { Text(strings.weightUnitName(weightUnit)) },
                             isError = errors["weight"] != null,
@@ -626,7 +688,10 @@ fun PublishScreen(
                     // Price / Budget + Negotiable Switch
                     OutlinedTextField(
                         value = priceOrBudgetText,
-                        onValueChange = { priceOrBudgetText = it.filter { ch -> ch.isDigit() } },
+                        onValueChange = {
+                            priceOrBudgetText = it.filter { ch -> ch.isDigit() }
+                            errors = errors - "price"
+                        },
                         label = {
                             Text(
                                 if (mode == PublishMode.DRIVER_TRUCK) strings.priceOptionalLabel else strings.budgetOptionalLabel
@@ -654,7 +719,10 @@ fun PublishScreen(
                         )
                         Switch(
                             checked = isNegotiable,
-                            onCheckedChange = { isNegotiable = it },
+                            onCheckedChange = {
+                                isNegotiable = it
+                                errors = errors - "price"
+                            },
                             modifier = Modifier.testTag("publish_negotiable_switch")
                         )
                     }
@@ -675,9 +743,17 @@ fun PublishScreen(
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary
                     )
+                    Text(
+                        text = strings.mandatoryContactHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     OutlinedTextField(
                         value = contactName,
-                        onValueChange = { contactName = it },
+                        onValueChange = {
+                            contactName = it
+                            errors = errors - "name"
+                        },
                         label = { Text(strings.contactNameLabel) },
                         isError = errors["name"] != null,
                         supportingText = errors["name"]?.let { { Text(strings.validationMessage(it) ?: "") } },
@@ -697,7 +773,10 @@ fun PublishScreen(
                     )
                     OutlinedTextField(
                         value = phoneNumber,
-                        onValueChange = { phoneNumber = it },
+                        onValueChange = {
+                            phoneNumber = it
+                            errors = errors - "phone"
+                        },
                         label = { Text(strings.phoneNumberLabel) },
                         placeholder = { Text(strings.phonePlaceholder) },
                         isError = errors["phone"] != null,
@@ -708,6 +787,11 @@ fun PublishScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("publish_phone_input")
+                    )
+                    Text(
+                        text = strings.phoneVerificationOptionalNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -724,6 +808,7 @@ fun PublishScreen(
                 enabled = !isSubmitting,
                 onClick = {
                     successMessage = null
+                    submitErrorMessage = null
                     if (mode == PublishMode.DRIVER_TRUCK) {
                         val validation = ListingValidator.validateTruckListing(
                             departureCity = departureCity,
@@ -758,7 +843,7 @@ fun PublishScreen(
                                     phoneNumber
                                 )
                                 isSubmitting = false
-                                if (res.isSuccess) {
+                                res.onSuccess {
                                     successMessage = if (editingTruck != null) {
                                         strings.updateSuccessMsg
                                     } else {
@@ -771,6 +856,8 @@ fun PublishScreen(
                                         additionalInfoText = ""
                                         priceOrBudgetText = ""
                                     }
+                                }.onFailure { err ->
+                                    submitErrorMessage = friendlyFirestoreErrorMessage(err, strings)
                                 }
                             }
                         }
@@ -810,7 +897,7 @@ fun PublishScreen(
                                     phoneNumber
                                 )
                                 isSubmitting = false
-                                if (res.isSuccess) {
+                                res.onSuccess {
                                     successMessage = if (editingCargo != null) {
                                         strings.updateSuccessMsg
                                     } else {
@@ -823,6 +910,8 @@ fun PublishScreen(
                                         dimensionsText = ""
                                         priceOrBudgetText = ""
                                     }
+                                }.onFailure { err ->
+                                    submitErrorMessage = friendlyFirestoreErrorMessage(err, strings)
                                 }
                             }
                         }

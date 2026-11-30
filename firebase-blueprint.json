@@ -1,0 +1,271 @@
+{
+  "entities": {
+    "MoroccanCityRef": {
+      "title": "MoroccanCityRef",
+      "description": "Normalized Moroccan city reference embedded inside user profiles and freight listings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique city identifier slug." },
+        "nameAr": { "type": "string", "description": "Arabic display name of the city." },
+        "nameFr": { "type": "string", "description": "French display name of the city." },
+        "regionAr": { "type": "string", "description": "Optional Arabic region label." },
+        "regionFr": { "type": "string", "description": "Optional French region label." },
+        "custom": { "type": "boolean", "description": "True if user-contributed city." }
+      },
+      "required": ["id", "nameAr", "nameFr"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account metadata, role preference, FCM token, and moderation status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "fullName": { "type": "string", "description": "User full name." },
+        "companyName": { "type": "string", "description": "Transport or shipper company name." },
+        "phoneNumber": { "type": "string", "description": "Contact phone number (+212 or international)." },
+        "email": { "type": "string", "description": "User email address from Google Sign-In." },
+        "homeCity": { "$ref": "#/entities/MoroccanCityRef", "description": "Optional home city." },
+        "role": { "type": "string", "enum": ["CARGO_OWNER", "DRIVER", "BOTH"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "fcmToken": { "type": "string", "description": "Optional Firebase Cloud Messaging registration token." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "fullName", "companyName", "phoneNumber", "email", "role", "status", "createdAt", "updatedAt"]
+    },
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Server-managed administrator role documents keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["ADMIN"] },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "grantedAt"]
+    },
+    "TruckListing": {
+      "title": "TruckListing",
+      "description": "Available truck trip offer posted by a driver or carrier.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Author Firebase Auth UID." },
+        "departureCity": { "$ref": "#/entities/MoroccanCityRef" },
+        "destinationCity": { "$ref": "#/entities/MoroccanCityRef" },
+        "travelDateIso": { "type": "string", "description": "YYYY-MM-DD travel date." },
+        "truckType": {
+          "type": "string",
+          "enum": ["small_delivery", "medium_truck", "large_truck", "semi_trailer", "refrigerated", "flatbed", "other"]
+        },
+        "availableCapacityTons": { "type": "number", "description": "Capacity in metric tons (0 < tons <= 80)." },
+        "acceptedCargoTypes": { "type": "array", "description": "Non-empty bounded list of accepted cargo type keys." },
+        "availableSpaceDescription": { "type": "string" },
+        "askingPriceMad": { "type": "integer", "description": "Optional fixed or base price in MAD." },
+        "priceNegotiable": { "type": "boolean" },
+        "additionalInfoAr": { "type": "string" },
+        "additionalInfoFr": { "type": "string" },
+        "driverName": { "type": "string" },
+        "companyName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "completed", "expired", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "departureCity",
+        "destinationCity",
+        "travelDateIso",
+        "truckType",
+        "availableCapacityTons",
+        "acceptedCargoTypes",
+        "availableSpaceDescription",
+        "priceNegotiable",
+        "driverName",
+        "phoneNumber",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CargoRequest": {
+      "title": "CargoRequest",
+      "description": "Freight transport request published by a shipper or cargo owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Author Firebase Auth UID." },
+        "pickupCity": { "$ref": "#/entities/MoroccanCityRef" },
+        "destinationCity": { "$ref": "#/entities/MoroccanCityRef" },
+        "cargoType": {
+          "type": "string",
+          "enum": ["pallets", "food", "agricultural", "construction", "furniture", "textiles", "industrial", "general"]
+        },
+        "cargoDescriptionAr": { "type": "string" },
+        "cargoDescriptionFr": { "type": "string" },
+        "weightValue": { "type": "number" },
+        "weightUnit": { "type": "string", "enum": ["tons", "kg"] },
+        "dimensionsOrVolume": { "type": "string" },
+        "preferredPickupDateIso": { "type": "string" },
+        "preferredDeliveryDateIso": { "type": "string" },
+        "budgetMad": { "type": "integer" },
+        "priceNegotiable": { "type": "boolean" },
+        "ownerName": { "type": "string" },
+        "companyName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "completed", "expired", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "pickupCity",
+        "destinationCity",
+        "cargoType",
+        "cargoDescriptionAr",
+        "cargoDescriptionFr",
+        "weightValue",
+        "weightUnit",
+        "dimensionsOrVolume",
+        "preferredPickupDateIso",
+        "preferredDeliveryDateIso",
+        "priceNegotiable",
+        "ownerName",
+        "phoneNumber",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserFavorite": {
+      "title": "UserFavorite",
+      "description": "User-saved bookmark for a truck listing or cargo request.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string" },
+        "category": { "type": "string", "enum": ["truck", "cargo"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["listingId", "category", "createdAt"]
+    },
+    "BlockedTarget": {
+      "title": "BlockedTarget",
+      "description": "User-level blocked listing or user entry for safety filtering.",
+      "type": "object",
+      "properties": {
+        "targetId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["listing", "user"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetId", "targetType", "createdAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "In-app and push notification log scoped to a single recipient.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["NEW_MATCHING_TRUCK", "NEW_MATCHING_CARGO", "LISTING_UPDATE", "ACCOUNT_NOTICE"] },
+        "titleAr": { "type": "string" },
+        "titleFr": { "type": "string" },
+        "bodyAr": { "type": "string" },
+        "bodyFr": { "type": "string" },
+        "relatedListingId": { "type": "string" },
+        "relatedCategory": { "type": "string", "enum": ["truck", "cargo"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "titleAr", "titleFr", "bodyAr", "bodyFr", "read", "createdAt", "updatedAt"]
+    },
+    "TransportReview": {
+      "title": "TransportReview",
+      "description": "Verified rating and feedback for a transport partner on a listing.",
+      "type": "object",
+      "properties": {
+        "targetUserId": { "type": "string" },
+        "targetRole": { "type": "string", "enum": ["CARGO_OWNER", "DRIVER", "BOTH"] },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "listingId": { "type": "string" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetUserId", "targetRole", "authorId", "authorName", "listingId", "rating", "comment", "visibility", "createdAt", "updatedAt"]
+    },
+    "ListingReport": {
+      "title": "ListingReport",
+      "description": "Abuse/UGC moderation report submitted by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string" },
+        "category": { "type": "string", "enum": ["truck", "cargo"] },
+        "reporterId": { "type": "string" },
+        "reason": { "type": "string", "enum": ["misleading", "spam", "suspicious_contact", "inappropriate"] },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "reviewed", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["listingId", "category", "reporterId", "reason", "notes", "status", "createdAt", "updatedAt"]
+    },
+    "CustomCity": {
+      "title": "CustomCity",
+      "description": "User-submitted Moroccan city synced across clients alongside bundled catalog.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "nameAr": { "type": "string" },
+        "nameFr": { "type": "string" },
+        "regionAr": { "type": "string" },
+        "regionFr": { "type": "string" },
+        "custom": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nameAr", "nameFr", "custom", "createdBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated private user profiles and account statuses."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRegistry" },
+      "description": "Server-managed administrator membership documents."
+    },
+    "/truck_listings/{listingId}": {
+      "schema": { "$ref": "#/entities/TruckListing" },
+      "description": "Active and owner-managed truck offers."
+    },
+    "/cargo_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/CargoRequest" },
+      "description": "Active and owner-managed cargo transport requests."
+    },
+    "/users/{userId}/favorites/{listingId}": {
+      "schema": { "$ref": "#/entities/UserFavorite" },
+      "description": "User-scoped favorite listing bookmarks."
+    },
+    "/users/{userId}/blocked_users/{targetId}": {
+      "schema": { "$ref": "#/entities/BlockedTarget" },
+      "description": "User-scoped blocked listings and users."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "User-scoped match and system notifications."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/TransportReview" },
+      "description": "Public transport reviews tied to existing marketplace listings."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ListingReport" },
+      "description": "User-submitted moderation reports readable only by reporter or admins."
+    },
+    "/cities/{cityId}": {
+      "schema": { "$ref": "#/entities/CustomCity" },
+      "description": "Shared custom Moroccan cities."
+    }
+  }
+}

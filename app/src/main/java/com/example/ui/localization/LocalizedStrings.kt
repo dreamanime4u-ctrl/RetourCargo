@@ -107,6 +107,8 @@ interface AppStrings {
     val statusExpired: String
     val statusCancelled: String
     val callButton: String
+    val whatsappButton: String
+    val whatsappShortButton: String
     val detailsButton: String
     val favoriteAddDesc: String
     val favoriteRemoveDesc: String
@@ -124,8 +126,10 @@ interface AppStrings {
     val priceLabel: String
     val budgetLabel: String
     val contactLabel: String
+    val directPhoneLabel: String
     val closeButton: String
     val dialerUnavailableError: String
+    val whatsappUnavailableError: String
     // Trust, Report, Block & Reviews
     val trustSectionTitle: String
     val noReviewsYetNote: String
@@ -182,6 +186,8 @@ interface AppStrings {
     val companyOptionalLabel: String
     val phoneNumberLabel: String
     val phonePlaceholder: String
+    val mandatoryContactHint: String
+    val phoneVerificationOptionalNote: String
     val publishTruckButton: String
     val updateTruckButton: String
     val publishCargoButton: String
@@ -246,6 +252,43 @@ interface AppStrings {
     val helpAndSupportBody: String
     val termsAndPrivacyTitle: String
     val termsAndPrivacyBody: String
+    val googleSignInTitle: String
+    val googleSignInSubtitle: String
+    val googleSignInButton: String
+    val googleSignInInProgress: String
+    val googleSignInFailedPrefix: String
+    val verifiedGoogleBadge: String
+    val guestSessionBadge: String
+    val guestSessionSubtitle: String
+    val linkGoogleAccountButton: String
+    val linkGoogleSuccess: String
+    val linkGoogleCollisionError: String
+    val switchToGoogleAccountButton: String
+    val guestLaunchInitMessage: String
+    val guestLaunchRetryMessage: String
+    val authErrorAnonymousDisabled: String
+    val authErrorNetwork: String
+    val authErrorRateLimited: String
+    val authErrorGenericFormat: String
+    val googleSignInFallbackButton: String
+    val offlineBannerMessage: String
+    val cloudQuotaExceededError: String
+    val cloudPermissionDeniedError: String
+    val cloudSyncFailedError: String
+    val loadMoreButton: String
+    val demoPreviewToggleLabel: String
+    val sampleModerationDisabledMsg: String
+    val listingTerminalLockedNote: String
+    val accountStatusActive: String
+    val accountStatusSuspended: String
+    val notificationsPermissionTitle: String
+    val notificationsPermissionEnabled: String
+    val notificationsPermissionRequest: String
+    val deleteAccountButton: String
+    val deleteAccountConfirmTitle: String
+    val deleteAccountConfirmMessage: String
+    val deleteAccountSuccess: String
+    val adDisclosureLabel: String
     val firebaseArchitectureNote: String
     // Common states
     val loadingMessage: String
@@ -268,7 +311,6 @@ interface AppStrings {
     val errRequiredName: String
     val errInvalidPhone: String
     val errInvalidEmail: String
-    val errWeakPassword: String
     // Enum labels
     val truckTypeLabels: Map<TruckType, String>
     val cargoTypeLabels: Map<CargoType, String>
@@ -319,7 +361,6 @@ interface AppStrings {
         ValidationError.REQUIRED_NAME -> errRequiredName
         ValidationError.INVALID_PHONE -> errInvalidPhone
         ValidationError.INVALID_EMAIL -> errInvalidEmail
-        ValidationError.WEAK_PASSWORD -> errWeakPassword
     }
 }
 

@@ -63,3 +63,11 @@ val SurfaceGradientBottom = Color(0xFFF3F6FC)
 val SurfaceBevelEdge = Color(0xFFD7E0EE)
 val CardShadowTint = Color(0xFF102F58)
 
+// WhatsApp Brand Tactile Tokens
+val WhatsAppGradientTop = Color(0xFF34D073)
+val WhatsAppGradientMid = Color(0xFF25D366)
+val WhatsAppGradientBottom = Color(0xFF128C7E)
+val WhatsAppBevelDark = Color(0xFF075E54)
+val WhatsAppShadowTint = Color(0xFF075E54)
+val WhatsAppGreenContainer = Color(0xFFE7F9EF)
+val OnWhatsAppGreenContainer = Color(0xFF075E54)

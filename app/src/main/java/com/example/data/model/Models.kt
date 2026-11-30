@@ -211,6 +211,8 @@ data class UserAccount(
     val role: UserRole = UserRole.BOTH,
     val status: AccountStatus = AccountStatus.ACTIVE,
     val isLoggedIn: Boolean = false,
+    val isAnonymous: Boolean = false,
+    val isPhoneVerified: Boolean = false,
     val createdAtMillis: Long = System.currentTimeMillis()
 )
 

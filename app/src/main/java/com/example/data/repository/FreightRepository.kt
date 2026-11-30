@@ -1,7 +1,7 @@
 package com.example.data.repository
 
-import com.example.data.local.PasswordHasher
-import com.example.data.local.StoredAuthRecord
+import android.content.Context
+import com.example.R
 import com.example.data.local.UserPreferencesDataStore
 import com.example.data.model.AccountStatus
 import com.example.data.model.AppLanguage
@@ -18,36 +18,51 @@ import com.example.data.model.TransportReview
 import com.example.data.model.TruckListing
 import com.example.data.model.UserAccount
 import com.example.data.model.UserRole
+import com.example.data.remote.FirestoreMappers
+import com.example.data.remote.OperationType
+import com.example.data.remote.handleFirestoreError
 import com.example.data.sample.MoroccanCitiesData
-import com.example.data.sample.SampleListingsData
+import com.example.domain.InputSanitizer
 import com.example.domain.SmartMatchingEngine
-import java.util.UUID
-import kotlinx.coroutines.delay
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-
-/**
- * Firebase Integration Architecture Contracts:
- * - AuthRepository -> Firebase Authentication (Phone OTP / Email+Password)
- * - FreightRepository -> Cloud Firestore collections: "truck_listings", "cargo_requests", "cities"
- * - Storage (future) -> Firebase Storage buckets: "cargo_photos/{listingId}", "truck_docs/{uid}"
- * - NotificationRepository -> Firebase Cloud Messaging (FCM) topic & token triggers
- * - TrustAndModerationRepository -> Cloud Firestore collections: "reviews", "reports"
- * - AdminModerationRepository -> Cloud Functions + Admin claims for user/listing moderation
- */
+import kotlinx.coroutines.tasks.await
+import java.util.UUID
 
 interface FreightRepository {
-    val truckListings: Flow<List<TruckListing>>
-    val cargoRequests: Flow<List<CargoRequest>>
+    val activeTruckListings: Flow<List<TruckListing>>
+    val activeCargoRequests: Flow<List<CargoRequest>>
+    val myTruckListings: Flow<List<TruckListing>>
+    val myCargoRequests: Flow<List<CargoRequest>>
     val availableCities: Flow<List<MoroccanCity>>
+    val hasMoreTrucks: StateFlow<Boolean>
+    val hasMoreCargo: StateFlow<Boolean>
 
+    fun loadMoreTrucks()
+    fun loadMoreCargo()
     suspend fun refreshListings()
     suspend fun addCustomCity(city: MoroccanCity): Result<Unit>
-    suspend fun publishOrUpdateTruckListing(listing: TruckListing): Result<Unit>
-    suspend fun publishOrUpdateCargoRequest(request: CargoRequest): Result<Unit>
+    suspend fun publishOrUpdateTruckListing(listing: TruckListing, isEdit: Boolean = false): Result<Unit>
+    suspend fun publishOrUpdateCargoRequest(request: CargoRequest, isEdit: Boolean = false): Result<Unit>
     suspend fun updateTruckStatus(listingId: String, ownerId: String, status: ListingStatus): Result<Unit>
     suspend fun updateCargoStatus(requestId: String, ownerId: String, status: ListingStatus): Result<Unit>
     suspend fun deleteTruckListing(listingId: String, ownerId: String): Result<Unit>
@@ -55,32 +70,25 @@ interface FreightRepository {
 }
 
 interface AuthRepository {
+    val languageFlow: Flow<AppLanguage>
     val appPreferences: Flow<AppPreferences>
+    val showDemoListings: Flow<Boolean>
 
-    suspend fun register(
-        fullName: String,
-        companyName: String,
-        phoneNumber: String,
-        email: String,
-        password: String,
-        homeCity: MoroccanCity?,
-        role: UserRole
-    ): Result<UserAccount>
-
-    suspend fun login(identifier: String, password: String): Result<UserAccount>
+    suspend fun ensureUserProfile(): Result<UserAccount>
     suspend fun updateProfile(account: UserAccount): Result<Unit>
     suspend fun updateLanguage(language: AppLanguage): Result<Unit>
-    suspend fun logout(): Result<Unit>
+    suspend fun setShowDemoListings(enabled: Boolean)
+    suspend fun deleteAccountData(): Result<Unit>
 }
 
 interface FavoritesRepository {
     val favoriteIds: Flow<Set<String>>
-    suspend fun toggleFavorite(listingId: String)
+    suspend fun toggleFavorite(listingId: String, category: ListingCategory): Result<Unit>
 }
 
 interface NotificationRepository {
     val notifications: Flow<List<AppNotificationItem>>
-    suspend fun markAllRead(ids: Set<String>)
+    suspend fun markAllRead(ids: Set<String>): Result<Unit>
 }
 
 interface TrustAndModerationRepository {
@@ -91,27 +99,19 @@ interface TrustAndModerationRepository {
     suspend fun reportListing(
         listingId: String,
         category: ListingCategory,
-        reporterId: String,
         reason: ReportReason,
         notes: String,
         alsoBlock: Boolean
     ): Result<Unit>
 
-    suspend fun blockListing(listingId: String)
+    suspend fun blockListing(listingId: String): Result<Unit>
     suspend fun submitReview(review: TransportReview): Result<Unit>
 }
 
-/**
- * Scalable administrative contract for future Cloud Functions / Firestore Admin Console.
- */
-interface AdminModerationRepository {
-    suspend fun reviewFlaggedListings(): Result<List<ListingReport>>
-    suspend fun removeInappropriateListing(listingId: String, category: ListingCategory): Result<Unit>
-    suspend fun suspendAccount(userId: String, reason: String): Result<Unit>
-    suspend fun updateAccountStatus(userId: String, status: AccountStatus): Result<Unit>
-}
-
-class LocalPrototypeMarketplaceRepository(
+@OptIn(ExperimentalCoroutinesApi::class)
+class FirestoreMarketplaceRepository(
+    private val db: FirebaseFirestore,
+    private val auth: FirebaseAuth = Firebase.auth,
     private val dataStore: UserPreferencesDataStore
 ) : FreightRepository,
     AuthRepository,
@@ -119,239 +119,313 @@ class LocalPrototypeMarketplaceRepository(
     NotificationRepository,
     TrustAndModerationRepository {
 
-    private val sampleTrucksFlow = MutableStateFlow(SampleListingsData.initialTruckListings())
-    private val sampleCargoFlow = MutableStateFlow(SampleListingsData.initialCargoRequests())
+    constructor(context: Context, dataStore: UserPreferencesDataStore) : this(
+        db = FirebaseFirestore.getInstance(
+            context.applicationContext.getString(R.string.firestore_database_id)
+        ),
+        auth = Firebase.auth,
+        dataStore = dataStore
+    )
 
-    override val appPreferences: Flow<AppPreferences> = dataStore.appPreferencesFlow
+    companion object {
+        private const val PAGE_SIZE = 20L
+    }
 
-    override val availableCities: Flow<List<MoroccanCity>> =
-        dataStore.customCitiesFlow.map { custom ->
-            (MoroccanCitiesData.allCities + custom).distinctBy { it.id }
-        }
+    private val _truckPageLimit = MutableStateFlow(PAGE_SIZE)
+    private val _cargoPageLimit = MutableStateFlow(PAGE_SIZE)
 
-    override val truckListings: Flow<List<TruckListing>> =
-        combine(dataStore.myTruckListingsFlow, sampleTrucksFlow) { mine, samples ->
-            (mine + samples).sortedByDescending { it.createdAtMillis }
-        }
+    private val _hasMoreTrucks = MutableStateFlow(false)
+    override val hasMoreTrucks: StateFlow<Boolean> = _hasMoreTrucks.asStateFlow()
 
-    override val cargoRequests: Flow<List<CargoRequest>> =
-        combine(dataStore.myCargoRequestsFlow, sampleCargoFlow) { mine, samples ->
-            (mine + samples).sortedByDescending { it.createdAtMillis }
-        }
+    private val _hasMoreCargo = MutableStateFlow(false)
+    override val hasMoreCargo: StateFlow<Boolean> = _hasMoreCargo.asStateFlow()
 
-    override val favoriteIds: Flow<Set<String>> = dataStore.favoriteIdsFlow
-    override val blockedListingIds: Flow<Set<String>> = dataStore.blockedIdsFlow
-    override val reports: Flow<List<ListingReport>> = dataStore.reportsFlow
-    override val reviews: Flow<List<TransportReview>> = dataStore.reviewsFlow
+    private fun requireUserId(): String {
+        return auth.currentUser?.uid
+            ?: throw IllegalStateException("Authenticated Firebase session required before accessing Firestore.")
+    }
 
-    override val notifications: Flow<List<AppNotificationItem>> =
-        combine(
-            dataStore.myTruckListingsFlow,
-            dataStore.myCargoRequestsFlow,
-            truckListings,
-            cargoRequests,
-            dataStore.readNotificationIdsFlow
-        ) { myTrucks, myCargo, allTrucks, allCargo, readIds ->
-            buildList {
-                // Local match alerts derived from user's own active listings
-                myTrucks.filter { it.status == ListingStatus.ACTIVE }.forEach { truck ->
-                    val matches = SmartMatchingEngine.findMatchingCargoForTruck(truck, allCargo)
-                    if (matches.isNotEmpty()) {
-                        val id = "notif_match_truck_${truck.id}_${matches.size}"
-                        add(
-                            AppNotificationItem(
-                                id = id,
-                                type = NotificationType.NEW_MATCHING_CARGO,
-                                titleAr = "تطابق جديد لرحلة شاحنتك",
-                                titleFr = "Nouvelles correspondances pour votre camion",
-                                bodyAr = "تم العثور على ${matches.size} طلب(ات) بضاعة لمسار ${truck.departureCity.nameAr} ← ${truck.destinationCity.nameAr}.",
-                                bodyFr = "${matches.size} demande(s) de fret compatible(s) pour ${truck.departureCity.nameFr} → ${truck.destinationCity.nameFr}.",
-                                relatedListingId = truck.id,
-                                relatedCategory = ListingCategory.TRUCK,
-                                timestampMillis = truck.createdAtMillis,
-                                isRead = id in readIds
-                            )
-                        )
-                    }
-                }
-                myCargo.filter { it.status == ListingStatus.ACTIVE }.forEach { cargo ->
-                    val matches = SmartMatchingEngine.findMatchingTrucksForCargo(cargo, allTrucks)
-                    if (matches.isNotEmpty()) {
-                        val id = "notif_match_cargo_${cargo.id}_${matches.size}"
-                        add(
-                            AppNotificationItem(
-                                id = id,
-                                type = NotificationType.NEW_MATCHING_TRUCK,
-                                titleAr = "شاحنات مناسبة لبضاعتك",
-                                titleFr = "Camions compatibles trouvés",
-                                bodyAr = "تتوفر ${matches.size} شاحنة(ات) لمسار ${cargo.pickupCity.nameAr} ← ${cargo.destinationCity.nameAr}.",
-                                bodyFr = "${matches.size} camion(s) disponible(s) pour ${cargo.pickupCity.nameFr} → ${cargo.destinationCity.nameFr}.",
-                                relatedListingId = cargo.id,
-                                relatedCategory = ListingCategory.CARGO,
-                                timestampMillis = cargo.createdAtMillis,
-                                isRead = id in readIds
-                            )
-                        )
-                    }
-                }
-                val noticeId = "notif_fcm_architecture_notice"
-                add(
-                    AppNotificationItem(
-                        id = noticeId,
-                        type = NotificationType.ACCOUNT_NOTICE,
-                        titleAr = "تنبيهات محلية (جاهز لـ FCM)",
-                        titleFr = "Alertes locales (prêt pour FCM)",
-                        bodyAr = "تعمل التنبيهات الفورية السحابية (Push) بعد ربط Firebase Cloud Messaging مستقبلاً.",
-                        bodyFr = "Les notifications push en temps réel seront activées lors de la connexion à Firebase Cloud Messaging.",
-                        timestampMillis = System.currentTimeMillis() - 86_400_000L,
-                        isRead = noticeId in readIds
-                    )
-                )
+    private fun <T> Flow<T>.logFirestoreErrors(op: OperationType, path: String, uid: String): Flow<T> =
+        catch { error ->
+            val firestoreError = generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+            val exceptionToLog = firestoreError ?: (error as? Exception)
+            if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                handleFirestoreError(exceptionToLog, op, path)
             }
+            throw error
         }
+
+    override val languageFlow: Flow<AppLanguage> = dataStore.languageFlow
+    override val showDemoListings: Flow<Boolean> = dataStore.showDemoListingsFlow
+
+    override val appPreferences: Flow<AppPreferences> = flow {
+        val uid = requireUserId()
+        val path = "users/$uid"
+        val userDocFlow = db.collection("users").document(uid)
+            .snapshots()
+            .map { snapshot ->
+                val fbUser = auth.currentUser
+                val isAnon = fbUser?.isAnonymous == true
+                val phoneVerified = !fbUser?.phoneNumber.isNullOrBlank()
+                FirestoreMappers.docToUserAccount(
+                    doc = snapshot,
+                    isAnonymous = isAnon,
+                    isPhoneVerified = phoneVerified
+                ) ?: fallbackAccountFromFirebaseAuth()
+            }
+            .logFirestoreErrors(OperationType.GET, path, uid)
+
+        emitAll(
+            combine(dataStore.languageFlow, userDocFlow) { lang, user ->
+                AppPreferences(language = lang, activeUser = user)
+            }
+        )
+    }
+
+    private fun fallbackAccountFromFirebaseAuth(): UserAccount {
+        val fbUser = auth.currentUser
+        return UserAccount(
+            id = fbUser?.uid ?: "",
+            fullName = fbUser?.displayName ?: "",
+            companyName = "",
+            phoneNumber = fbUser?.phoneNumber ?: "",
+            email = fbUser?.email ?: "",
+            homeCity = null,
+            role = UserRole.BOTH,
+            status = AccountStatus.ACTIVE,
+            isLoggedIn = fbUser != null,
+            isAnonymous = fbUser?.isAnonymous == true,
+            isPhoneVerified = !fbUser?.phoneNumber.isNullOrBlank()
+        )
+    }
+
+    override val availableCities: Flow<List<MoroccanCity>> = flow {
+        val uid = requireUserId()
+        val customCitiesFlow = db.collection("cities")
+            .whereEqualTo("custom", true)
+            .snapshots()
+            .map { snap -> snap.documents.mapNotNull { FirestoreMappers.docToCustomCity(it) } }
+            .logFirestoreErrors(OperationType.LIST, "cities", uid)
+        emitAll(
+            customCitiesFlow.map { custom ->
+                (MoroccanCitiesData.allCities + custom).distinctBy { it.id }
+            }
+        )
+    }
+
+    override val activeTruckListings: Flow<List<TruckListing>> = flow {
+        val uid = requireUserId()
+        emitAll(
+            _truckPageLimit.flatMapLatest { limitCount ->
+                db.collection("truck_listings")
+                    .whereEqualTo("status", ListingStatus.ACTIVE.key)
+                    .orderBy("createdAt", Query.Direction.DESCENDING)
+                    .limit(limitCount)
+                    .snapshots()
+                    .map { snap ->
+                        val list = snap.documents.mapNotNull { FirestoreMappers.docToTruckListing(it) }
+                        _hasMoreTrucks.value = snap.size().toLong() >= limitCount
+                        list
+                    }
+                    .logFirestoreErrors(OperationType.LIST, "truck_listings", uid)
+            }
+        )
+    }
+
+    override val activeCargoRequests: Flow<List<CargoRequest>> = flow {
+        val uid = requireUserId()
+        emitAll(
+            _cargoPageLimit.flatMapLatest { limitCount ->
+                db.collection("cargo_requests")
+                    .whereEqualTo("status", ListingStatus.ACTIVE.key)
+                    .orderBy("createdAt", Query.Direction.DESCENDING)
+                    .limit(limitCount)
+                    .snapshots()
+                    .map { snap ->
+                        val list = snap.documents.mapNotNull { FirestoreMappers.docToCargoRequest(it) }
+                        _hasMoreCargo.value = snap.size().toLong() >= limitCount
+                        list
+                    }
+                    .logFirestoreErrors(OperationType.LIST, "cargo_requests", uid)
+            }
+        )
+    }
+
+    override val myTruckListings: Flow<List<TruckListing>> = flow {
+        val uid = requireUserId()
+        emitAll(
+            db.collection("truck_listings")
+                .whereEqualTo("ownerId", uid)
+                .snapshots()
+                .map { snap ->
+                    snap.documents
+                        .mapNotNull { FirestoreMappers.docToTruckListing(it) }
+                        .sortedByDescending { it.createdAtMillis }
+                }
+                .logFirestoreErrors(OperationType.LIST, "truck_listings", uid)
+        )
+    }
+
+    override val myCargoRequests: Flow<List<CargoRequest>> = flow {
+        val uid = requireUserId()
+        emitAll(
+            db.collection("cargo_requests")
+                .whereEqualTo("ownerId", uid)
+                .snapshots()
+                .map { snap ->
+                    snap.documents
+                        .mapNotNull { FirestoreMappers.docToCargoRequest(it) }
+                        .sortedByDescending { it.createdAtMillis }
+                }
+                .logFirestoreErrors(OperationType.LIST, "cargo_requests", uid)
+        )
+    }
+
+    override val favoriteIds: Flow<Set<String>> = flow {
+        val uid = requireUserId()
+        val path = "users/$uid/favorites"
+        emitAll(
+            db.collection("users").document(uid).collection("favorites")
+                .snapshots()
+                .map { snap -> snap.documents.map { it.id }.toSet() }
+                .logFirestoreErrors(OperationType.LIST, path, uid)
+        )
+    }
+
+    override val blockedListingIds: Flow<Set<String>> = flow {
+        val uid = requireUserId()
+        val path = "users/$uid/blocked_users"
+        emitAll(
+            db.collection("users").document(uid).collection("blocked_users")
+                .snapshots()
+                .map { snap -> snap.documents.map { it.id }.toSet() }
+                .logFirestoreErrors(OperationType.LIST, path, uid)
+        )
+    }
+
+    override val notifications: Flow<List<AppNotificationItem>> = flow {
+        val uid = requireUserId()
+        val path = "users/$uid/notifications"
+        emitAll(
+            db.collection("users").document(uid).collection("notifications")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(50)
+                .snapshots()
+                .map { snap -> snap.documents.mapNotNull { FirestoreMappers.docToNotification(it) } }
+                .logFirestoreErrors(OperationType.LIST, path, uid)
+        )
+    }
+
+    override val reviews: Flow<List<TransportReview>> = flow {
+        val uid = requireUserId()
+        emitAll(
+            db.collection("reviews")
+                .whereEqualTo("visibility", "public")
+                .snapshots()
+                .map { snap ->
+                    snap.documents
+                        .mapNotNull { FirestoreMappers.docToReview(it) }
+                        .sortedByDescending { it.createdAtMillis }
+                }
+                .logFirestoreErrors(OperationType.LIST, "reviews", uid)
+        )
+    }
+
+    override val reports: Flow<List<ListingReport>> = flow {
+        val uid = requireUserId()
+        emitAll(
+            db.collection("reports")
+                .whereEqualTo("reporterId", uid)
+                .snapshots()
+                .map { snap -> snap.documents.mapNotNull { FirestoreMappers.docToReport(it) } }
+                .logFirestoreErrors(OperationType.LIST, "reports", uid)
+        )
+    }
+
+    override fun loadMoreTrucks() {
+        _truckPageLimit.value = (_truckPageLimit.value + PAGE_SIZE).coerceAtMost(200L)
+    }
+
+    override fun loadMoreCargo() {
+        _cargoPageLimit.value = (_cargoPageLimit.value + PAGE_SIZE).coerceAtMost(200L)
+    }
 
     override suspend fun refreshListings() {
-        delay(220)
-        sampleTrucksFlow.value = SampleListingsData.initialTruckListings()
-        sampleCargoFlow.value = SampleListingsData.initialCargoRequests()
-    }
-
-    override suspend fun addCustomCity(city: MoroccanCity): Result<Unit> = runCatching {
-        val current = dataStore.customCitiesFlow.first()
-        if (current.none { it.id == city.id }) {
-            dataStore.saveCustomCities(current + city)
+        // Real-time snapshot listeners automatically stay synchronized; trigger server ping on own profile/active feed.
+        val uid = auth.currentUser?.uid ?: return
+        runCatching {
+            db.collection("truck_listings")
+                .whereEqualTo("status", ListingStatus.ACTIVE.key)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(_truckPageLimit.value)
+                .get()
+                .await()
+        }.onFailure { err ->
+            handleFirestoreError(err, OperationType.LIST, "truck_listings/$uid")
         }
     }
 
-    override suspend fun publishOrUpdateTruckListing(listing: TruckListing): Result<Unit> = runCatching {
-        val current = dataStore.myTruckListingsFlow.first()
-        val exists = current.any { it.id == listing.id }
-        val updated = if (exists) {
-            current.map { existing ->
-                if (existing.id == listing.id && existing.ownerId == listing.ownerId) listing else existing
+    override suspend fun ensureUserProfile(): Result<UserAccount> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        return try {
+            val fbUser = auth.currentUser ?: throw IllegalStateException("Not authenticated")
+            val uid = fbUser.uid
+            val ref = db.collection("users").document(uid)
+            docPath = ref.path
+            val snap = ref.get().await()
+            if (snap.exists()) {
+                val existing = FirestoreMappers.docToUserAccount(
+                    doc = snap,
+                    isAnonymous = fbUser.isAnonymous,
+                    isPhoneVerified = !fbUser.phoneNumber.isNullOrBlank()
+                ) ?: fallbackAccountFromFirebaseAuth()
+                Result.success(existing)
+            } else {
+                val initial = UserAccount(
+                    id = uid,
+                    fullName = InputSanitizer.sanitizeSingleLine(fbUser.displayName, 100),
+                    companyName = "",
+                    phoneNumber = InputSanitizer.sanitizePhone(fbUser.phoneNumber, 25),
+                    email = InputSanitizer.sanitizeEmail(fbUser.email, 160),
+                    homeCity = null,
+                    role = UserRole.BOTH,
+                    status = AccountStatus.ACTIVE,
+                    isLoggedIn = true,
+                    isAnonymous = fbUser.isAnonymous,
+                    isPhoneVerified = !fbUser.phoneNumber.isNullOrBlank()
+                )
+                ref.set(FirestoreMappers.userProfileToCreateMap(initial)).await()
+                Result.success(initial)
             }
-        } else {
-            listOf(listing) + current
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
         }
-        dataStore.saveMyTruckListings(updated)
     }
 
-    override suspend fun publishOrUpdateCargoRequest(request: CargoRequest): Result<Unit> = runCatching {
-        val current = dataStore.myCargoRequestsFlow.first()
-        val exists = current.any { it.id == request.id }
-        val updated = if (exists) {
-            current.map { existing ->
-                if (existing.id == request.id && existing.ownerId == request.ownerId) request else existing
+    override suspend fun updateProfile(account: UserAccount): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        return try {
+            val uid = requireUserId()
+            val ref = db.collection("users").document(uid)
+            docPath = ref.path
+            val snap = ref.get().await()
+            if (!snap.exists()) {
+                ref.set(FirestoreMappers.userProfileToCreateMap(account.copy(id = uid))).await()
+            } else {
+                ref.update(FirestoreMappers.userProfileToUpdateMap(account.copy(id = uid))).await()
             }
-        } else {
-            listOf(request) + current
-        }
-        dataStore.saveMyCargoRequests(updated)
-    }
-
-    override suspend fun updateTruckStatus(
-        listingId: String,
-        ownerId: String,
-        status: ListingStatus
-    ): Result<Unit> = runCatching {
-        val current = dataStore.myTruckListingsFlow.first()
-        val target = current.firstOrNull { it.id == listingId }
-            ?: error("Listing not found")
-        check(target.ownerId == ownerId) { "Unauthorized modification attempt" }
-        dataStore.saveMyTruckListings(
-            current.map { if (it.id == listingId) it.copy(status = status) else it }
-        )
-    }
-
-    override suspend fun updateCargoStatus(
-        requestId: String,
-        ownerId: String,
-        status: ListingStatus
-    ): Result<Unit> = runCatching {
-        val current = dataStore.myCargoRequestsFlow.first()
-        val target = current.firstOrNull { it.id == requestId }
-            ?: error("Listing not found")
-        check(target.ownerId == ownerId) { "Unauthorized modification attempt" }
-        dataStore.saveMyCargoRequests(
-            current.map { if (it.id == requestId) it.copy(status = status) else it }
-        )
-    }
-
-    override suspend fun deleteTruckListing(listingId: String, ownerId: String): Result<Unit> = runCatching {
-        val current = dataStore.myTruckListingsFlow.first()
-        val target = current.firstOrNull { it.id == listingId } ?: return@runCatching
-        check(target.ownerId == ownerId) { "Unauthorized deletion attempt" }
-        dataStore.saveMyTruckListings(current.filterNot { it.id == listingId })
-    }
-
-    override suspend fun deleteCargoRequest(requestId: String, ownerId: String): Result<Unit> = runCatching {
-        val current = dataStore.myCargoRequestsFlow.first()
-        val target = current.firstOrNull { it.id == requestId } ?: return@runCatching
-        check(target.ownerId == ownerId) { "Unauthorized deletion attempt" }
-        dataStore.saveMyCargoRequests(current.filterNot { it.id == requestId })
-    }
-
-    override suspend fun register(
-        fullName: String,
-        companyName: String,
-        phoneNumber: String,
-        email: String,
-        password: String,
-        homeCity: MoroccanCity?,
-        role: UserRole
-    ): Result<UserAccount> = runCatching {
-        val existing = dataStore.registeredAccountsFlow.first()
-        val cleanPhone = phoneNumber.trim()
-        val cleanEmail = email.trim().lowercase()
-
-        require(existing.none {
-            it.account.phoneNumber == cleanPhone ||
-                (cleanEmail.isNotEmpty() && it.account.email.equals(cleanEmail, ignoreCase = true))
-        }) { "Account already exists" }
-
-        val salt = PasswordHasher.generateSaltBase64()
-        val hash = PasswordHasher.hashPassword(password, salt)
-
-        val account = UserAccount(
-            id = "user_${UUID.randomUUID()}",
-            fullName = fullName.trim(),
-            companyName = companyName.trim(),
-            phoneNumber = cleanPhone,
-            email = cleanEmail,
-            homeCity = homeCity,
-            role = role,
-            isLoggedIn = true
-        )
-
-        dataStore.saveRegisteredAccounts(existing + StoredAuthRecord(account, salt, hash))
-        dataStore.saveActiveUser(account)
-        account
-    }
-
-    override suspend fun login(identifier: String, password: String): Result<UserAccount> = runCatching {
-        val key = identifier.trim()
-        val accounts = dataStore.registeredAccountsFlow.first()
-        val match = accounts.firstOrNull {
-            it.account.phoneNumber == key ||
-                (it.account.email.isNotBlank() && it.account.email.equals(key, ignoreCase = true))
-        } ?: error("Invalid credentials")
-
-        check(PasswordHasher.verify(password, match.saltBase64, match.passwordHashBase64)) {
-            "Invalid credentials"
-        }
-        val active = match.account.copy(isLoggedIn = true)
-        dataStore.saveActiveUser(active)
-        active
-    }
-
-    override suspend fun updateProfile(account: UserAccount): Result<Unit> = runCatching {
-        dataStore.saveActiveUser(account)
-        if (account.isLoggedIn) {
-            val records = dataStore.registeredAccountsFlow.first()
-            val updatedRecords = records.map { rec ->
-                if (rec.account.id == account.id) rec.copy(account = account) else rec
-            }
-            dataStore.saveRegisteredAccounts(updatedRecords)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
         }
     }
 
@@ -359,50 +433,390 @@ class LocalPrototypeMarketplaceRepository(
         dataStore.setLanguage(language)
     }
 
-    override suspend fun logout(): Result<Unit> = runCatching {
-        dataStore.saveActiveUser(UserAccount(id = "guest_local", isLoggedIn = false))
+    override suspend fun setShowDemoListings(enabled: Boolean) {
+        dataStore.setShowDemoListings(enabled)
     }
 
-    override suspend fun toggleFavorite(listingId: String) {
-        val current = dataStore.favoriteIdsFlow.first()
-        val updated = if (listingId in current) current - listingId else current + listingId
-        dataStore.setFavoriteIds(updated)
+    override suspend fun addCustomCity(city: MoroccanCity): Result<Unit> {
+        var docPath = "cities/${city.id}"
+        return try {
+            val uid = requireUserId()
+            val safeId = InputSanitizer.sanitizeSingleLine(city.id, 80)
+                .replace(Regex("[^a-zA-Z0-9_-]"), "_")
+            require(InputSanitizer.isValidDocumentId(safeId)) { "Invalid city ID" }
+            val ref = db.collection("cities").document(safeId)
+            docPath = ref.path
+            val existing = ref.get().await()
+            if (!existing.exists()) {
+                ref.set(FirestoreMappers.customCityToCreateMap(city.copy(id = safeId), uid)).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
     }
 
-    override suspend fun markAllRead(ids: Set<String>) {
-        dataStore.markNotificationsRead(ids)
+    override suspend fun publishOrUpdateTruckListing(listing: TruckListing, isEdit: Boolean): Result<Unit> {
+        var docPath = "truck_listings/${listing.id}"
+        return try {
+            val uid = requireUserId()
+            val docId = listing.id.takeIf { InputSanitizer.isValidDocumentId(it) }
+                ?: "truck_${UUID.randomUUID()}"
+            val ref = db.collection("truck_listings").document(docId)
+            docPath = ref.path
+            if (isEdit) {
+                val snap = ref.get().await()
+                check(snap.exists()) { "Listing not found for update." }
+                check(snap.getString("ownerId") == uid) { "Only the owner can edit this listing." }
+                ref.update(FirestoreMappers.truckToUpdateMap(listing)).await()
+            } else {
+                val createdListing = listing.copy(id = docId, ownerId = uid, isSample = false)
+                ref.set(FirestoreMappers.truckToCreateMap(createdListing, uid)).await()
+                notifyOwnerAboutImmediateCargoMatches(uid, createdListing)
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun publishOrUpdateCargoRequest(request: CargoRequest, isEdit: Boolean): Result<Unit> {
+        var docPath = "cargo_requests/${request.id}"
+        return try {
+            val uid = requireUserId()
+            val docId = request.id.takeIf { InputSanitizer.isValidDocumentId(it) }
+                ?: "cargo_${UUID.randomUUID()}"
+            val ref = db.collection("cargo_requests").document(docId)
+            docPath = ref.path
+            if (isEdit) {
+                val snap = ref.get().await()
+                check(snap.exists()) { "Cargo request not found for update." }
+                check(snap.getString("ownerId") == uid) { "Only the owner can edit this request." }
+                ref.update(FirestoreMappers.cargoToUpdateMap(request)).await()
+            } else {
+                val createdCargo = request.copy(id = docId, ownerId = uid, isSample = false)
+                ref.set(FirestoreMappers.cargoToCreateMap(createdCargo, uid)).await()
+                notifyOwnerAboutImmediateTruckMatches(uid, createdCargo)
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun notifyOwnerAboutImmediateCargoMatches(uid: String, truck: TruckListing) {
+        runCatching {
+            val activeCargo = db.collection("cargo_requests")
+                .whereEqualTo("status", ListingStatus.ACTIVE.key)
+                .limit(30)
+                .get()
+                .await()
+                .documents
+                .mapNotNull { FirestoreMappers.docToCargoRequest(it) }
+            val matches = SmartMatchingEngine.findMatchingCargoForTruck(truck, activeCargo)
+            if (matches.isNotEmpty()) {
+                val item = AppNotificationItem(
+                    id = "notif_truck_${truck.id}",
+                    type = NotificationType.NEW_MATCHING_CARGO,
+                    titleAr = "تطابق جديد لرحلة شاحنتك",
+                    titleFr = "Correspondances trouvées pour votre camion",
+                    bodyAr = "تم العثور على ${matches.size} طلب(ات) بضاعة مناسبة لمسار ${truck.departureCity.nameAr} ← ${truck.destinationCity.nameAr}.",
+                    bodyFr = "${matches.size} demande(s) de fret compatible(s) pour ${truck.departureCity.nameFr} → ${truck.destinationCity.nameFr}.",
+                    relatedListingId = truck.id,
+                    relatedCategory = ListingCategory.TRUCK,
+                    isRead = false
+                )
+                db.collection("users").document(uid)
+                    .collection("notifications").document(item.id)
+                    .set(FirestoreMappers.notificationToCreateMap(item))
+                    .await()
+            }
+        }
+    }
+
+    private suspend fun notifyOwnerAboutImmediateTruckMatches(uid: String, cargo: CargoRequest) {
+        runCatching {
+            val activeTrucks = db.collection("truck_listings")
+                .whereEqualTo("status", ListingStatus.ACTIVE.key)
+                .limit(30)
+                .get()
+                .await()
+                .documents
+                .mapNotNull { FirestoreMappers.docToTruckListing(it) }
+            val matches = SmartMatchingEngine.findMatchingTrucksForCargo(cargo, activeTrucks)
+            if (matches.isNotEmpty()) {
+                val item = AppNotificationItem(
+                    id = "notif_cargo_${cargo.id}",
+                    type = NotificationType.NEW_MATCHING_TRUCK,
+                    titleAr = "شاحنات متاحة لطلبك",
+                    titleFr = "Camions compatibles trouvés",
+                    bodyAr = "تتوفر ${matches.size} شاحنة(ات) لمسار ${cargo.pickupCity.nameAr} ← ${cargo.destinationCity.nameAr}.",
+                    bodyFr = "${matches.size} camion(s) disponible(s) pour ${cargo.pickupCity.nameFr} → ${cargo.destinationCity.nameFr}.",
+                    relatedListingId = cargo.id,
+                    relatedCategory = ListingCategory.CARGO,
+                    isRead = false
+                )
+                db.collection("users").document(uid)
+                    .collection("notifications").document(item.id)
+                    .set(FirestoreMappers.notificationToCreateMap(item))
+                    .await()
+            }
+        }
+    }
+
+    override suspend fun updateTruckStatus(
+        listingId: String,
+        ownerId: String,
+        status: ListingStatus
+    ): Result<Unit> {
+        val docPath = "truck_listings/$listingId"
+        return try {
+            val uid = requireUserId()
+            check(uid == ownerId) { "Unauthorized modification attempt" }
+            val ref = db.collection("truck_listings").document(listingId)
+            ref.update(
+                mapOf(
+                    "status" to status.key,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun updateCargoStatus(
+        requestId: String,
+        ownerId: String,
+        status: ListingStatus
+    ): Result<Unit> {
+        val docPath = "cargo_requests/$requestId"
+        return try {
+            val uid = requireUserId()
+            check(uid == ownerId) { "Unauthorized modification attempt" }
+            val ref = db.collection("cargo_requests").document(requestId)
+            ref.update(
+                mapOf(
+                    "status" to status.key,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteTruckListing(listingId: String, ownerId: String): Result<Unit> {
+        val docPath = "truck_listings/$listingId"
+        return try {
+            val uid = requireUserId()
+            check(uid == ownerId) { "Unauthorized deletion attempt" }
+            db.collection("truck_listings").document(listingId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteCargoRequest(requestId: String, ownerId: String): Result<Unit> {
+        val docPath = "cargo_requests/$requestId"
+        return try {
+            val uid = requireUserId()
+            check(uid == ownerId) { "Unauthorized deletion attempt" }
+            db.collection("cargo_requests").document(requestId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun toggleFavorite(listingId: String, category: ListingCategory): Result<Unit> {
+        var docPath = "users/unauthenticated/favorites/$listingId"
+        return try {
+            val uid = requireUserId()
+            require(InputSanitizer.isValidDocumentId(listingId)) { "Invalid listing ID" }
+            val ref = db.collection("users").document(uid).collection("favorites").document(listingId)
+            docPath = ref.path
+            val existing = ref.get().await()
+            if (existing.exists()) {
+                ref.delete().await()
+            } else {
+                ref.set(
+                    mapOf(
+                        "listingId" to listingId,
+                        "category" to category.key,
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun markAllRead(ids: Set<String>): Result<Unit> {
+        var docPath = "users/unauthenticated/notifications"
+        return try {
+            val uid = requireUserId()
+            val col = db.collection("users").document(uid).collection("notifications")
+            docPath = col.path
+            ids.filter { InputSanitizer.isValidDocumentId(it) }.forEach { notifId ->
+                col.document(notifId).update(
+                    mapOf(
+                        "read" to true,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
     }
 
     override suspend fun reportListing(
         listingId: String,
         category: ListingCategory,
-        reporterId: String,
         reason: ReportReason,
         notes: String,
         alsoBlock: Boolean
-    ): Result<Unit> = runCatching {
-        val report = ListingReport(
-            id = "report_${UUID.randomUUID()}",
-            listingId = listingId,
-            category = category,
-            reporterId = reporterId,
-            reason = reason,
-            notes = notes.trim()
-        )
-        val currentReports = dataStore.reportsFlow.first()
-        dataStore.saveReports(listOf(report) + currentReports)
-        if (alsoBlock) {
-            blockListing(listingId)
+    ): Result<Unit> {
+        var docPath = "reports"
+        return try {
+            val uid = requireUserId()
+            require(!listingId.startsWith("sample_")) { "Sample preview listings cannot be reported." }
+            val reportId = "rep_${UUID.randomUUID()}"
+            val ref = db.collection("reports").document(reportId)
+            docPath = ref.path
+            val report = ListingReport(
+                id = reportId,
+                listingId = listingId,
+                category = category,
+                reporterId = uid,
+                reason = reason,
+                notes = InputSanitizer.sanitizeMultiline(notes, 600)
+            )
+            ref.set(FirestoreMappers.reportToCreateMap(report, uid)).await()
+            if (alsoBlock) {
+                blockListing(listingId)
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
         }
     }
 
-    override suspend fun blockListing(listingId: String) {
-        val current = dataStore.blockedIdsFlow.first()
-        dataStore.setBlockedIds(current + listingId)
+    override suspend fun blockListing(listingId: String): Result<Unit> {
+        var docPath = "users/unauthenticated/blocked_users/$listingId"
+        return try {
+            val uid = requireUserId()
+            require(InputSanitizer.isValidDocumentId(listingId)) { "Invalid target ID" }
+            val ref = db.collection("users").document(uid)
+                .collection("blocked_users").document(listingId)
+            docPath = ref.path
+            ref.set(
+                mapOf(
+                    "targetId" to listingId,
+                    "targetType" to "listing",
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
     }
 
-    override suspend fun submitReview(review: TransportReview): Result<Unit> = runCatching {
-        val current = dataStore.reviewsFlow.first()
-        dataStore.saveReviews(listOf(review) + current)
+    override suspend fun submitReview(review: TransportReview): Result<Unit> {
+        var docPath = "reviews"
+        return try {
+            val uid = requireUserId()
+            require(!review.listingId.startsWith("sample_")) { "Sample preview listings cannot be reviewed." }
+            require(review.targetUserId != uid) { "Cannot review your own listing." }
+            val revId = "rev_${UUID.randomUUID()}"
+            val ref = db.collection("reviews").document(revId)
+            docPath = ref.path
+            val profile = runCatching {
+                db.collection("users").document(uid).get().await()
+                    .let { FirestoreMappers.docToUserAccount(it) }
+            }.getOrNull()
+            val authorName = profile?.fullName?.takeIf { it.isNotBlank() }
+                ?: auth.currentUser?.displayName
+                ?: "RetourCargo User"
+            ref.set(FirestoreMappers.reviewToCreateMap(review, uid, authorName)).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteAccountData(): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        return try {
+            val uid = requireUserId()
+            val userRef = db.collection("users").document(uid)
+            docPath = userRef.path
+
+            // Delete user-scoped subcollections
+            listOf("favorites", "blocked_users", "notifications").forEach { sub ->
+                val docs = userRef.collection(sub).get().await().documents
+                docs.forEach { it.reference.delete().await() }
+            }
+
+            // Delete user-owned truck listings & cargo requests
+            val myTrucks = db.collection("truck_listings").whereEqualTo("ownerId", uid).get().await().documents
+            myTrucks.forEach { it.reference.delete().await() }
+
+            val myCargo = db.collection("cargo_requests").whereEqualTo("ownerId", uid).get().await().documents
+            myCargo.forEach { it.reference.delete().await() }
+
+            // Delete user profile document
+            userRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
     }
 }
