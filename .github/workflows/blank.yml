@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -70,6 +71,17 @@ jobs:
             fi
           fi
 
+      - name: Extract Debug SHA-1 and SHA-256
+        shell: bash
+        run: |
+          echo "========== DEBUG KEY CERTIFICATE =========="
+          keytool -list -v \
+            -keystore debug.keystore \
+            -alias androiddebugkey \
+            -storepass android \
+            -keypass android
+          echo "==========================================="
+
       - name: Run Unit Tests
         shell: bash
         run: |
@@ -137,8 +149,9 @@ jobs:
             echo "## RetourCargo APK Ready"
             echo ""
             echo "- **Unit Tests:** Passed (\`:app:testDebugUnitTest\`)."
-            echo "- **Actions Artifact:** Scroll down to **Artifacts** on this run page and click **RetourCargo-APK**."
-            echo "- **Direct APK (Releases):** Open the repository **Releases** page and download **RetourCargo-debug.apk**."
+            echo "- **Actions Artifact:** Scroll down to **Artifacts** and click **RetourCargo-APK**."
+            echo "- **Direct APK:** Open the repository Releases page."
+            echo "- **SHA-1:** See the Extract Debug SHA-1 and SHA-256 step in the build log."
           } >> "$GITHUB_STEP_SUMMARY"
 
   release_bundle:
@@ -160,7 +173,7 @@ jobs:
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "Release signing secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD) not configured; skipping AAB build."
+            echo "Release signing secrets not configured; skipping AAB build."
           fi
 
       - name: Checkout repository
@@ -201,8 +214,6 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
-          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
         shell: bash
         run: |
           KEYSTORE_FILE="$RUNNER_TEMP/my-upload-key.jks"
