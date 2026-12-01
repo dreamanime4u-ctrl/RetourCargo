@@ -1,3 +1,4 @@
+
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
@@ -8,9 +9,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 initializeApp();
 
-const NAMED_DATABASE_ID =
-  "ai-studio-android-retourca-e89caf92-426b-4d2b-b10a-bcda2e9da613";
-const db = getFirestore(NAMED_DATABASE_ID);
+const db = getFirestore();
 
 async function sendFcmToUser(
   uid: string,
@@ -38,7 +37,7 @@ async function sendFcmToUser(
 export const onTruckListingCreatedNotifyMatches = onDocumentCreated(
   {
     document: "truck_listings/{listingId}",
-    database: NAMED_DATABASE_ID,
+    database: "(default)",
   },
   async (event) => {
     const snap = event.data;
@@ -105,7 +104,7 @@ export const onTruckListingCreatedNotifyMatches = onDocumentCreated(
 export const onCargoRequestCreatedNotifyMatches = onDocumentCreated(
   {
     document: "cargo_requests/{requestId}",
-    database: NAMED_DATABASE_ID,
+    database: "(default)",
   },
   async (event) => {
     const snap = event.data;
@@ -172,7 +171,7 @@ export const onCargoRequestCreatedNotifyMatches = onDocumentCreated(
 export const onReportCreatedEscalate = onDocumentCreated(
   {
     document: "reports/{reportId}",
-    database: NAMED_DATABASE_ID,
+    database: "(default)",
   },
   async (event) => {
     const snap = event.data;
