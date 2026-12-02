@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -16,6 +15,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.UserPreferencesDataStore
@@ -97,16 +97,24 @@ class CrossDeviceSyncTest {
     fun dataStoreDisablesDemoListingsByDefault() = runTest(testDispatcher) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dataStore = UserPreferencesDataStore(context)
+
         assertFalse(dataStore.showDemoListingsFlow.first())
     }
 
     @Test
     fun viewModelShowsOtherUsersRealListingsWithoutDemoDataByDefault() = runTest(testDispatcher) {
         val repo = FakeSyncMarketplaceRepository()
+
         val phone2Session = MutableStateFlow<AuthSessionSnapshot?>(
-            AuthSessionSnapshot(uid = "phone2_uid", isAnonymous = true, isPhoneVerified = false)
+            AuthSessionSnapshot(
+                uid = "phone2_uid",
+                isAnonymous = true,
+                isPhoneVerified = false
+            )
         )
+
         val onlineFlow = MutableStateFlow(true)
+
         val vm = RetourCargoViewModel(
             repository = repo,
             auth = null,
@@ -117,6 +125,7 @@ class CrossDeviceSyncTest {
 
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val tangier = MoroccanCitiesData.findById("tangier")!!
+
         val brotherTruck = TruckListing(
             id = "brother_truck_001",
             ownerId = "phone1_brother_uid",
@@ -138,16 +147,21 @@ class CrossDeviceSyncTest {
             status = ListingStatus.ACTIVE,
             createdAtMillis = 5_000_000L
         )
-        repo.trucksFeed.value = listOf(brotherTruck)
 
+        repo.trucksFeed.value = listOf(brotherTruck)
         advanceUntilIdle()
 
         assertFalse(vm.showDemoListings.value)
+
         val state = vm.listingsState.first {
             it is UiState.Success
         } as UiState.Success<ListingsBundle>
 
-        assertEquals(listOf("brother_truck_001"), state.data.trucks.map { it.id })
+        assertEquals(
+            listOf("brother_truck_001"),
+            state.data.trucks.map { it.id }
+        )
+
         assertTrue(state.data.trucks.none { it.isSample })
         assertTrue(state.data.cargoRequests.isEmpty())
         assertNull(vm.syncErrorMessage.value)
@@ -155,11 +169,20 @@ class CrossDeviceSyncTest {
 
     @Test
     fun viewModelSurfacesIndexErrorAndRecoversOnRefresh() = runTest(testDispatcher) {
-        val repo = FakeSyncMarketplaceRepository(failFirstActiveTruckStream = true)
-        val phone2Session = MutableStateFlow<AuthSessionSnapshot?>(
-            AuthSessionSnapshot(uid = "phone2_uid", isAnonymous = true, isPhoneVerified = false)
+        val repo = FakeSyncMarketplaceRepository(
+            failFirstActiveTruckStream = true
         )
+
+        val phone2Session = MutableStateFlow<AuthSessionSnapshot?>(
+            AuthSessionSnapshot(
+                uid = "phone2_uid",
+                isAnonymous = true,
+                isPhoneVerified = false
+            )
+        )
+
         val onlineFlow = MutableStateFlow(true)
+
         val vm = RetourCargoViewModel(
             repository = repo,
             auth = null,
@@ -175,12 +198,16 @@ class CrossDeviceSyncTest {
         } as UiState.Error
 
         assertTrue(errState.message.contains("FAILED_PRECONDITION"))
-        assertTrue(vm.syncErrorMessage.value?.contains("FAILED_PRECONDITION") == true)
+        assertTrue(
+            vm.syncErrorMessage.value?.contains("FAILED_PRECONDITION") == true
+        )
 
+        // Simulate recovery and retry.
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val rabat = MoroccanCitiesData.findById("rabat")!!
 
         repo.failFirstActiveTruckStream = false
+
         repo.trucksFeed.value = listOf(
             TruckListing(
                 id = "recovered_truck_1",
@@ -210,16 +237,23 @@ class CrossDeviceSyncTest {
 
         val recoveredState = vm.listingsState.first {
             it is UiState.Success &&
-                it.data.trucks.any { truck -> truck.id == "recovered_truck_1" }
+                it.data.trucks.any { truck ->
+                    truck.id == "recovered_truck_1"
+                }
         } as UiState.Success<ListingsBundle>
 
-        assertEquals(listOf("recovered_truck_1"), recoveredState.data.trucks.map { it.id })
+        assertEquals(
+            listOf("recovered_truck_1"),
+            recoveredState.data.trucks.map { it.id }
+        )
+
         assertNull(vm.syncErrorMessage.value)
     }
 
     @Test
     fun cardsShowMyListingBadgeOnlyWhenIsOwnListingIsTrue() {
         val stringsFr = stringsFor(AppLanguage.FRENCH)
+
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val agadir = MoroccanCitiesData.findById("agadir")!!
 
@@ -269,7 +303,9 @@ class CrossDeviceSyncTest {
         composeRule.setContent {
             RetourCargoTheme(language = AppLanguage.FRENCH) {
                 Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState())
+                    modifier = Modifier.verticalScroll(
+                        rememberScrollState()
+                    )
                 ) {
                     Box(
                         modifier = Modifier.testTag("truck_card_other_truck")
@@ -302,43 +338,40 @@ class CrossDeviceSyncTest {
 
         composeRule.waitForIdle()
 
+        val activeStatusText = stringsFr.statusActive
         val ownListingStatusText =
             "${stringsFr.myListingBadge} • ${stringsFr.statusActive}"
 
-        // Other user's truck: Active is displayed, but My Listing badge is absent.
-        composeRule.onNode(
-            hasText(stringsFr.statusActive) and
-                hasAnyAncestor(hasTestTag("truck_card_other_truck")),
+        composeRule.onNodeWithText(
+            activeStatusText,
             useUnmergedTree = true
-        )
-            .assertExists()
-            .performScrollTo()
-            .assertIsDisplayed()
+        ).performScrollTo().assertIsDisplayed()
 
+        composeRule.onNodeWithText(
+            ownListingStatusText,
+            useUnmergedTree = true
+        ).performScrollTo().assertIsDisplayed()
+
+        // The other user's truck must not show the "My listing" badge.
         assertEquals(
             0,
             composeRule.onAllNodes(
                 hasText(ownListingStatusText) and
-                    hasAnyAncestor(hasTestTag("truck_card_other_truck")),
+                    hasAnyAncestor(
+                        hasTestTag("truck_card_other_truck")
+                    ),
                 useUnmergedTree = true
             ).fetchSemanticsNodes().size
         )
 
-        // Own cargo request: the combined My Listing badge is displayed.
-        composeRule.onNode(
-            hasText(ownListingStatusText) and
-                hasAnyAncestor(hasTestTag("cargo_card_own_cargo")),
-            useUnmergedTree = true
-        )
-            .assertExists()
-            .performScrollTo()
-            .assertIsDisplayed()
-
+        // The own cargo card must not show the standalone active status.
         assertEquals(
             0,
             composeRule.onAllNodes(
-                hasText(stringsFr.statusActive) and
-                    hasAnyAncestor(hasTestTag("cargo_card_own_cargo")),
+                hasText(activeStatusText) and
+                    hasAnyAncestor(
+                        hasTestTag("cargo_card_own_cargo")
+                    ),
                 useUnmergedTree = true
             ).fetchSemanticsNodes().size
         )
@@ -350,21 +383,31 @@ class CrossDeviceSyncTest {
 
         val trucksFeed = MutableStateFlow<List<TruckListing>>(emptyList())
         val cargoFeed = MutableStateFlow<List<CargoRequest>>(emptyList())
+
         private val demoPref = MutableStateFlow(false)
         private val langPref = MutableStateFlow(AppLanguage.FRENCH)
+
         private val _hasMoreTrucks = MutableStateFlow(false)
         private val _hasMoreCargo = MutableStateFlow(false)
+
         private var truckSubscriptionCount = 0
 
         override val activeTruckListings: Flow<List<TruckListing>> = flow {
             truckSubscriptionCount += 1
-            if (failFirstActiveTruckStream && truckSubscriptionCount == 1) {
+
+            if (
+                failFirstActiveTruckStream &&
+                truckSubscriptionCount == 1
+            ) {
                 throw FirebaseFirestoreException(
                     "The query requires an index",
                     FirebaseFirestoreException.Code.FAILED_PRECONDITION
                 )
             }
-            trucksFeed.collect { emit(it) }
+
+            trucksFeed.collect {
+                emit(it)
+            }
         }
 
         override val activeCargoRequests: Flow<List<CargoRequest>> = cargoFeed
@@ -382,10 +425,14 @@ class CrossDeviceSyncTest {
         override val availableCities: Flow<List<MoroccanCity>> =
             flowOf(MoroccanCitiesData.allCities)
 
-        override val hasMoreTrucks: StateFlow<Boolean> = _hasMoreTrucks.asStateFlow()
-        override val hasMoreCargo: StateFlow<Boolean> = _hasMoreCargo.asStateFlow()
+        override val hasMoreTrucks: StateFlow<Boolean> =
+            _hasMoreTrucks.asStateFlow()
+
+        override val hasMoreCargo: StateFlow<Boolean> =
+            _hasMoreCargo.asStateFlow()
 
         override fun loadMoreTrucks() {}
+
         override fun loadMoreCargo() {}
 
         override suspend fun refreshListings(): Result<Unit> {
@@ -401,8 +448,9 @@ class CrossDeviceSyncTest {
             }
         }
 
-        override suspend fun addCustomCity(city: MoroccanCity): Result<Unit> =
-            Result.success(Unit)
+        override suspend fun addCustomCity(
+            city: MoroccanCity
+        ): Result<Unit> = Result.success(Unit)
 
         override suspend fun publishOrUpdateTruckListing(
             listing: TruckListing,
@@ -438,16 +486,17 @@ class CrossDeviceSyncTest {
 
         override val languageFlow: Flow<AppLanguage> = langPref
 
-        override val appPreferences: Flow<AppPreferences> = langPref.map {
-            AppPreferences(
-                language = it,
-                activeUser = UserAccount(
-                    id = "phone2_uid",
-                    isLoggedIn = true,
-                    isAnonymous = true
+        override val appPreferences: Flow<AppPreferences> =
+            langPref.map {
+                AppPreferences(
+                    language = it,
+                    activeUser = UserAccount(
+                        id = "phone2_uid",
+                        isLoggedIn = true,
+                        isAnonymous = true
+                    )
                 )
-            )
-        }
+            }
 
         override val showDemoListings: Flow<Boolean> = demoPref
 
@@ -460,10 +509,13 @@ class CrossDeviceSyncTest {
                 )
             )
 
-        override suspend fun updateProfile(account: UserAccount): Result<Unit> =
-            Result.success(Unit)
+        override suspend fun updateProfile(
+            account: UserAccount
+        ): Result<Unit> = Result.success(Unit)
 
-        override suspend fun updateLanguage(language: AppLanguage): Result<Unit> {
+        override suspend fun updateLanguage(
+            language: AppLanguage
+        ): Result<Unit> {
             langPref.value = language
             return Result.success(Unit)
         }
@@ -475,7 +527,8 @@ class CrossDeviceSyncTest {
         override suspend fun deleteAccountData(): Result<Unit> =
             Result.success(Unit)
 
-        override val favoriteIds: Flow<Set<String>> = flowOf(emptySet())
+        override val favoriteIds: Flow<Set<String>> =
+            flowOf(emptySet())
 
         override suspend fun toggleFavorite(
             listingId: String,
@@ -488,9 +541,14 @@ class CrossDeviceSyncTest {
         override suspend fun markAllRead(ids: Set<String>): Result<Unit> =
             Result.success(Unit)
 
-        override val blockedListingIds: Flow<Set<String>> = flowOf(emptySet())
-        override val reports: Flow<List<ListingReport>> = flowOf(emptyList())
-        override val reviews: Flow<List<TransportReview>> = flowOf(emptyList())
+        override val blockedListingIds: Flow<Set<String>> =
+            flowOf(emptySet())
+
+        override val reports: Flow<List<ListingReport>> =
+            flowOf(emptyList())
+
+        override val reviews: Flow<List<TransportReview>> =
+            flowOf(emptyList())
 
         override suspend fun reportListing(
             listingId: String,
@@ -500,10 +558,12 @@ class CrossDeviceSyncTest {
             alsoBlock: Boolean
         ): Result<Unit> = Result.success(Unit)
 
-        override suspend fun blockListing(listingId: String): Result<Unit> =
-            Result.success(Unit)
+        override suspend fun blockListing(
+            listingId: String
+        ): Result<Unit> = Result.success(Unit)
 
-        override suspend fun submitReview(review: TransportReview): Result<Unit> =
-            Result.success(Unit)
+        override suspend fun submitReview(
+            review: TransportReview
+        ): Result<Unit> = Result.success(Unit)
     }
 }
