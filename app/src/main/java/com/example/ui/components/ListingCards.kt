@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -68,6 +69,7 @@ fun TruckListingCard(
     language: AppLanguage,
     strings: AppStrings,
     isFavorite: Boolean = false,
+    isOwnListing: Boolean = false,
     matchQuality: MatchQuality? = null,
     onToggleFavorite: () -> Unit = {},
     onCallClick: () -> Unit,
@@ -132,8 +134,13 @@ fun TruckListingCard(
                     }
                     if (!listing.isSample) {
                         val (bg, fg) = statusColors(listing.status)
+                        val statusLabel = if (isOwnListing) {
+                            "${strings.myListingBadge} • ${strings.statusName(listing.status)}"
+                        } else {
+                            strings.statusName(listing.status)
+                        }
                         StatusPill(
-                            text = "${strings.myListingBadge} • ${strings.statusName(listing.status)}",
+                            text = statusLabel,
                             containerColor = bg,
                             contentColor = fg
                         )
@@ -253,36 +260,16 @@ fun TruckListingCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TactileSecondaryButton(
-                    text = strings.detailsButton,
-                    onClick = onDetailsClick,
-                    minHeight = 48.dp,
-                    modifier = Modifier.weight(0.95f)
-                )
-                Success3DButton(
-                    text = strings.callShortButton,
-                    icon = Icons.Rounded.Call,
-                    onClick = onCallClick,
-                    minHeight = 48.dp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("call_truck_${listing.id}")
-                )
-                WhatsApp3DButton(
-                    text = strings.whatsappShortButton,
-                    icon = Icons.AutoMirrored.Rounded.Chat,
-                    onClick = onWhatsAppClick,
-                    minHeight = 48.dp,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                    modifier = Modifier
-                        .weight(1.1f)
-                        .testTag("whatsapp_truck_${listing.id}")
-                )
-            }
+            ListingCardActionButtons(
+                detailsLabel = strings.detailsButton,
+                callLabel = strings.callShortButton,
+                whatsappLabel = strings.whatsappShortButton,
+                callTestTag = "call_truck_${listing.id}",
+                whatsappTestTag = "whatsapp_truck_${listing.id}",
+                onDetailsClick = onDetailsClick,
+                onCallClick = onCallClick,
+                onWhatsAppClick = onWhatsAppClick
+            )
         }
     }
 }
@@ -294,6 +281,7 @@ fun CargoRequestCard(
     language: AppLanguage,
     strings: AppStrings,
     isFavorite: Boolean = false,
+    isOwnListing: Boolean = false,
     matchQuality: MatchQuality? = null,
     onToggleFavorite: () -> Unit = {},
     onCallClick: () -> Unit,
@@ -358,8 +346,13 @@ fun CargoRequestCard(
                     }
                     if (!request.isSample) {
                         val (bg, fg) = statusColors(request.status)
+                        val statusLabel = if (isOwnListing) {
+                            "${strings.myListingBadge} • ${strings.statusName(request.status)}"
+                        } else {
+                            strings.statusName(request.status)
+                        }
                         StatusPill(
-                            text = "${strings.myListingBadge} • ${strings.statusName(request.status)}",
+                            text = statusLabel,
                             containerColor = bg,
                             contentColor = fg
                         )
@@ -486,34 +479,101 @@ fun CargoRequestCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            ListingCardActionButtons(
+                detailsLabel = strings.detailsButton,
+                callLabel = strings.callShortButton,
+                whatsappLabel = strings.whatsappShortButton,
+                callTestTag = "call_cargo_${request.id}",
+                whatsappTestTag = "whatsapp_cargo_${request.id}",
+                onDetailsClick = onDetailsClick,
+                onCallClick = onCallClick,
+                onWhatsAppClick = onWhatsAppClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun ListingCardActionButtons(
+    detailsLabel: String,
+    callLabel: String,
+    whatsappLabel: String,
+    callTestTag: String,
+    whatsappTestTag: String,
+    onDetailsClick: () -> Unit,
+    onCallClick: () -> Unit,
+    onWhatsAppClick: () -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val compactPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+        if (maxWidth >= 320.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TactileSecondaryButton(
-                    text = strings.detailsButton,
+                    text = detailsLabel,
                     onClick = onDetailsClick,
                     minHeight = 48.dp,
-                    modifier = Modifier.weight(0.95f)
+                    contentPadding = compactPadding,
+                    modifier = Modifier.weight(0.9f)
                 )
                 Success3DButton(
-                    text = strings.callShortButton,
+                    text = callLabel,
                     icon = Icons.Rounded.Call,
                     onClick = onCallClick,
                     minHeight = 48.dp,
+                    contentPadding = compactPadding,
                     modifier = Modifier
                         .weight(1f)
-                        .testTag("call_cargo_${request.id}")
+                        .testTag(callTestTag)
                 )
                 WhatsApp3DButton(
-                    text = strings.whatsappShortButton,
+                    text = whatsappLabel,
                     icon = Icons.AutoMirrored.Rounded.Chat,
                     onClick = onWhatsAppClick,
                     minHeight = 48.dp,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    contentPadding = compactPadding,
                     modifier = Modifier
                         .weight(1.1f)
-                        .testTag("whatsapp_cargo_${request.id}")
+                        .testTag(whatsappTestTag)
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Success3DButton(
+                        text = callLabel,
+                        icon = Icons.Rounded.Call,
+                        onClick = onCallClick,
+                        minHeight = 48.dp,
+                        contentPadding = compactPadding,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag(callTestTag)
+                    )
+                    WhatsApp3DButton(
+                        text = whatsappLabel,
+                        icon = Icons.AutoMirrored.Rounded.Chat,
+                        onClick = onWhatsAppClick,
+                        minHeight = 48.dp,
+                        contentPadding = compactPadding,
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .testTag(whatsappTestTag)
+                    )
+                }
+                TactileSecondaryButton(
+                    text = detailsLabel,
+                    onClick = onDetailsClick,
+                    minHeight = 48.dp,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -544,7 +604,8 @@ fun RouteHeader(
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = NavyPrimaryDark,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
         )
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -557,7 +618,8 @@ fun RouteHeader(
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = NavyPrimaryDark,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
         )
     }
 }

@@ -4,11 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
@@ -125,6 +128,7 @@ fun TruckDetailBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
         ) {
@@ -136,8 +140,12 @@ fun TruckDetailBottomSheet(
                 Text(
                     text = strings.detailsButton,
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Tactile3DIconButton(
                         onClick = onToggleFavorite,
@@ -166,13 +174,17 @@ fun TruckDetailBottomSheet(
             ) {
                 Column {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
                             text = listing.departureCity.displayName(language),
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -182,7 +194,10 @@ fun TruckDetailBottomSheet(
                         Text(
                             text = listing.destinationCity.displayName(language),
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -441,6 +456,7 @@ fun CargoDetailBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
         ) {
@@ -452,8 +468,12 @@ fun CargoDetailBottomSheet(
                 Text(
                     text = strings.detailsButton,
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Tactile3DIconButton(
                         onClick = onToggleFavorite,
@@ -481,13 +501,17 @@ fun CargoDetailBottomSheet(
             ) {
                 Column {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
                             text = request.pickupCity.displayName(language),
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -497,7 +521,10 @@ fun CargoDetailBottomSheet(
                         Text(
                             text = request.destinationCity.displayName(language),
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -778,29 +805,58 @@ private fun TrustAndSafetySection(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            TactileSecondaryButton(
-                text = strings.reportListingButton,
-                icon = Icons.Rounded.Flag,
-                onClick = onReport,
-                minHeight = 48.dp,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("report_listing_button")
-            )
-            TactileSecondaryButton(
-                text = strings.blockListingButton,
-                icon = Icons.Rounded.Block,
-                isDestructive = true,
-                onClick = onBlock,
-                minHeight = 48.dp,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("block_listing_button")
-            )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth < 300.dp) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TactileSecondaryButton(
+                        text = strings.reportListingButton,
+                        icon = Icons.Rounded.Flag,
+                        onClick = onReport,
+                        minHeight = 48.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("report_listing_button")
+                    )
+                    TactileSecondaryButton(
+                        text = strings.blockListingButton,
+                        icon = Icons.Rounded.Block,
+                        isDestructive = true,
+                        onClick = onBlock,
+                        minHeight = 48.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("block_listing_button")
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TactileSecondaryButton(
+                        text = strings.reportListingButton,
+                        icon = Icons.Rounded.Flag,
+                        onClick = onReport,
+                        minHeight = 48.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("report_listing_button")
+                    )
+                    TactileSecondaryButton(
+                        text = strings.blockListingButton,
+                        icon = Icons.Rounded.Block,
+                        isDestructive = true,
+                        onClick = onBlock,
+                        minHeight = 48.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("block_listing_button")
+                    )
+                }
+            }
         }
     }
 }

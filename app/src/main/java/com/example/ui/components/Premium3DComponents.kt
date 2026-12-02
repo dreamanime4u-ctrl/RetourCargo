@@ -364,7 +364,8 @@ fun Success3DButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     minHeight: Dp = 48.dp,
-    cornerRadius: Dp = 13.dp
+    cornerRadius: Dp = 13.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
 ) {
     Tactile3DButtonBase(
         onClick = onClick,
@@ -379,7 +380,7 @@ fun Success3DButton(
         minHeight = minHeight,
         topHighlightAlpha = 0.32f,
         borderColor = Color.White.copy(alpha = 0.2f),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        contentPadding = contentPadding,
         modifier = modifier
     ) {
         if (icon != null) {
@@ -466,7 +467,8 @@ fun TactileSecondaryButton(
     isDestructive: Boolean = false,
     enabled: Boolean = true,
     minHeight: Dp = 48.dp,
-    cornerRadius: Dp = 13.dp
+    cornerRadius: Dp = 13.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
 ) {
     val contentTint = if (isDestructive) {
         MaterialTheme.colorScheme.error
@@ -499,7 +501,7 @@ fun TactileSecondaryButton(
         minHeight = minHeight,
         topHighlightAlpha = 0.85f,
         borderColor = borderTint,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        contentPadding = contentPadding,
         modifier = modifier
     ) {
         if (icon != null) {
@@ -906,7 +908,8 @@ fun Tactile3DChip(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = textColor,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
