@@ -76,6 +76,10 @@ interface AppStrings {
     val datePick: String
     val truckTypeLabel: String
     val cargoTypeLabel: String
+    val customTruckTypeSearchLabel: String
+    val customTruckTypeSearchPlaceholder: String
+    val customCargoTypeSearchLabel: String
+    val customCargoTypeSearchPlaceholder: String
     val allTypes: String
     val minCapacityLabel: String
     val maxWeightLabel: String
