@@ -3,10 +3,12 @@ package com.example.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,9 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -48,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
@@ -64,12 +67,14 @@ import com.example.data.model.UiState
 import com.example.data.sample.MoroccanCitiesData
 import com.example.ui.components.CargoRequestCard
 import com.example.ui.components.CityDropdownField
+import com.example.ui.components.DropdownOption
 import com.example.ui.components.Elevated3DCard
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.ErrorStateView
 import com.example.ui.components.FreightDatePickerDialog
 import com.example.ui.components.LoadingStateView
 import com.example.ui.components.Primary3DButton
+import com.example.ui.components.RetourCargoDropdownField
 import com.example.ui.components.Tactile3DChip
 import com.example.ui.components.Tactile3DIconButton
 import com.example.ui.components.TactileSecondaryButton
@@ -88,7 +93,9 @@ import com.example.ui.components.AuthSessionErrorBanner
 import com.example.ui.components.DemoListingsBannerWithToggle
 import com.example.ui.components.LoadMoreFooterButton
 import com.example.ui.components.OfflineStatusBanner
+import com.example.ui.components.SyncErrorBanner
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FindScreen(
     listingsState: UiState<ListingsBundle>,
@@ -131,6 +138,8 @@ fun FindScreen(
     isRetryingAuth: Boolean = false,
     onRetryAuth: () -> Unit = {},
     onFallbackGoogleSignIn: (() -> Unit)? = null,
+    currentUserId: String = "",
+    syncErrorMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
@@ -191,8 +200,12 @@ fun FindScreen(
                     Text(
                         text = strings.searchScreenTitle,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Tactile3DIconButton(
                         onClick = { filtersExpanded = !filtersExpanded },
                         icon = Icons.Rounded.FilterList,
@@ -214,7 +227,11 @@ fun FindScreen(
                         },
                         modifier = Modifier.testTag("search_mode_trucks")
                     ) {
-                        Text(strings.modeTrucks, maxLines = 1)
+                        Text(
+                            text = strings.modeTrucks,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     SegmentedButton(
                         selected = filter.mode == SearchMode.CARGO_REQUESTS,
@@ -225,7 +242,11 @@ fun FindScreen(
                         },
                         modifier = Modifier.testTag("search_mode_cargo")
                     ) {
-                        Text(strings.modeCargoRequests, maxLines = 1)
+                        Text(
+                            text = strings.modeCargoRequests,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -253,6 +274,15 @@ fun FindScreen(
                     )
                 }
             }
+            if (isOnline && !syncErrorMessage.isNullOrBlank() && listingsState !is UiState.Error) {
+                item {
+                    SyncErrorBanner(
+                        message = syncErrorMessage,
+                        retryLabel = strings.retryButton,
+                        onRetry = onRetry
+                    )
+                }
+            }
             item {
                 AnimatedVisibility(visible = filtersExpanded) {
                     Elevated3DCard(
@@ -269,9 +299,13 @@ fun FindScreen(
                                 Text(
                                     text = strings.filtersTitle,
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 if (hasAnyFilter) {
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     TactileSecondaryButton(
                                         text = strings.clearFilters,
                                         icon = Icons.Rounded.Clear,
@@ -288,10 +322,17 @@ fun FindScreen(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
 
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     CityDropdownField(
                                         label = strings.departureCityLabel,
                                         selectedCity = filter.departureCity,
@@ -366,10 +407,7 @@ fun FindScreen(
                                     borderColor = Color.White.copy(alpha = 0.25f),
                                     size = 48.dp,
                                     iconModifier = Modifier.rotate(swapRotation),
-                                    modifier = Modifier
-                                        .align(Alignment.CenterEnd)
-                                        .padding(end = 14.dp)
-                                        .testTag("find_swap_cities_button")
+                                    modifier = Modifier.testTag("find_swap_cities_button")
                                 )
                             }
 
@@ -396,14 +434,13 @@ fun FindScreen(
                                     .testTag("find_route_search_button")
                             )
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                            // Reverse-route & Favorites toggles
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            // Reverse-route & Favorites toggles (wrapped cleanly so nothing clips on edges)
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Tactile3DChip(
                                     text = strings.includeReverseReturnLabel,
@@ -421,20 +458,19 @@ fun FindScreen(
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                            // Date Filter Chips
+                            // Date Filter Chips (wrapped cleanly for all screen widths)
                             Text(
                                 text = strings.dateFilterLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(6.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Tactile3DChip(
                                     text = strings.dateAny,
@@ -465,63 +501,39 @@ fun FindScreen(
                                 )
                             }
 
-                            // Truck type filter (in Trucks mode)
+                            // Truck type vertical dropdown (in Trucks mode)
                             if (filter.mode == SearchMode.TRUCKS) {
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = strings.truckTypeLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Tactile3DChip(
-                                        text = strings.allTypes,
-                                        selected = filter.truckType == null,
-                                        onClick = { onTruckTypeChange(null) }
-                                    )
-                                    TruckType.entries.forEach { type ->
-                                        Tactile3DChip(
-                                            text = strings.truckTypeName(type),
-                                            selected = filter.truckType == type,
-                                            onClick = { onTruckTypeChange(if (filter.truckType == type) null else type) }
-                                        )
-                                    }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                val truckOptions = remember(language, strings) {
+                                    listOf(DropdownOption<TruckType?>(null, strings.allTypes)) +
+                                        TruckType.entries.map { DropdownOption<TruckType?>(it, strings.truckTypeName(it)) }
                                 }
+                                RetourCargoDropdownField(
+                                    label = strings.truckTypeLabel,
+                                    selectedValue = filter.truckType,
+                                    options = truckOptions,
+                                    onOptionSelected = { onTruckTypeChange(it) },
+                                    leadingIcon = Icons.Rounded.LocalShipping,
+                                    testTag = "find_truck_type_dropdown",
+                                    isSelectedHighlight = filter.truckType != null
+                                )
                             }
 
-                            // Cargo type filter (works for BOTH trucks' accepted cargo and cargo requests)
+                            // Cargo type vertical dropdown (works for BOTH trucks' accepted cargo and cargo requests)
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = strings.cargoTypeLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Tactile3DChip(
-                                    text = strings.allTypes,
-                                    selected = filter.cargoType == null,
-                                    onClick = { onCargoTypeChange(null) }
-                                )
-                                CargoType.entries.forEach { type ->
-                                    Tactile3DChip(
-                                        text = strings.cargoTypeName(type),
-                                        selected = filter.cargoType == type,
-                                        onClick = { onCargoTypeChange(if (filter.cargoType == type) null else type) }
-                                    )
-                                }
+                            val cargoOptions = remember(language, strings) {
+                                listOf(DropdownOption<CargoType?>(null, strings.allTypes)) +
+                                    CargoType.entries.map { DropdownOption<CargoType?>(it, strings.cargoTypeName(it)) }
                             }
+                            RetourCargoDropdownField(
+                                label = strings.cargoTypeLabel,
+                                selectedValue = filter.cargoType,
+                                options = cargoOptions,
+                                onOptionSelected = { onCargoTypeChange(it) },
+                                leadingIcon = Icons.Rounded.Inventory2,
+                                testTag = "find_cargo_type_dropdown",
+                                isSelectedHighlight = filter.cargoType != null
+                            )
 
                             Spacer(modifier = Modifier.height(10.dp))
 
@@ -539,7 +551,13 @@ fun FindScreen(
                                 },
                                 label = {
                                     Text(
-                                        if (filter.mode == SearchMode.TRUCKS) strings.minCapacityLabel else strings.maxWeightLabel
+                                        text = if (filter.mode == SearchMode.TRUCKS) {
+                                            strings.minCapacityLabel
+                                        } else {
+                                            strings.maxWeightLabel
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 },
                                 suffix = { Text(strings.tonsUnit) },
@@ -553,39 +571,77 @@ fun FindScreen(
 
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            // Price range inputs
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                OutlinedTextField(
-                                    value = minPriceInput,
-                                    onValueChange = { raw ->
-                                        val clean = raw.filter { it.isDigit() }
-                                        minPriceInput = clean
-                                        onPriceRangeChange(clean.toIntOrNull(), maxPriceInput.toIntOrNull())
-                                    },
-                                    label = { Text(strings.minPriceLabel) },
-                                    suffix = { Text(strings.madUnit) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f)
-                                )
-                                OutlinedTextField(
-                                    value = maxPriceInput,
-                                    onValueChange = { raw ->
-                                        val clean = raw.filter { it.isDigit() }
-                                        maxPriceInput = clean
-                                        onPriceRangeChange(minPriceInput.toIntOrNull(), clean.toIntOrNull())
-                                    },
-                                    label = { Text(strings.maxPriceLabel) },
-                                    suffix = { Text(strings.madUnit) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f)
-                                )
+                            // Price range inputs (responsive side-by-side or stacked on narrow screens)
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                if (maxWidth < 280.dp) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedTextField(
+                                            value = minPriceInput,
+                                            onValueChange = { raw ->
+                                                val clean = raw.filter { it.isDigit() }
+                                                minPriceInput = clean
+                                                onPriceRangeChange(clean.toIntOrNull(), maxPriceInput.toIntOrNull())
+                                            },
+                                            label = { Text(strings.minPriceLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                            suffix = { Text(strings.madUnit) },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        OutlinedTextField(
+                                            value = maxPriceInput,
+                                            onValueChange = { raw ->
+                                                val clean = raw.filter { it.isDigit() }
+                                                maxPriceInput = clean
+                                                onPriceRangeChange(minPriceInput.toIntOrNull(), clean.toIntOrNull())
+                                            },
+                                            label = { Text(strings.maxPriceLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                            suffix = { Text(strings.madUnit) },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        OutlinedTextField(
+                                            value = minPriceInput,
+                                            onValueChange = { raw ->
+                                                val clean = raw.filter { it.isDigit() }
+                                                minPriceInput = clean
+                                                onPriceRangeChange(clean.toIntOrNull(), maxPriceInput.toIntOrNull())
+                                            },
+                                            label = { Text(strings.minPriceLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                            suffix = { Text(strings.madUnit) },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        OutlinedTextField(
+                                            value = maxPriceInput,
+                                            onValueChange = { raw ->
+                                                val clean = raw.filter { it.isDigit() }
+                                                maxPriceInput = clean
+                                                onPriceRangeChange(minPriceInput.toIntOrNull(), clean.toIntOrNull())
+                                            },
+                                            label = { Text(strings.maxPriceLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                            suffix = { Text(strings.madUnit) },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -639,6 +695,7 @@ fun FindScreen(
                                     language = language,
                                     strings = strings,
                                     isFavorite = scored.listing.id in favoriteIds,
+                                    isOwnListing = scored.listing.ownerId.isNotBlank() && scored.listing.ownerId == currentUserId,
                                     matchQuality = scored.quality,
                                     onToggleFavorite = { onToggleFavorite(scored.listing.id, ListingCategory.TRUCK) },
                                     onCallClick = { onCallPhone(scored.listing.phoneNumber) },
@@ -677,6 +734,7 @@ fun FindScreen(
                                     language = language,
                                     strings = strings,
                                     isFavorite = scored.request.id in favoriteIds,
+                                    isOwnListing = scored.request.ownerId.isNotBlank() && scored.request.ownerId == currentUserId,
                                     matchQuality = scored.quality,
                                     onToggleFavorite = { onToggleFavorite(scored.request.id, ListingCategory.CARGO) },
                                     onCallClick = { onCallPhone(scored.request.phoneNumber) },

@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.auth.GoogleLinkResult
@@ -74,10 +77,11 @@ import com.example.domain.ValidationError
 import com.example.notifications.NotificationHelper
 import com.example.ui.components.AuthSessionErrorBanner
 import com.example.ui.components.CityDropdownField
+import com.example.ui.components.DropdownOption
 import com.example.ui.components.Elevated3DCard
+import com.example.ui.components.RetourCargoDropdownField
 import com.example.ui.components.Secondary3DButton
 import com.example.ui.components.StatusPill
-import com.example.ui.components.Tactile3DChip
 import com.example.ui.components.TactileSecondaryButton
 import com.example.ui.localization.AppStrings
 import com.example.ui.theme.SuccessGreen
@@ -283,9 +287,12 @@ fun ProfileScreen(
                                     strings.verifiedGoogleBadge
                                 },
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         val isSuspended = activeUser.status == AccountStatus.SUSPENDED
                         StatusPill(
                             text = if (isSuspended) strings.accountStatusSuspended else strings.accountStatusActive,
@@ -361,7 +368,7 @@ fun ProfileScreen(
                 }
             }
 
-            // Language Selection Card
+            // Language Selection Card (Vertical Dropdown)
             Elevated3DCard(
                 cornerRadius = 20.dp,
                 restingElevation = 5.dp
@@ -370,38 +377,28 @@ fun ProfileScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(Icons.Rounded.Translate, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                        Text(
-                            text = strings.languageSection,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
+                    val languageOptions = remember(strings) {
+                        listOf(
+                            DropdownOption(
+                                value = AppLanguage.ARABIC,
+                                label = strings.languageArabicLabel,
+                                testTag = "lang_arabic_button"
+                            ),
+                            DropdownOption(
+                                value = AppLanguage.FRENCH,
+                                label = strings.languageFrenchLabel,
+                                testTag = "lang_french_button"
+                            )
                         )
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Tactile3DChip(
-                            text = strings.languageArabicLabel,
-                            selected = language == AppLanguage.ARABIC,
-                            onClick = { onLanguageChange(AppLanguage.ARABIC) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("lang_arabic_button")
-                        )
-                        Tactile3DChip(
-                            text = strings.languageFrenchLabel,
-                            selected = language == AppLanguage.FRENCH,
-                            onClick = { onLanguageChange(AppLanguage.FRENCH) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("lang_french_button")
-                        )
-                    }
+                    RetourCargoDropdownField(
+                        label = strings.languageSection,
+                        selectedValue = language,
+                        options = languageOptions,
+                        onOptionSelected = onLanguageChange,
+                        leadingIcon = Icons.Rounded.Translate,
+                        testTag = "profile_language_dropdown"
+                    )
                 }
             }
 
@@ -800,9 +797,9 @@ private fun ProfileActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .defaultMinSize(minHeight = 56.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -812,6 +809,8 @@ private fun ProfileActionRow(
             text = title,
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
         Icon(

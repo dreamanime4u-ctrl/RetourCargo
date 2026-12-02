@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -50,7 +51,6 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
@@ -71,11 +71,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -97,6 +100,9 @@ import com.example.data.model.UserAccount
 import com.example.data.sample.MoroccanCitiesData
 import com.example.ui.components.CargoListingThumbnailArt
 import com.example.ui.components.CityDropdownField
+import com.example.ui.components.DownwardDropdownPopup
+import com.example.ui.components.DropdownHorizontalAlignment
+import com.example.ui.components.DropdownOption
 import com.example.ui.components.Elevated3DCard
 import com.example.ui.components.ElevatedActionCard
 import com.example.ui.components.EmptyStateView
@@ -145,6 +151,7 @@ import com.example.data.model.ListingCategory
 import com.example.ui.components.AuthSessionErrorBanner
 import com.example.ui.components.DemoListingsBannerWithToggle
 import com.example.ui.components.OfflineStatusBanner
+import com.example.ui.components.SyncErrorBanner
 
 @Composable
 fun HomeScreen(
@@ -177,6 +184,7 @@ fun HomeScreen(
     isRetryingAuth: Boolean = false,
     onRetryAuth: () -> Unit = {},
     onFallbackGoogleSignIn: (() -> Unit)? = null,
+    syncErrorMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
     var departureCity by remember { mutableStateOf<MoroccanCity?>(null) }
@@ -234,6 +242,17 @@ fun HomeScreen(
                     isRetrying = isRetryingAuth,
                     onRetry = onRetryAuth,
                     onGoogleSignIn = onFallbackGoogleSignIn,
+                    modifier = Modifier.padding(horizontal = 14.dp)
+                )
+            }
+        }
+
+        if (isOnline && !syncErrorMessage.isNullOrBlank() && listingsState !is UiState.Error) {
+            item {
+                SyncErrorBanner(
+                    message = syncErrorMessage,
+                    retryLabel = strings.retryButton,
+                    onRetry = onRetry,
                     modifier = Modifier.padding(horizontal = 14.dp)
                 )
             }
@@ -733,6 +752,7 @@ fun HomeScreen(
                             language = language,
                             strings = strings,
                             isFavorite = scored.listing.id in favoriteIds,
+                            isOwnListing = scored.listing.ownerId.isNotBlank() && scored.listing.ownerId == activeUser.id,
                             matchQuality = MatchQuality.REVERSE_ROUTE_MATCH,
                             onToggleFavorite = { onToggleFavorite(scored.listing.id, ListingCategory.TRUCK) },
                             onCallClick = { onCallPhone(scored.listing.phoneNumber) },
@@ -819,106 +839,153 @@ private fun HomeCurvedBrandHeader(
             )
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Top Header Row: Emblem + Brand + Language Pill + Bell + Profile
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val isNarrowHeader = maxWidth < 360.dp
+            var languageMenuExpanded by remember { mutableStateOf(false) }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Top Header Row: Emblem + Brand + Language Dropdown Pill + Bell + Profile
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RetourCargoCurvedEmblem(size = 54.dp)
-                    Column {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "Retour",
-                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                                Text(
-                                    text = "Cargo",
-                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = OrangeAccent,
-                                    maxLines = 1,
-                                    softWrap = false
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(if (isNarrowHeader) 6.dp else 8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        RetourCargoCurvedEmblem(size = if (isNarrowHeader) 44.dp else 54.dp)
+                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "Retour",
+                                        style = (if (isNarrowHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
+                                            .copy(fontWeight = FontWeight.Bold),
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    Text(
+                                        text = "Cargo",
+                                        style = (if (isNarrowHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
+                                            .copy(fontWeight = FontWeight.Bold),
+                                        color = OrangeAccent,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                            Text(
+                                text = strings.brandTagline,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                color = Color.White.copy(alpha = 0.90f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(if (isNarrowHeader) 2.dp else 6.dp)
+                    ) {
+                        // Language vertical dropdown selector ("العربية ▼" / "FR ▼")
+                        var languageAnchorBounds by remember { mutableStateOf<Rect?>(null) }
+                        Box(
+                            modifier = Modifier.onGloballyPositioned {
+                                languageAnchorBounds = it.boundsInWindow()
+                            }
+                        ) {
+                            Surface(
+                                onClick = { languageMenuExpanded = true },
+                                shape = RoundedCornerShape(50),
+                                color = NavyPrimaryDark.copy(alpha = 0.72f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.40f)),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("home_language_toggle")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = if (language == AppLanguage.ARABIC) "العربية" else "FR",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = Color.White,
+                                        maxLines = 1
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.ArrowDropDown,
+                                        contentDescription = strings.languageSection,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+
+                            val languageOptions = remember(strings) {
+                                listOf(
+                                    DropdownOption(
+                                        value = AppLanguage.ARABIC,
+                                        label = strings.languageArabicLabel,
+                                        testTag = "home_lang_arabic"
+                                    ),
+                                    DropdownOption(
+                                        value = AppLanguage.FRENCH,
+                                        label = strings.languageFrenchLabel,
+                                        testTag = "home_lang_french"
+                                    )
                                 )
                             }
+                            DownwardDropdownPopup(
+                                expanded = languageMenuExpanded,
+                                options = languageOptions,
+                                selectedValue = language,
+                                onDismissRequest = { languageMenuExpanded = false },
+                                onOptionSelected = onToggleLanguage,
+                                anchorBoundsInWindow = languageAnchorBounds,
+                                menuTestTag = "home_language_dropdown_menu",
+                                horizontalAlignment = DropdownHorizontalAlignment.AnchorEnd,
+                                itemTextStyle = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.widthIn(min = 176.dp, max = 236.dp)
+                            )
                         }
-                        Text(
-                            text = strings.brandTagline,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                            color = Color.White.copy(alpha = 0.90f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    // Language selector pill ("العربية ▼" / "Français ▼")
-                    Surface(
-                        onClick = {
-                            val next = if (language == AppLanguage.ARABIC) AppLanguage.FRENCH else AppLanguage.ARABIC
-                            onToggleLanguage(next)
-                        },
-                        shape = RoundedCornerShape(50),
-                        color = NavyPrimaryDark.copy(alpha = 0.72f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.40f)),
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("home_language_toggle")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        // Notifications Bell with Badge
+                        IconButton(
+                            onClick = onOpenNotifications,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(if (isNarrowHeader) 36.dp else 40.dp)
+                                .testTag("home_notifications_button")
                         ) {
-                            Text(
-                                text = if (language == AppLanguage.ARABIC) "العربية" else "FR",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
-                                maxLines = 1
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowDropDown,
-                                contentDescription = strings.languageSection,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-
-                    // Notifications Bell with Badge
-                    IconButton(
-                        onClick = onOpenNotifications,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(40.dp)
-                            .testTag("home_notifications_button")
-                    ) {
-                        if (unreadNotificationsCount > 0) {
-                            BadgedBox(
-                                badge = {
-                                    Badge(containerColor = Color(0xFFE53935), contentColor = Color.White) {
-                                        Text(unreadNotificationsCount.toString())
+                            if (unreadNotificationsCount > 0) {
+                                BadgedBox(
+                                    badge = {
+                                        Badge(containerColor = Color(0xFFE53935), contentColor = Color.White) {
+                                            Text(unreadNotificationsCount.toString())
+                                        }
                                     }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Notifications,
+                                        contentDescription = strings.notificationsTitle,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
+                                    )
                                 }
-                            ) {
+                            } else {
                                 Icon(
                                     imageVector = Icons.Rounded.Notifications,
                                     contentDescription = strings.notificationsTitle,
@@ -926,57 +993,50 @@ private fun HomeCurvedBrandHeader(
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
-                        } else {
+                        }
+
+                        // Profile Button
+                        IconButton(
+                            onClick = onOpenAccount,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(if (isNarrowHeader) 36.dp else 40.dp)
+                                .testTag("home_profile_button")
+                        ) {
                             Icon(
-                                imageVector = Icons.Rounded.Notifications,
-                                contentDescription = strings.notificationsTitle,
+                                imageVector = Icons.Rounded.AccountCircle,
+                                contentDescription = strings.navAccount,
                                 tint = Color.White,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
-
-                    // Profile Button
-                    IconButton(
-                        onClick = onOpenAccount,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(40.dp)
-                            .testTag("home_profile_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AccountCircle,
-                            contentDescription = strings.navAccount,
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
                 }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // Centered Slogans ("كل البضائع. كل الطرق." + "Toutes les marchandises. Toutes les routes.")
+                Text(
+                    text = if (activeUser.fullName.isNotBlank()) {
+                        "${strings.welcomeGreetingPrefix} ${activeUser.fullName} — ${strings.slogan}"
+                    } else {
+                        "كل البضائع. كل الطرق."
+                    },
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Toutes les marchandises. Toutes les routes.",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = OrangeAccent,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Centered Slogans ("كل البضائع. كل الطرق." + "Toutes les marchandises. Toutes les routes.")
-            Text(
-                text = if (activeUser.fullName.isNotBlank()) {
-                    "${strings.welcomeGreetingPrefix} ${activeUser.fullName} — ${strings.slogan}"
-                } else {
-                    "كل البضائع. كل الطرق."
-                },
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = "Toutes les marchandises. Toutes les routes.",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = OrangeAccent,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
@@ -1255,7 +1315,8 @@ private fun QuickOpportunityPillTab(
                     text = text,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = contentColor,
-                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -1297,6 +1358,7 @@ private fun HomeTruckOpportunityCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -1305,7 +1367,8 @@ private fun HomeTruckOpportunityCard(
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = NavyPrimaryDark,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -1318,7 +1381,8 @@ private fun HomeTruckOpportunityCard(
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = NavyPrimaryDark,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
 
@@ -1468,6 +1532,7 @@ private fun HomeCargoOpportunityCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -1476,7 +1541,8 @@ private fun HomeCargoOpportunityCard(
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = NavyPrimaryDark,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -1489,7 +1555,8 @@ private fun HomeCargoOpportunityCard(
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = NavyPrimaryDark,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
 

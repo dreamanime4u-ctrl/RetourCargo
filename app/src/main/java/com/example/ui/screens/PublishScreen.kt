@@ -2,9 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -50,6 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
@@ -66,9 +67,11 @@ import com.example.domain.ListingValidator
 import com.example.domain.ValidationError
 import com.example.ui.components.AuthSessionErrorBanner
 import com.example.ui.components.CityDropdownField
+import com.example.ui.components.DropdownOption
 import com.example.ui.components.Elevated3DCard
 import com.example.ui.components.FreightDatePickerField
 import com.example.ui.components.Primary3DButton
+import com.example.ui.components.RetourCargoDropdownField
 import com.example.ui.components.Tactile3DChip
 import com.example.ui.components.Tactile3DIconButton
 import com.example.ui.components.TactileSecondaryButton
@@ -262,9 +265,13 @@ fun PublishScreen(
                     Text(
                         text = if (isEditing) strings.editListingTitle else strings.publishTitle,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     if (isEditing) {
+                        Spacer(modifier = Modifier.width(8.dp))
                         TextButton(onClick = onCancelEdit) {
                             Text(strings.cancelEditButton, color = MaterialTheme.colorScheme.error)
                         }
@@ -292,7 +299,13 @@ fun PublishScreen(
                             },
                             modifier = Modifier.testTag("publish_mode_cargo")
                         ) {
-                            Text(strings.roleCargoRequest, maxLines = 1)
+                            Text(
+                                text = strings.roleCargoRequest,
+                                style = MaterialTheme.typography.labelMedium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         SegmentedButton(
                             selected = mode == PublishMode.DRIVER_TRUCK,
@@ -307,7 +320,13 @@ fun PublishScreen(
                             },
                             modifier = Modifier.testTag("publish_mode_driver")
                         ) {
-                            Text(strings.roleTruckOffer, maxLines = 1)
+                            Text(
+                                text = strings.roleTruckOffer,
+                                style = MaterialTheme.typography.labelMedium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -394,8 +413,15 @@ fun PublishScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             CityDropdownField(
                                 label = if (mode == PublishMode.DRIVER_TRUCK) strings.currentCityLabel else strings.pickupCityLabel,
                                 selectedCity = departureCity,
@@ -455,9 +481,7 @@ fun PublishScreen(
                             iconTint = Color.White,
                             borderColor = Color.White.copy(alpha = 0.25f),
                             size = 48.dp,
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 14.dp)
+                            modifier = Modifier.testTag("publish_swap_cities_button")
                         )
                     }
 
@@ -501,25 +525,17 @@ fun PublishScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (mode == PublishMode.DRIVER_TRUCK) {
-                        Text(
-                            text = strings.truckTypeLabel,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            TruckType.entries.forEach { type ->
-                                Tactile3DChip(
-                                    text = strings.truckTypeName(type),
-                                    selected = truckType == type,
-                                    onClick = { truckType = type }
-                                )
-                            }
+                        val truckOptions = remember(language, strings) {
+                            TruckType.entries.map { DropdownOption(it, strings.truckTypeName(it)) }
                         }
+                        RetourCargoDropdownField(
+                            label = strings.truckTypeLabel,
+                            selectedValue = truckType,
+                            options = truckOptions,
+                            onOptionSelected = { truckType = it },
+                            leadingIcon = Icons.Rounded.LocalShipping,
+                            testTag = "publish_truck_type_dropdown"
+                        )
 
                         OutlinedTextField(
                             value = capacityText,
@@ -599,25 +615,17 @@ fun PublishScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else {
-                        Text(
-                            text = strings.cargoTypeLabel,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CargoType.entries.forEach { type ->
-                                Tactile3DChip(
-                                    text = strings.cargoTypeName(type),
-                                    selected = cargoType == type,
-                                    onClick = { cargoType = type }
-                                )
-                            }
+                        val cargoOptions = remember(language, strings) {
+                            CargoType.entries.map { DropdownOption(it, strings.cargoTypeName(it)) }
                         }
+                        RetourCargoDropdownField(
+                            label = strings.cargoTypeLabel,
+                            selectedValue = cargoType,
+                            options = cargoOptions,
+                            onOptionSelected = { cargoType = it },
+                            leadingIcon = Icons.Rounded.Inventory2,
+                            testTag = "publish_cargo_type_dropdown"
+                        )
 
                         OutlinedTextField(
                             value = cargoDescriptionText,
@@ -626,7 +634,7 @@ fun PublishScreen(
                                 errors = errors - "description"
                             },
                             label = { Text(strings.cargoDescriptionInputLabel) },
-                            placeholder = { Text(strings.cargoDescriptionPlaceholder) },
+                            placeholder = { Text(strings.cargoDescriptionExample(cargoType)) },
                             isError = errors["description"] != null,
                             supportingText = errors["description"]?.let { { Text(strings.validationMessage(it) ?: "") } },
                             maxLines = 3,
@@ -637,20 +645,27 @@ fun PublishScreen(
                         )
 
                         // Weight + Unit Toggle (KG or Tons)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(strings.weightUnitLabel, style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = strings.weightUnitLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
                             Tactile3DChip(
                                 text = strings.tonsUnit,
                                 selected = weightUnit == WeightUnit.TONS,
-                                onClick = { weightUnit = WeightUnit.TONS }
+                                onClick = { weightUnit = WeightUnit.TONS },
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             )
                             Tactile3DChip(
                                 text = strings.kgUnit,
                                 selected = weightUnit == WeightUnit.KG,
-                                onClick = { weightUnit = WeightUnit.KG }
+                                onClick = { weightUnit = WeightUnit.KG },
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             )
                         }
 
@@ -715,8 +730,10 @@ fun PublishScreen(
                     ) {
                         Text(
                             text = strings.negotiableSwitchLabel,
-                            style = MaterialTheme.typography.bodyLarge
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(10.dp))
                         Switch(
                             checked = isNegotiable,
                             onCheckedChange = {

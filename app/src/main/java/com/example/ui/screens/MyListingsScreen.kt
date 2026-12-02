@@ -1,9 +1,11 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,9 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -39,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
@@ -122,7 +125,11 @@ fun MyListingsScreen(
                         },
                         modifier = Modifier.testTag("my_listings_trucks_tab")
                     ) {
-                        Text("${strings.myTrucksTab} (${myTrucks.size})", maxLines = 1)
+                        Text(
+                            text = "${strings.myTrucksTab} (${myTrucks.size})",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     SegmentedButton(
                         selected = selectedTab == MyListingsTab.CARGO,
@@ -133,7 +140,11 @@ fun MyListingsScreen(
                         },
                         modifier = Modifier.testTag("my_listings_cargo_tab")
                     ) {
-                        Text("${strings.myCargoTab} (${myCargo.size})", maxLines = 1)
+                        Text(
+                            text = "${strings.myCargoTab} (${myCargo.size})",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -163,6 +174,7 @@ fun MyListingsScreen(
                                 language = language,
                                 strings = strings,
                                 isFavorite = truck.id in favoriteIds,
+                                isOwnListing = true,
                                 onToggleFavorite = { onToggleFavorite(truck.id, ListingCategory.TRUCK) },
                                 onCallClick = { onCallPhone(truck.phoneNumber) },
                                 onWhatsAppClick = { onWhatsAppPhone(truck.phoneNumber) },
@@ -204,6 +216,7 @@ fun MyListingsScreen(
                                 language = language,
                                 strings = strings,
                                 isFavorite = cargo.id in favoriteIds,
+                                isOwnListing = true,
                                 onToggleFavorite = { onToggleFavorite(cargo.id, ListingCategory.CARGO) },
                                 onCallClick = { onCallPhone(cargo.phoneNumber) },
                                 onWhatsAppClick = { onWhatsAppPhone(cargo.phoneNumber) },
@@ -258,6 +271,7 @@ fun MyListingsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StatusSelectorRow(
     currentStatus: ListingStatus,
@@ -266,12 +280,12 @@ private fun StatusSelectorRow(
     onStatusSelected: (ListingStatus) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             ListingStatus.entries.forEach { status ->
                 Tactile3DChip(
@@ -306,31 +320,72 @@ private fun ListingManagementRow(
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
-    Row(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 4.dp)
     ) {
-        TactileSecondaryButton(
-            text = "${strings.findMatchesAction} ($matchCount)",
-            icon = Icons.Rounded.AutoAwesome,
-            onClick = onMatchesClick,
-            modifier = Modifier.weight(1.3f)
-        )
-        TactileSecondaryButton(
-            text = strings.editAction,
-            icon = Icons.Rounded.Edit,
-            enabled = editEnabled,
-            onClick = onEditClick,
-            modifier = Modifier.weight(1f)
-        )
-        TactileSecondaryButton(
-            text = "",
-            icon = Icons.Rounded.DeleteOutline,
-            isDestructive = true,
-            onClick = onDeleteClick,
-            modifier = Modifier.weight(0.55f)
-        )
+        if (maxWidth >= 340.dp) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TactileSecondaryButton(
+                    text = "${strings.findMatchesAction} ($matchCount)",
+                    icon = Icons.Rounded.AutoAwesome,
+                    onClick = onMatchesClick,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                    modifier = Modifier.weight(1.35f)
+                )
+                TactileSecondaryButton(
+                    text = strings.editAction,
+                    icon = Icons.Rounded.Edit,
+                    enabled = editEnabled,
+                    onClick = onEditClick,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                TactileSecondaryButton(
+                    text = "",
+                    icon = Icons.Rounded.DeleteOutline,
+                    isDestructive = true,
+                    onClick = onDeleteClick,
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 10.dp),
+                    modifier = Modifier.width(52.dp)
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TactileSecondaryButton(
+                    text = "${strings.findMatchesAction} ($matchCount)",
+                    icon = Icons.Rounded.AutoAwesome,
+                    onClick = onMatchesClick,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TactileSecondaryButton(
+                        text = strings.editAction,
+                        icon = Icons.Rounded.Edit,
+                        enabled = editEnabled,
+                        onClick = onEditClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TactileSecondaryButton(
+                        text = "",
+                        icon = Icons.Rounded.DeleteOutline,
+                        isDestructive = true,
+                        onClick = onDeleteClick,
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 10.dp),
+                        modifier = Modifier.width(56.dp)
+                    )
+                }
+            }
+        }
     }
 }
