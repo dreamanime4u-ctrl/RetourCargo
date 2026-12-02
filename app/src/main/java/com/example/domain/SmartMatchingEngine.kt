@@ -10,6 +10,7 @@ import com.example.data.model.ScoredTruckMatch
 import com.example.data.model.SearchFilter
 import com.example.data.model.TruckListing
 import com.example.data.sample.SampleListingsData
+import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.abs
@@ -20,6 +21,29 @@ object SmartMatchingEngine {
         if (b == null) return false
         if (a.id == b.id) return true
         return a.nameFr.equals(b.nameFr, ignoreCase = true) || a.nameAr == b.nameAr
+    }
+
+    private fun normalizedTypeText(value: String): String {
+        val decomposed = Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
+            .replace("\\p{Mn}+".toRegex(), "")
+        return buildString(decomposed.length) {
+            for (char in decomposed.lowercase(Locale.ROOT)) {
+                when (char) {
+                    'أ', 'إ', 'آ', 'ٱ' -> append('ا')
+                    'ى' -> append('ي')
+                    'ة' -> append('ه')
+                    'ؤ' -> append('و')
+                    'ئ' -> append('ي')
+                    '\u0640' -> Unit
+                    else -> append(char)
+                }
+            }
+        }
+    }
+
+    private fun containsTypeQuery(value: String, query: String): Boolean {
+        if (query.isBlank()) return true
+        return normalizedTypeText(value).contains(normalizedTypeText(query))
     }
 
     private fun resolveTargetDate(filter: SearchFilter): String? = when (filter.dateFilter) {
@@ -69,12 +93,15 @@ object SmartMatchingEngine {
 
                 val matchesDate = targetDate == null || truck.travelDateIso == targetDate
                 val matchesType = filter.truckType == null || truck.truckType == filter.truckType
+                val matchesCustomTruckType = filter.truckType != com.example.data.model.TruckType.OTHER ||
+                    containsTypeQuery(truck.customTruckType, filter.customTruckTypeQuery)
                 val matchesCargoType = filter.cargoType == null || filter.cargoType in truck.acceptedCargoTypes
                 val matchesCapacity = filter.minCapacityTons == null ||
                     truck.availableCapacityTons >= filter.minCapacityTons
                 val matchesPrice = checkPriceRange(truck.askingPriceMad, filter.minPriceMad, filter.maxPriceMad)
 
-                matchesRoute && matchesDate && matchesType && matchesCargoType && matchesCapacity && matchesPrice
+                matchesRoute && matchesDate && matchesType && matchesCustomTruckType &&
+                    matchesCargoType && matchesCapacity && matchesPrice
             }
             .map { truck ->
                 val depFilter = filter.departureCity
@@ -138,10 +165,13 @@ object SmartMatchingEngine {
 
                 val matchesDate = targetDate == null || cargo.preferredPickupDateIso == targetDate
                 val matchesCargoType = filter.cargoType == null || cargo.cargoType == filter.cargoType
+                val matchesCustomCargoType = filter.cargoType != com.example.data.model.CargoType.OTHER ||
+                    containsTypeQuery(cargo.customCargoType, filter.customCargoTypeQuery)
                 val matchesWeight = filter.maxWeightTons == null || cargo.weightInTons <= filter.maxWeightTons
                 val matchesPrice = checkPriceRange(cargo.budgetMad, filter.minPriceMad, filter.maxPriceMad)
 
-                matchesRoute && matchesDate && matchesCargoType && matchesWeight && matchesPrice
+                matchesRoute && matchesDate && matchesCargoType && matchesCustomCargoType &&
+                    matchesWeight && matchesPrice
             }
             .map { cargo ->
                 val depFilter = filter.departureCity

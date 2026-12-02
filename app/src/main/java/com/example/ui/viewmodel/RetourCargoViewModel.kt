@@ -642,11 +642,29 @@ class RetourCargoViewModel(
     }
 
     fun setTruckTypeFilter(type: TruckType?) {
-        _searchFilter.update { it.copy(truckType = type) }
+        _searchFilter.update {
+            it.copy(
+                truckType = type,
+                customTruckTypeQuery = if (type == TruckType.OTHER) it.customTruckTypeQuery else ""
+            )
+        }
     }
 
     fun setCargoTypeFilter(type: CargoType?) {
-        _searchFilter.update { it.copy(cargoType = type) }
+        _searchFilter.update {
+            it.copy(
+                cargoType = type,
+                customCargoTypeQuery = if (type == CargoType.OTHER) it.customCargoTypeQuery else ""
+            )
+        }
+    }
+
+    fun setCustomTruckTypeQuery(query: String) {
+        _searchFilter.update { it.copy(customTruckTypeQuery = query) }
+    }
+
+    fun setCustomCargoTypeQuery(query: String) {
+        _searchFilter.update { it.copy(customCargoTypeQuery = query) }
     }
 
     fun setMinCapacityFilter(tons: Double?) {
