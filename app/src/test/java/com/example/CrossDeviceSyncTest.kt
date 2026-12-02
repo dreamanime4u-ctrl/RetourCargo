@@ -1,10 +1,22 @@
+
 package com.example
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.platform.testTag
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.UserPreferencesDataStore
 import com.example.data.model.AppLanguage
@@ -201,6 +213,7 @@ class CrossDeviceSyncTest {
         val stringsFr = stringsFor(AppLanguage.FRENCH)
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val agadir = MoroccanCitiesData.findById("agadir")!!
+
         val otherTruck = TruckListing(
             id = "other_truck",
             ownerId = "brother_uid",
@@ -221,6 +234,7 @@ class CrossDeviceSyncTest {
             isSample = false,
             status = ListingStatus.ACTIVE
         )
+
         val ownCargo = CargoRequest(
             id = "own_cargo",
             ownerId = "my_uid",
@@ -245,36 +259,76 @@ class CrossDeviceSyncTest {
 
         composeRule.setContent {
             RetourCargoTheme(language = AppLanguage.FRENCH) {
-                Column {
-                    TruckListingCard(
-                        listing = otherTruck,
-                        language = AppLanguage.FRENCH,
-                        strings = stringsFr,
-                        isOwnListing = false,
-                        onCallClick = {},
-                        onDetailsClick = {}
-                    )
-                    CargoRequestCard(
-                        request = ownCargo,
-                        language = AppLanguage.FRENCH,
-                        strings = stringsFr,
-                        isOwnListing = true,
-                        onCallClick = {},
-                        onDetailsClick = {}
-                    )
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    Box(modifier = Modifier.testTag("truck_card_other_truck")) {
+                        TruckListingCard(
+                            listing = otherTruck,
+                            language = AppLanguage.FRENCH,
+                            strings = stringsFr,
+                            isOwnListing = false,
+                            onCallClick = {},
+                            onDetailsClick = {}
+                        )
+                    }
+
+                    Box(modifier = Modifier.testTag("cargo_card_own_cargo")) {
+                        CargoRequestCard(
+                            request = ownCargo,
+                            language = AppLanguage.FRENCH,
+                            strings = stringsFr,
+                            isOwnListing = true,
+                            onCallClick = {},
+                            onDetailsClick = {}
+                        )
+                    }
                 }
             }
         }
+
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(stringsFr.statusActive, useUnmergedTree = true).assertIsDisplayed()
-        composeRule.onNodeWithText("${stringsFr.myListingBadge} • ${stringsFr.statusActive}", useUnmergedTree = true)
+        val ownListingStatusText =
+            "${stringsFr.myListingBadge} • ${stringsFr.statusActive}"
+
+        // The other user's truck must show Active, but not the My Listing badge.
+        composeRule.onNode(
+            hasText(stringsFr.statusActive) and
+                hasAnyAncestor(hasTestTag("truck_card_other_truck")),
+            useUnmergedTree = true
+        )
+            .assertExists()
+            .performScrollTo()
             .assertIsDisplayed()
+
+        composeRule.onNode(
+            hasText(ownListingStatusText) and
+                hasAnyAncestor(hasTestTag("truck_card_other_truck")),
+            useUnmergedTree = true
+        ).assertDoesNotExist()
+
+        // The user's own cargo request must show the combined My Listing badge.
+        composeRule.onNode(
+            hasText(ownListingStatusText) and
+                hasAnyAncestor(hasTestTag("cargo_card_own_cargo")),
+            useUnmergedTree = true
+        )
+            .assertExists()
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule.onNode(
+            hasText(stringsFr.statusActive) and
+                hasAnyAncestor(hasTestTag("cargo_card_own_cargo")),
+            useUnmergedTree = true
+        ).assertDoesNotExist()
     }
 
     private class FakeSyncMarketplaceRepository(
         var failFirstActiveTruckStream: Boolean = false
     ) : MarketplaceRepository {
+
         val trucksFeed = MutableStateFlow<List<TruckListing>>(emptyList())
         val cargoFeed = MutableStateFlow<List<CargoRequest>>(emptyList())
         private val demoPref = MutableStateFlow(false)
@@ -299,12 +353,16 @@ class CrossDeviceSyncTest {
             trucksFeed.map { list -> list.filter { it.ownerId == "phone2_uid" } }
         override val myCargoRequests: Flow<List<CargoRequest>> =
             cargoFeed.map { list -> list.filter { it.ownerId == "phone2_uid" } }
-        override val availableCities: Flow<List<MoroccanCity>> = flowOf(MoroccanCitiesData.allCities)
+
+        override val availableCities: Flow<List<MoroccanCity>> =
+            flowOf(MoroccanCitiesData.allCities)
+
         override val hasMoreTrucks: StateFlow<Boolean> = _hasMoreTrucks.asStateFlow()
         override val hasMoreCargo: StateFlow<Boolean> = _hasMoreCargo.asStateFlow()
 
         override fun loadMoreTrucks() {}
         override fun loadMoreCargo() {}
+
         override suspend fun refreshListings(): Result<Unit> {
             return if (failFirstActiveTruckStream) {
                 Result.failure(
@@ -318,42 +376,109 @@ class CrossDeviceSyncTest {
             }
         }
 
-        override suspend fun addCustomCity(city: MoroccanCity): Result<Unit> = Result.success(Unit)
-        override suspend fun publishOrUpdateTruckListing(listing: TruckListing, isEdit: Boolean): Result<Unit> = Result.success(Unit)
-        override suspend fun publishOrUpdateCargoRequest(request: CargoRequest, isEdit: Boolean): Result<Unit> = Result.success(Unit)
-        override suspend fun updateTruckStatus(listingId: String, ownerId: String, status: ListingStatus): Result<Unit> = Result.success(Unit)
-        override suspend fun updateCargoStatus(requestId: String, ownerId: String, status: ListingStatus): Result<Unit> = Result.success(Unit)
-        override suspend fun deleteTruckListing(listingId: String, ownerId: String): Result<Unit> = Result.success(Unit)
-        override suspend fun deleteCargoRequest(requestId: String, ownerId: String): Result<Unit> = Result.success(Unit)
+        override suspend fun addCustomCity(city: MoroccanCity): Result<Unit> =
+            Result.success(Unit)
+
+        override suspend fun publishOrUpdateTruckListing(
+            listing: TruckListing,
+            isEdit: Boolean
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun publishOrUpdateCargoRequest(
+            request: CargoRequest,
+            isEdit: Boolean
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun updateTruckStatus(
+            listingId: String,
+            ownerId: String,
+            status: ListingStatus
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun updateCargoStatus(
+            requestId: String,
+            ownerId: String,
+            status: ListingStatus
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun deleteTruckListing(
+            listingId: String,
+            ownerId: String
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun deleteCargoRequest(
+            requestId: String,
+            ownerId: String
+        ): Result<Unit> = Result.success(Unit)
 
         override val languageFlow: Flow<AppLanguage> = langPref
+
         override val appPreferences: Flow<AppPreferences> = langPref.map {
-            AppPreferences(language = it, activeUser = UserAccount(id = "phone2_uid", isLoggedIn = true, isAnonymous = true))
+            AppPreferences(
+                language = it,
+                activeUser = UserAccount(
+                    id = "phone2_uid",
+                    isLoggedIn = true,
+                    isAnonymous = true
+                )
+            )
         }
+
         override val showDemoListings: Flow<Boolean> = demoPref
+
         override suspend fun ensureUserProfile(): Result<UserAccount> =
-            Result.success(UserAccount(id = "phone2_uid", isLoggedIn = true, isAnonymous = true))
-        override suspend fun updateProfile(account: UserAccount): Result<Unit> = Result.success(Unit)
+            Result.success(
+                UserAccount(
+                    id = "phone2_uid",
+                    isLoggedIn = true,
+                    isAnonymous = true
+                )
+            )
+
+        override suspend fun updateProfile(account: UserAccount): Result<Unit> =
+            Result.success(Unit)
+
         override suspend fun updateLanguage(language: AppLanguage): Result<Unit> {
             langPref.value = language
             return Result.success(Unit)
         }
+
         override suspend fun setShowDemoListings(enabled: Boolean) {
             demoPref.value = enabled
         }
-        override suspend fun deleteAccountData(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun deleteAccountData(): Result<Unit> =
+            Result.success(Unit)
 
         override val favoriteIds: Flow<Set<String>> = flowOf(emptySet())
-        override suspend fun toggleFavorite(listingId: String, category: ListingCategory): Result<Unit> = Result.success(Unit)
 
-        override val notifications: Flow<List<AppNotificationItem>> = flowOf(emptyList())
-        override suspend fun markAllRead(ids: Set<String>): Result<Unit> = Result.success(Unit)
+        override suspend fun toggleFavorite(
+            listingId: String,
+            category: ListingCategory
+        ): Result<Unit> = Result.success(Unit)
+
+        override val notifications: Flow<List<AppNotificationItem>> =
+            flowOf(emptyList())
+
+        override suspend fun markAllRead(ids: Set<String>): Result<Unit> =
+            Result.success(Unit)
 
         override val blockedListingIds: Flow<Set<String>> = flowOf(emptySet())
         override val reports: Flow<List<ListingReport>> = flowOf(emptyList())
         override val reviews: Flow<List<TransportReview>> = flowOf(emptyList())
-        override suspend fun reportListing(listingId: String, category: ListingCategory, reason: ReportReason, notes: String, alsoBlock: Boolean): Result<Unit> = Result.success(Unit)
-        override suspend fun blockListing(listingId: String): Result<Unit> = Result.success(Unit)
-        override suspend fun submitReview(review: TransportReview): Result<Unit> = Result.success(Unit)
+
+        override suspend fun reportListing(
+            listingId: String,
+            category: ListingCategory,
+            reason: ReportReason,
+            notes: String,
+            alsoBlock: Boolean
+        ): Result<Unit> = Result.success(Unit)
+
+        override suspend fun blockListing(listingId: String): Result<Unit> =
+            Result.success(Unit)
+
+        override suspend fun submitReview(review: TransportReview): Result<Unit> =
+            Result.success(Unit)
     }
 }
