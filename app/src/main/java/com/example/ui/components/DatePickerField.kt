@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -55,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -245,6 +247,7 @@ fun CityDropdownField(
                                 ),
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Row(
@@ -682,8 +685,28 @@ fun CityDropdownField(
                             .coerceIn(1, maxAllowedWidthPx)
                         val availableBottomLimit = (containerHeight - safeBottomPx - verticalMarginPx)
                             .coerceAtLeast(safeTopPx + verticalMarginPx)
-                        val maxDropdownHeightPx = (availableBottomLimit - safeTopPx - verticalMarginPx)
-                            .coerceAtLeast(with(density) { 180.dp.roundToPx() }.coerceAtMost(containerHeight))
+                        val spaceBelow = if (anchor != null) {
+                            (availableBottomLimit - anchor.bottom.roundToInt() - verticalMarginPx).coerceAtLeast(0)
+                        } else {
+                            (availableBottomLimit - safeTopPx - verticalMarginPx).coerceAtLeast(0)
+                        }
+                        val spaceAbove = if (anchor != null) {
+                            (anchor.top.roundToInt() - safeTopPx - verticalMarginPx).coerceAtLeast(0)
+                        } else {
+                            0
+                        }
+                        val minComfortableDownwardPx = with(density) { 150.dp.roundToPx() }
+                        val openBelow = anchor == null ||
+                            spaceBelow >= minComfortableDownwardPx ||
+                            spaceBelow >= spaceAbove
+
+                        val fallbackMinHeightPx = with(density) { 120.dp.roundToPx() }.coerceAtMost(containerHeight)
+                        val availableVerticalSpacePx = if (openBelow) spaceBelow else spaceAbove
+                        val maxScreenSpanPx = (availableBottomLimit - safeTopPx - verticalMarginPx)
+                            .coerceAtLeast(fallbackMinHeightPx)
+                        val maxDropdownHeightPx = availableVerticalSpacePx
+                            .coerceAtLeast(fallbackMinHeightPx.coerceAtMost(availableVerticalSpacePx.coerceAtLeast(fallbackMinHeightPx)))
+                            .coerceAtMost(maxScreenSpanPx)
 
                         val placeable = measurables.first().measure(
                             constraints.copy(
@@ -708,9 +731,7 @@ fun CityDropdownField(
                         val x = rawX.coerceIn(horizontalPaddingPx, maxX)
 
                         val y = if (anchor != null) {
-                            val spaceBelow = availableBottomLimit - anchor.bottom.roundToInt() - verticalMarginPx
-                            val spaceAbove = anchor.top.roundToInt() - safeTopPx - verticalMarginPx
-                            if (spaceBelow >= placeable.height || spaceBelow >= spaceAbove) {
+                            if (openBelow) {
                                 (anchor.bottom.roundToInt() + verticalMarginPx)
                                     .coerceAtMost(
                                         (availableBottomLimit - placeable.height)
@@ -1018,6 +1039,10 @@ fun FreightDatePickerDialog(
     val state = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())
     DatePickerDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(22.dp),
+        colors = DatePickerDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
         confirmButton = {
             TextButton(
                 onClick = {
@@ -1032,7 +1057,10 @@ fun FreightDatePickerDialog(
                     }
                 }
             ) {
-                Text(strings.datePick)
+                Text(
+                    text = strings.datePick,
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         dismissButton = {
@@ -1041,6 +1069,19 @@ fun FreightDatePickerDialog(
             }
         }
     ) {
-        DatePicker(state = state)
+        // Keep calendar weekday columns, day numbers, and month navigation arrows strictly Left-to-Right
+        // even when the rest of the app is rendered in Arabic RTL.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            DatePicker(
+                state = state,
+                colors = DatePickerDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    selectedDayContainerColor = MaterialTheme.colorScheme.secondary,
+                    selectedDayContentColor = Color.White,
+                    todayDateBorderColor = MaterialTheme.colorScheme.primary,
+                    todayContentColor = MaterialTheme.colorScheme.primary
+                )
+            )
+        }
     }
 }
