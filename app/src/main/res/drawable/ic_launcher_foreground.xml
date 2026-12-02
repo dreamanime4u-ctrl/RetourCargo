@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Keep the complete rounded-square KORSSA artwork inside Android's adaptive-icon safe area. -->
+    <!-- Android adaptive-icon safe zone: keep the complete KORSSA artwork within the centered 66dp area. -->
     <item
         android:drawable="@drawable/file_00000000bf98820a9061ea102ec32676"
         android:gravity="center"
-        android:width="69dp"
-        android:height="69dp" />
+        android:width="66dp"
+        android:height="66dp" />
 </layer-list>
