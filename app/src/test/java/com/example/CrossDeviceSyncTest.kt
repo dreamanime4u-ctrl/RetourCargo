@@ -7,16 +7,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.platform.testTag
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.UserPreferencesDataStore
 import com.example.data.model.AppLanguage
@@ -143,7 +143,10 @@ class CrossDeviceSyncTest {
         advanceUntilIdle()
 
         assertFalse(vm.showDemoListings.value)
-        val state = vm.listingsState.first { it is UiState.Success } as UiState.Success<ListingsBundle>
+        val state = vm.listingsState.first {
+            it is UiState.Success
+        } as UiState.Success<ListingsBundle>
+
         assertEquals(listOf("brother_truck_001"), state.data.trucks.map { it.id })
         assertTrue(state.data.trucks.none { it.isSample })
         assertTrue(state.data.cargoRequests.isEmpty())
@@ -167,13 +170,16 @@ class CrossDeviceSyncTest {
 
         advanceUntilIdle()
 
-        val errState = vm.listingsState.first { it is UiState.Error } as UiState.Error
+        val errState = vm.listingsState.first {
+            it is UiState.Error
+        } as UiState.Error
+
         assertTrue(errState.message.contains("FAILED_PRECONDITION"))
         assertTrue(vm.syncErrorMessage.value?.contains("FAILED_PRECONDITION") == true)
 
-        // Now simulate recovery (e.g. index deployed / fallback active) and retry
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val rabat = MoroccanCitiesData.findById("rabat")!!
+
         repo.failFirstActiveTruckStream = false
         repo.trucksFeed.value = listOf(
             TruckListing(
@@ -198,12 +204,15 @@ class CrossDeviceSyncTest {
                 createdAtMillis = 9_000_000L
             )
         )
+
         vm.refresh()
         advanceUntilIdle()
 
         val recoveredState = vm.listingsState.first {
-            it is UiState.Success && it.data.trucks.any { t -> t.id == "recovered_truck_1" }
+            it is UiState.Success &&
+                it.data.trucks.any { truck -> truck.id == "recovered_truck_1" }
         } as UiState.Success<ListingsBundle>
+
         assertEquals(listOf("recovered_truck_1"), recoveredState.data.trucks.map { it.id })
         assertNull(vm.syncErrorMessage.value)
     }
@@ -262,7 +271,9 @@ class CrossDeviceSyncTest {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState())
                 ) {
-                    Box(modifier = Modifier.testTag("truck_card_other_truck")) {
+                    Box(
+                        modifier = Modifier.testTag("truck_card_other_truck")
+                    ) {
                         TruckListingCard(
                             listing = otherTruck,
                             language = AppLanguage.FRENCH,
@@ -273,7 +284,9 @@ class CrossDeviceSyncTest {
                         )
                     }
 
-                    Box(modifier = Modifier.testTag("cargo_card_own_cargo")) {
+                    Box(
+                        modifier = Modifier.testTag("cargo_card_own_cargo")
+                    ) {
                         CargoRequestCard(
                             request = ownCargo,
                             language = AppLanguage.FRENCH,
@@ -292,7 +305,7 @@ class CrossDeviceSyncTest {
         val ownListingStatusText =
             "${stringsFr.myListingBadge} • ${stringsFr.statusActive}"
 
-        // The other user's truck must show Active, but not the My Listing badge.
+        // Other user's truck: Active is displayed, but My Listing badge is absent.
         composeRule.onNode(
             hasText(stringsFr.statusActive) and
                 hasAnyAncestor(hasTestTag("truck_card_other_truck")),
@@ -302,13 +315,16 @@ class CrossDeviceSyncTest {
             .performScrollTo()
             .assertIsDisplayed()
 
-        composeRule.onNode(
-            hasText(ownListingStatusText) and
-                hasAnyAncestor(hasTestTag("truck_card_other_truck")),
-            useUnmergedTree = true
-        ).assertDoesNotExist()
+        assertEquals(
+            0,
+            composeRule.onAllNodes(
+                hasText(ownListingStatusText) and
+                    hasAnyAncestor(hasTestTag("truck_card_other_truck")),
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().size
+        )
 
-        // The user's own cargo request must show the combined My Listing badge.
+        // Own cargo request: the combined My Listing badge is displayed.
         composeRule.onNode(
             hasText(ownListingStatusText) and
                 hasAnyAncestor(hasTestTag("cargo_card_own_cargo")),
@@ -318,11 +334,14 @@ class CrossDeviceSyncTest {
             .performScrollTo()
             .assertIsDisplayed()
 
-        composeRule.onNode(
-            hasText(stringsFr.statusActive) and
-                hasAnyAncestor(hasTestTag("cargo_card_own_cargo")),
-            useUnmergedTree = true
-        ).assertDoesNotExist()
+        assertEquals(
+            0,
+            composeRule.onAllNodes(
+                hasText(stringsFr.statusActive) and
+                    hasAnyAncestor(hasTestTag("cargo_card_own_cargo")),
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().size
+        )
     }
 
     private class FakeSyncMarketplaceRepository(
@@ -349,10 +368,16 @@ class CrossDeviceSyncTest {
         }
 
         override val activeCargoRequests: Flow<List<CargoRequest>> = cargoFeed
+
         override val myTruckListings: Flow<List<TruckListing>> =
-            trucksFeed.map { list -> list.filter { it.ownerId == "phone2_uid" } }
+            trucksFeed.map { list ->
+                list.filter { it.ownerId == "phone2_uid" }
+            }
+
         override val myCargoRequests: Flow<List<CargoRequest>> =
-            cargoFeed.map { list -> list.filter { it.ownerId == "phone2_uid" } }
+            cargoFeed.map { list ->
+                list.filter { it.ownerId == "phone2_uid" }
+            }
 
         override val availableCities: Flow<List<MoroccanCity>> =
             flowOf(MoroccanCitiesData.allCities)
