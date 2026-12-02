@@ -555,7 +555,7 @@ fun FindScreen(
                                 isSelectedHighlight = filter.cargoType != null
                             )
 
-                            if (filter.mode == SearchMode.CARGO_REQUESTS && filter.cargoType == CargoType.OTHER) {
+                            if (filter.cargoType == CargoType.OTHER) {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 OutlinedTextField(
                                     value = filter.customCargoTypeQuery,
