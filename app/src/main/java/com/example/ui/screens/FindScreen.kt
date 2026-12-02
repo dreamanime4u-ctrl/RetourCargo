@@ -119,6 +119,8 @@ fun FindScreen(
     onDateFilterChange: (DateFilterOption, String?) -> Unit,
     onTruckTypeChange: (TruckType?) -> Unit,
     onCargoTypeChange: (CargoType?) -> Unit,
+    onCustomTruckTypeQueryChange: (String) -> Unit,
+    onCustomCargoTypeQueryChange: (String) -> Unit,
     onMinCapacityChange: (Double?) -> Unit,
     onMaxWeightChange: (Double?) -> Unit,
     onPriceRangeChange: (Int?, Int?) -> Unit,
@@ -171,6 +173,8 @@ fun FindScreen(
         filter.dateFilter != DateFilterOption.ANY ||
         filter.truckType != null ||
         filter.cargoType != null ||
+        filter.customTruckTypeQuery.isNotBlank() ||
+        filter.customCargoTypeQuery.isNotBlank() ||
         filter.minCapacityTons != null ||
         filter.maxWeightTons != null ||
         filter.minPriceMad != null ||
@@ -517,6 +521,22 @@ fun FindScreen(
                                     testTag = "find_truck_type_dropdown",
                                     isSelectedHighlight = filter.truckType != null
                                 )
+
+                                if (filter.truckType == TruckType.OTHER) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedTextField(
+                                        value = filter.customTruckTypeQuery,
+                                        onValueChange = onCustomTruckTypeQueryChange,
+                                        label = { Text(strings.customTruckTypeSearchLabel) },
+                                        placeholder = { Text(strings.customTruckTypeSearchPlaceholder) },
+                                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("find_custom_truck_type_input")
+                                    )
+                                }
                             }
 
                             // Cargo type vertical dropdown (works for BOTH trucks' accepted cargo and cargo requests)
@@ -534,6 +554,22 @@ fun FindScreen(
                                 testTag = "find_cargo_type_dropdown",
                                 isSelectedHighlight = filter.cargoType != null
                             )
+
+                            if (filter.mode == SearchMode.CARGO_REQUESTS && filter.cargoType == CargoType.OTHER) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedTextField(
+                                    value = filter.customCargoTypeQuery,
+                                    onValueChange = onCustomCargoTypeQueryChange,
+                                    label = { Text(strings.customCargoTypeSearchLabel) },
+                                    placeholder = { Text(strings.customCargoTypeSearchPlaceholder) },
+                                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("find_custom_cargo_type_input")
+                                )
+                            }
 
                             Spacer(modifier = Modifier.height(10.dp))
 
