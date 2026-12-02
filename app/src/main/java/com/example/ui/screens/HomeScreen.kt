@@ -82,6 +82,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -818,13 +821,16 @@ private fun HomeCurvedBrandHeader(
                         modifier = Modifier.weight(1f)
                     ) {
                         RetourCargoCurvedEmblem(size = if (isNarrowHeader) 44.dp else 54.dp)
-                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                        Column(
+                            modifier = Modifier.weight(1f, fill = false),
+                            horizontalAlignment = Alignment.Start
+                        ) {
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = "K",
                                         style = (if (isNarrowHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
-                                            .copy(fontWeight = FontWeight.ExtraBold),
+                                            .copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
                                         color = OrangeAccent,
                                         maxLines = 1,
                                         softWrap = false
@@ -832,12 +838,28 @@ private fun HomeCurvedBrandHeader(
                                     Text(
                                         text = "ORSSA",
                                         style = (if (isNarrowHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
-                                            .copy(fontWeight = FontWeight.ExtraBold),
+                                            .copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
                                         color = Color.White,
                                         maxLines = 1,
                                         softWrap = false
                                     )
                                 }
+                            }
+                            Canvas(
+                                modifier = Modifier
+                                    .padding(start = 1.dp, top = 1.dp)
+                                    .width(if (isNarrowHeader) 68.dp else 82.dp)
+                                    .height(5.dp)
+                            ) {
+                                val underline = Path().apply {
+                                    moveTo(0f, size.height * 0.82f)
+                                    quadraticTo(size.width * 0.48f, -size.height * 0.55f, size.width, size.height * 0.72f)
+                                }
+                                drawPath(
+                                    path = underline,
+                                    color = OrangeAccent,
+                                    style = Stroke(width = size.height * 0.65f, cap = StrokeCap.Round)
+                                )
                             }
                         }
                     }
