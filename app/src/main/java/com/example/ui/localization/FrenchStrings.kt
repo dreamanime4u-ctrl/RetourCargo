@@ -152,8 +152,8 @@ object FrenchStrings : AppStrings {
     override val roleCargoRequest = "Je veux transporter une marchandise"
     override val currentCityLabel = "Ville de départ"
     override val pickupCityLabel = "Ville d'enlèvement"
-    override val cargoDescriptionInputLabel = "Description de la marchandise"
-    override val cargoDescriptionPlaceholder = "Ex : Produits emballés sur palettes ou mobilier protégé"
+    override val cargoDescriptionInputLabel = "Détails supplémentaires sur la marchandise"
+    override val cargoDescriptionPlaceholder = "Ex : 3 tonnes de pommes de terre en sacs"
     override val weightUnitLabel = "Unité de poids"
     override val cargoWeightInputLabel = "Poids du fret"
     override val dimensionsOptionalLabel = "Dimensions ou volume (optionnel)"
@@ -316,4 +316,15 @@ object FrenchStrings : AppStrings {
         ReportReason.SUSPICIOUS_CONTACT to "Numéro ou comportement suspect",
         ReportReason.INAPPROPRIATE to "Contenu inapproprié"
     )
+
+    override fun cargoDescriptionExample(type: CargoType): String = when (type) {
+        CargoType.PALLETS -> "Ex : 12 palettes de marchandises filmées et prêtes au chargement"
+        CargoType.FOOD_PRODUCTS -> "Ex : 200 cartons de produits alimentaires emballés"
+        CargoType.AGRICULTURAL -> "Ex : 3 tonnes de pommes de terre en sacs"
+        CargoType.CONSTRUCTION -> "Ex : 5 tonnes de ciment et matériaux de chantier"
+        CargoType.FURNITURE -> "Ex : Mobilier complet protégé sous carton et couvertures"
+        CargoType.TEXTILES -> "Ex : 40 colis de textiles et vêtements confectionnés"
+        CargoType.INDUSTRIAL -> "Ex : Équipements industriels et pièces sur palettes"
+        CargoType.GENERAL -> "Ex : Colis et caisses diverses prêtes pour le transport"
+    }
 }

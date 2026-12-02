@@ -319,6 +319,7 @@ interface AppStrings {
     fun truckTypeName(type: TruckType): String = truckTypeLabels[type] ?: type.name
     fun cargoTypeName(type: CargoType): String = cargoTypeLabels[type] ?: type.name
     fun reportReasonName(reason: ReportReason): String = reportReasonLabels[reason] ?: reason.name
+    fun cargoDescriptionExample(type: CargoType): String = cargoDescriptionPlaceholder
 
     fun weightUnitName(unit: WeightUnit): String = when (unit) {
         WeightUnit.TONS -> tonsUnit

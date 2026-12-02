@@ -152,8 +152,8 @@ object ArabicStrings : AppStrings {
     override val roleCargoRequest = "أريد نقل بضاعة"
     override val currentCityLabel = "مدينة الانطلاق"
     override val pickupCityLabel = "مدينة الاستلام (الشحن)"
-    override val cargoDescriptionInputLabel = "وصف البضاعة"
-    override val cargoDescriptionPlaceholder = "مثال: منتجات غذائية معبأة أو أثاث منزلي مغلف"
+    override val cargoDescriptionInputLabel = "تفاصيل إضافية عن البضاعة"
+    override val cargoDescriptionPlaceholder = "مثال: 3 أطنان من البطاطس معبأة في أكياس"
     override val weightUnitLabel = "وحدة الوزن"
     override val cargoWeightInputLabel = "الوزن"
     override val dimensionsOptionalLabel = "الأبعاد أو الحجم (اختياري)"
@@ -316,4 +316,15 @@ object ArabicStrings : AppStrings {
         ReportReason.SUSPICIOUS_CONTACT to "رقم هاتف أو سلوك مشبوه",
         ReportReason.INAPPROPRIATE to "محتوى غير لائق"
     )
+
+    override fun cargoDescriptionExample(type: CargoType): String = when (type) {
+        CargoType.PALLETS -> "مثال: 12 طبلية من البضائع المعبأة والمغلفة بإحكام"
+        CargoType.FOOD_PRODUCTS -> "مثال: 200 صندوق من المواد الغذائية المعلبة جاهزة للشحن"
+        CargoType.AGRICULTURAL -> "مثال: 3 أطنان من البطاطس معبأة في أكياس"
+        CargoType.CONSTRUCTION -> "مثال: 5 أطنان من الإسمنت والحديد المسلح"
+        CargoType.FURNITURE -> "مثال: أثاث منزلي كامل مغلف بالكرتون لحماية إضافية"
+        CargoType.TEXTILES -> "مثال: 40 حزمة من الأقمشة والملابس الجاهزة"
+        CargoType.INDUSTRIAL -> "مثال: آلات وقطع غيار صناعية مثبتة على طبليات"
+        CargoType.GENERAL -> "مثال: طرود وصناديق تجارية متنوعة جاهزة للنقل"
+    }
 }
