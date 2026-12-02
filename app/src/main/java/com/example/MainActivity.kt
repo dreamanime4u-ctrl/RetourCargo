@@ -602,6 +602,8 @@ fun RetourCargoApp(
                                     onDateFilterChange = viewModel::setDateFilter,
                                     onTruckTypeChange = viewModel::setTruckTypeFilter,
                                     onCargoTypeChange = viewModel::setCargoTypeFilter,
+                                    onCustomTruckTypeQueryChange = viewModel::setCustomTruckTypeQuery,
+                                    onCustomCargoTypeQueryChange = viewModel::setCustomCargoTypeQuery,
                                     onMinCapacityChange = viewModel::setMinCapacityFilter,
                                     onMaxWeightChange = viewModel::setMaxWeightFilter,
                                     onPriceRangeChange = viewModel::setPriceRangeFilter,
