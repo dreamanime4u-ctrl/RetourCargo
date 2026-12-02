@@ -96,12 +96,14 @@ object SmartMatchingEngine {
                 val matchesCustomTruckType = filter.truckType != com.example.data.model.TruckType.OTHER ||
                     containsTypeQuery(truck.customTruckType, filter.customTruckTypeQuery)
                 val matchesCargoType = filter.cargoType == null || filter.cargoType in truck.acceptedCargoTypes
+                val matchesCustomCargoType = filter.cargoType != com.example.data.model.CargoType.OTHER ||
+                    containsTypeQuery(truck.customAcceptedCargoType, filter.customCargoTypeQuery)
                 val matchesCapacity = filter.minCapacityTons == null ||
                     truck.availableCapacityTons >= filter.minCapacityTons
                 val matchesPrice = checkPriceRange(truck.askingPriceMad, filter.minPriceMad, filter.maxPriceMad)
 
                 matchesRoute && matchesDate && matchesType && matchesCustomTruckType &&
-                    matchesCargoType && matchesCapacity && matchesPrice
+                    matchesCargoType && matchesCustomCargoType && matchesCapacity && matchesPrice
             }
             .map { truck ->
                 val depFilter = filter.departureCity
