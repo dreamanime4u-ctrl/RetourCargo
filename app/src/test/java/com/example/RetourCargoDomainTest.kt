@@ -439,7 +439,8 @@ class RetourCargoDomainTest {
             contactName = "Youssef",
             phoneNumber = "0612345678",
             truckType = TruckType.OTHER,
-            customTruckType = "Plateau porte-engins"
+            customTruckType = "Plateau porte-engins",
+            customAcceptedCargoType = "Équipement médical"
         )
         assertTrue(validCustomTruck.isEmpty())
 
