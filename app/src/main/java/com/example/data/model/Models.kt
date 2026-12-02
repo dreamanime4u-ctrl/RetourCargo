@@ -244,6 +244,8 @@ data class SearchFilter(
     val specificDateIso: String? = null,
     val truckType: TruckType? = null,
     val cargoType: CargoType? = null,
+    val customTruckTypeQuery: String = "",
+    val customCargoTypeQuery: String = "",
     val minCapacityTons: Double? = null,
     val maxWeightTons: Double? = null,
     val minPriceMad: Int? = null,
