@@ -118,6 +118,8 @@ import com.example.ui.components.TactileSecondaryButton
 import com.example.ui.components.TruckListingCard
 import com.example.ui.components.TruckListingThumbnailArt
 import com.example.ui.components.WhatsApp3DButton
+import com.example.ui.components.displayCargoType
+import com.example.ui.components.displayTruckType
 import com.example.ui.components.formatFreightDate
 import com.example.ui.components.formatTons
 import com.example.ui.components.formatWeight
@@ -616,7 +618,8 @@ fun HomeScreen(
                 val activeCargo = listingsState.data.cargoRequests.filter { it.status == ListingStatus.ACTIVE }
 
                 if (activeOpportunityTab == SearchMode.TRUCKS) {
-                    if (activeTrucks.isEmpty()) {
+                    val displayedTrucks = activeTrucks.take(4)
+                    if (displayedTrucks.isEmpty()) {
                         item {
                             EmptyStateView(
                                 title = strings.emptySearchTitle,
@@ -627,7 +630,7 @@ fun HomeScreen(
                             )
                         }
                     } else {
-                        items(activeTrucks.take(3), key = { "home_truck_${it.id}" }) { truck ->
+                        items(displayedTrucks, key = { "home_truck_${it.id}" }) { truck ->
                             HomeTruckOpportunityCard(
                                 listing = truck,
                                 language = language,
@@ -640,31 +643,39 @@ fun HomeScreen(
                         }
                     }
 
-                    // Show distinct Cargo Requests preview section right below so both types remain immediately discoverable
-                    if (activeCargo.isNotEmpty()) {
+                    // Return-Trip Truck Opportunities Bonus (Truck Offers category only)
+                    val shownTruckIds = displayedTrucks.map { it.id }.toSet()
+                    val distinctReturnOpps = returnOpportunities
+                        .filter { it.listing.id !in shownTruckIds }
+                        .take(2)
+                    if (distinctReturnOpps.isNotEmpty()) {
                         item {
                             DistinctSubgroupHeader(
-                                icon = Icons.Rounded.Inventory2,
-                                title = strings.cargoRequestsSection,
-                                containerColor = OrangeContainer,
-                                contentColor = OnOrangeContainer,
+                                icon = Icons.Rounded.Autorenew,
+                                title = strings.returnTripOpportunitiesSection,
+                                containerColor = NavyContainer,
+                                contentColor = NavyPrimaryDark,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp)
                             )
                         }
-                        items(activeCargo.take(2), key = { "home_cargo_preview_${it.id}" }) { cargo ->
-                            HomeCargoOpportunityCard(
-                                request = cargo,
+                        items(distinctReturnOpps, key = { "return_opp_${it.listing.id}" }) { scored ->
+                            TruckListingCard(
+                                listing = scored.listing,
                                 language = language,
                                 strings = strings,
-                                onCallClick = { onCallPhone(cargo.phoneNumber) },
-                                onWhatsAppClick = { onWhatsAppPhone(cargo.phoneNumber) },
-                                onDetailsClick = { onOpenCargoDetail(cargo) },
+                                isFavorite = scored.listing.id in favoriteIds,
+                                isOwnListing = scored.listing.ownerId.isNotBlank() && scored.listing.ownerId == activeUser.id,
+                                matchQuality = MatchQuality.REVERSE_ROUTE_MATCH,
+                                onToggleFavorite = { onToggleFavorite(scored.listing.id, ListingCategory.TRUCK) },
+                                onCallClick = { onCallPhone(scored.listing.phoneNumber) },
+                                onWhatsAppClick = { onWhatsAppPhone(scored.listing.phoneNumber) },
+                                onDetailsClick = { onOpenTruckDetail(scored.listing) },
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             )
                         }
                     }
                 } else {
-                    // Cargo Requests Tab Selected: Direct publish shortcut + Cargo Request Cards
+                    // Cargo Requests Tab Selected: Direct publish shortcut + Cargo Request Cards ONLY
                     item {
                         Box(
                             modifier = Modifier
@@ -683,7 +694,8 @@ fun HomeScreen(
                         }
                     }
 
-                    if (activeCargo.isEmpty()) {
+                    val displayedCargo = activeCargo.take(4)
+                    if (displayedCargo.isEmpty()) {
                         item {
                             EmptyStateView(
                                 title = strings.emptySearchTitle,
@@ -694,7 +706,7 @@ fun HomeScreen(
                             )
                         }
                     } else {
-                        items(activeCargo.take(3), key = { "home_cargo_${it.id}" }) { cargo ->
+                        items(displayedCargo, key = { "home_cargo_${it.id}" }) { cargo ->
                             HomeCargoOpportunityCard(
                                 request = cargo,
                                 language = language,
@@ -705,61 +717,6 @@ fun HomeScreen(
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             )
                         }
-                    }
-
-                    if (activeTrucks.isNotEmpty()) {
-                        item {
-                            DistinctSubgroupHeader(
-                                icon = Icons.Rounded.LocalShipping,
-                                title = strings.availableTrucksSection,
-                                containerColor = NavyContainer,
-                                contentColor = NavyPrimaryDark,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp)
-                            )
-                        }
-                        items(activeTrucks.take(2), key = { "home_truck_preview_${it.id}" }) { truck ->
-                            HomeTruckOpportunityCard(
-                                listing = truck,
-                                language = language,
-                                strings = strings,
-                                onCallClick = { onCallPhone(truck.phoneNumber) },
-                                onWhatsAppClick = { onWhatsAppPhone(truck.phoneNumber) },
-                                onDetailsClick = { onOpenTruckDetail(truck) },
-                                modifier = Modifier.padding(horizontal = 14.dp)
-                            )
-                        }
-                    }
-                }
-
-                // Return-Trip Opportunities Bonus
-                val shownTruckIds = activeTrucks.take(3).map { it.id }.toSet()
-                val distinctReturnOpps = returnOpportunities
-                    .filter { it.listing.id !in shownTruckIds }
-                    .take(2)
-                if (distinctReturnOpps.isNotEmpty()) {
-                    item {
-                        DistinctSubgroupHeader(
-                            icon = Icons.Rounded.Autorenew,
-                            title = strings.returnTripOpportunitiesSection,
-                            containerColor = NavyContainer,
-                            contentColor = NavyPrimaryDark,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp)
-                        )
-                    }
-                    items(distinctReturnOpps, key = { "return_opp_${it.listing.id}" }) { scored ->
-                        TruckListingCard(
-                            listing = scored.listing,
-                            language = language,
-                            strings = strings,
-                            isFavorite = scored.listing.id in favoriteIds,
-                            isOwnListing = scored.listing.ownerId.isNotBlank() && scored.listing.ownerId == activeUser.id,
-                            matchQuality = MatchQuality.REVERSE_ROUTE_MATCH,
-                            onToggleFavorite = { onToggleFavorite(scored.listing.id, ListingCategory.TRUCK) },
-                            onCallClick = { onCallPhone(scored.listing.phoneNumber) },
-                            onWhatsAppClick = { onWhatsAppPhone(scored.listing.phoneNumber) },
-                            onDetailsClick = { onOpenTruckDetail(scored.listing) },
-                            modifier = Modifier.padding(horizontal = 14.dp)
-                        )
                     }
                 }
 
@@ -1397,10 +1354,10 @@ private fun HomeTruckOpportunityCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "${strings.capacityPrefix} ${formatTons(listing.availableCapacityTons, strings)}",
+                            text = "${strings.capacityPrefix} ${formatTons(listing.availableCapacityTons, strings)} • ${listing.displayTruckType(strings)}",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                             color = NavyPrimaryDark,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -1571,10 +1528,10 @@ private fun HomeCargoOpportunityCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "${strings.weightPrefix} ${formatWeight(request.weightValue, request.weightUnit, strings)} • ${strings.cargoTypeName(request.cargoType)}",
+                            text = "${strings.weightPrefix} ${formatWeight(request.weightValue, request.weightUnit, strings)} • ${request.displayCargoType(strings)}",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                             color = NavyPrimaryDark,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }

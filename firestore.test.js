@@ -410,14 +410,19 @@ test("User subcollections (favorites, blocked_users, notifications): strict owne
 
 test("Reviews, reports, and custom cities enforce existence, bounds, and privacy", async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().collection("truck_listings").doc("truck_real").set(validTruckPayload(ALICE_UID));
+    await ctx.firestore().collection("truck_listings").doc("truck_real").set(
+      validTruckPayload(ALICE_UID, { status: "completed" })
+    );
+    await ctx.firestore().collection("truck_listings").doc("truck_active").set(
+      validTruckPayload(ALICE_UID, { status: "active" })
+    );
   });
 
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const ts = pastDate(2000);
 
-  // Review targeting existing listing by non-owner succeeds
+  // Review targeting existing completed listing by non-owner succeeds
   await assertSucceeds(
     bobDb.collection("reviews").doc("rev_1").set({
       targetUserId: ALICE_UID,
@@ -427,6 +432,51 @@ test("Reviews, reports, and custom cities enforce existence, bounds, and privacy
       listingId: "truck_real",
       rating: 5,
       comment: "Excellent ponctualite et service fiable.",
+      visibility: "public",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  // Review targeting active (non-completed) listing denied
+  await assertFails(
+    bobDb.collection("reviews").doc("rev_active").set({
+      targetUserId: ALICE_UID,
+      targetRole: "DRIVER",
+      authorId: BOB_UID,
+      authorName: "Bob Shipper",
+      listingId: "truck_active",
+      rating: 5,
+      comment: "Cannot review an active listing",
+      visibility: "public",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  // Review with targetUserId not matching listing ownerId denied
+  await assertFails(
+    bobDb.collection("reviews").doc("rev_wrong_target").set({
+      targetUserId: ADMIN_UID,
+      targetRole: "DRIVER",
+      authorId: BOB_UID,
+      authorName: "Bob Shipper",
+      listingId: "truck_real",
+      rating: 5,
+      comment: "Wrong target user",
+      visibility: "public",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  // Listing owner attempting to review their own listing denied
+  await assertFails(
+    aliceDb.collection("reviews").doc("rev_owner_spoof").set({
+      targetUserId: BOB_UID,
+      targetRole: "CARGO_OWNER",
+      authorId: ALICE_UID,
+      authorName: "Alice",
+      listingId: "truck_real",
+      rating: 5,
+      comment: "Owner cannot review own listing",
       visibility: "public",
       createdAt: ts,
       updatedAt: ts,
@@ -620,4 +670,69 @@ test("Anonymous auth users can browse, publish with Moroccan phone, manage own a
     })
   );
 });
+
+test("Cross-device sync: Phone 1 publishes active truck/cargo listings and Phone 2 reads them ordered by createdAt", async () => {
+  const PHONE1_UID = "phone1_brother_uid";
+  const PHONE2_UID = "phone2_viewer_uid";
+
+  const phone1Db = testEnv
+    .authenticatedContext(PHONE1_UID, { firebase: { sign_in_provider: "google.com" } })
+    .firestore();
+  const phone2Db = testEnv
+    .authenticatedContext(PHONE2_UID, { firebase: { sign_in_provider: "anonymous" } })
+    .firestore();
+
+  // Phone 1 publishes an "Offer a Truck" listing and a "Cargo Request"
+  await assertSucceeds(
+    phone1Db.collection("truck_listings").doc("brother_truck_1").set(
+      validTruckPayload(PHONE1_UID, {
+        driverName: "Brother Driver",
+        phoneNumber: "+212611223344",
+        status: "active",
+      })
+    )
+  );
+  await assertSucceeds(
+    phone1Db.collection("cargo_requests").doc("brother_cargo_1").set(
+      validCargoPayload(PHONE1_UID, {
+        ownerName: "Brother Shipper",
+        phoneNumber: "+212655443322",
+        status: "active",
+      })
+    )
+  );
+  // Seed a completed listing that should NOT be returned by active feed query
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("truck_listings").doc("brother_completed_truck").set(
+      validTruckPayload(PHONE1_UID, { status: "completed" })
+    );
+  });
+
+  // Phone 2 queries active truck_listings and active cargo_requests (single-field and composite-ordered)
+  const truckFeed = await assertSucceeds(
+    phone2Db.collection("truck_listings")
+      .where("status", "==", "active")
+      .orderBy("createdAt", "desc")
+      .limit(20)
+      .get()
+  );
+  const cargoFeed = await assertSucceeds(
+    phone2Db.collection("cargo_requests")
+      .where("status", "==", "active")
+      .orderBy("createdAt", "desc")
+      .limit(20)
+      .get()
+  );
+
+  if (truckFeed.size !== 1 || truckFeed.docs[0].id !== "brother_truck_1") {
+    throw new Error(`Expected Phone 2 to see brother_truck_1, got ${truckFeed.docs.map((d) => d.id)}`);
+  }
+  if (truckFeed.docs[0].data().ownerId !== PHONE1_UID || truckFeed.docs[0].data().phoneNumber !== "+212611223344") {
+    throw new Error("Expected Phone 2 to receive Phone 1's ownerId and phoneNumber");
+  }
+  if (cargoFeed.size !== 1 || cargoFeed.docs[0].id !== "brother_cargo_1") {
+    throw new Error(`Expected Phone 2 to see brother_cargo_1, got ${cargoFeed.docs.map((d) => d.id)}`);
+  }
+});
+
 

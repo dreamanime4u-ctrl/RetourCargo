@@ -49,9 +49,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -62,13 +64,40 @@ data class ListingsBundle(
     val cargoRequests: List<CargoRequest>
 )
 
+data class AuthSessionSnapshot(
+    val uid: String,
+    val isAnonymous: Boolean,
+    val isPhoneVerified: Boolean
+)
+
+private fun FirebaseUser.toSessionSnapshot(): AuthSessionSnapshot =
+    AuthSessionSnapshot(
+        uid = uid,
+        isAnonymous = isAnonymous,
+        isPhoneVerified = !phoneNumber.isNullOrBlank()
+    )
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class RetourCargoViewModel(
-    private val repository: FirestoreMarketplaceRepository,
-    private val auth: FirebaseAuth = Firebase.auth,
-    connectivityObserver: ConnectivityObserver,
-    private val ensureSession: suspend () -> Result<FirebaseUser> = { ensureAnonymousSession(auth) }
+    private val repository: com.example.data.repository.MarketplaceRepository,
+    private val auth: FirebaseAuth? = null,
+    onlineFlow: Flow<Boolean>,
+    sessionFlow: Flow<AuthSessionSnapshot?>,
+    private val ensureSession: suspend () -> Result<AuthSessionSnapshot>
 ) : ViewModel() {
+
+    constructor(
+        repository: FirestoreMarketplaceRepository,
+        auth: FirebaseAuth = Firebase.auth,
+        connectivityObserver: ConnectivityObserver,
+        ensureSession: suspend () -> Result<FirebaseUser> = { ensureAnonymousSession(auth) }
+    ) : this(
+        repository = repository,
+        auth = auth,
+        onlineFlow = connectivityObserver.observeIsOnline(),
+        sessionFlow = auth.authStateFlow().map { it?.toSessionSnapshot() },
+        ensureSession = { ensureSession().map { it.toSessionSnapshot() } }
+    )
 
     private val sampleTrucks: List<TruckListing> = SampleListingsData.initialTruckListings()
     private val sampleCargo: List<CargoRequest> = SampleListingsData.initialCargoRequests()
@@ -86,19 +115,36 @@ class RetourCargoViewModel(
     }
 
     private val _authTrigger = MutableStateFlow(0)
+    private val _syncRetryTrigger = MutableStateFlow(0)
 
     val currentFirebaseUser: StateFlow<FirebaseUser?> =
-        combine(auth.authStateFlow(), _authTrigger) { user, _ -> user ?: auth.currentUser }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.Eagerly,
-                initialValue = auth.currentUser
-            )
+        if (auth != null) {
+            combine(auth.authStateFlow(), _authTrigger) { user, _ -> user ?: auth.currentUser }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.Eagerly,
+                    initialValue = auth.currentUser
+                )
+        } else {
+            MutableStateFlow<FirebaseUser?>(null).asStateFlow()
+        }
+
+    private val currentSession: StateFlow<AuthSessionSnapshot?> =
+        combine(sessionFlow, _authTrigger) { session, _ ->
+            session ?: auth?.currentUser?.toSessionSnapshot()
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = auth?.currentUser?.toSessionSnapshot()
+        )
+
+    private val activeSessionFlow: Flow<AuthSessionSnapshot?> =
+        combine(currentSession, _syncRetryTrigger) { session, _ -> session }
 
     private val _profileReadyUid = MutableStateFlow<String?>(null)
     val profileReadyUid: StateFlow<String?> = _profileReadyUid.asStateFlow()
 
-    val isOnline: StateFlow<Boolean> = connectivityObserver.observeIsOnline()
+    val isOnline: StateFlow<Boolean> = onlineFlow
         .catch { emit(true) }
         .stateIn(
             scope = viewModelScope,
@@ -107,25 +153,25 @@ class RetourCargoViewModel(
         )
 
     val showDemoListings: StateFlow<Boolean> = repository.showDemoListings
-        .catch { emit(true) }
+        .catch { emit(false) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = true
+            initialValue = false
         )
 
-    private val activeUserFlow: Flow<UserAccount> = currentFirebaseUser.flatMapLatest { fbUser ->
-        if (fbUser == null) {
+    private val activeUserFlow: Flow<UserAccount> = activeSessionFlow.flatMapLatest { session ->
+        if (session == null) {
             flowOf(UserAccount(id = "", isLoggedIn = false, isAnonymous = true))
         } else {
             repository.appPreferences
                 .map { it.activeUser }
                 .rethrowOnlyPureCancellation(
                     UserAccount(
-                        id = fbUser.uid,
+                        id = session.uid,
                         isLoggedIn = true,
-                        isAnonymous = fbUser.isAnonymous,
-                        isPhoneVerified = !fbUser.phoneNumber.isNullOrBlank()
+                        isAnonymous = session.isAnonymous,
+                        isPhoneVerified = session.isPhoneVerified
                     )
                 )
         }
@@ -140,7 +186,7 @@ class RetourCargoViewModel(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = AppPreferences(
-            activeUser = auth.currentUser?.let {
+            activeUser = auth?.currentUser?.let {
                 UserAccount(
                     id = it.uid,
                     isLoggedIn = true,
@@ -151,9 +197,9 @@ class RetourCargoViewModel(
         )
     )
 
-    val availableCities: StateFlow<List<MoroccanCity>> = currentFirebaseUser
-        .flatMapLatest { fbUser ->
-            if (fbUser == null) {
+    val availableCities: StateFlow<List<MoroccanCity>> = activeSessionFlow
+        .flatMapLatest { session ->
+            if (session == null) {
                 flowOf(MoroccanCitiesData.allCities)
             } else {
                 repository.availableCities.rethrowOnlyPureCancellation(MoroccanCitiesData.allCities)
@@ -165,9 +211,9 @@ class RetourCargoViewModel(
             initialValue = MoroccanCitiesData.allCities
         )
 
-    val favoriteIds: StateFlow<Set<String>> = currentFirebaseUser
-        .flatMapLatest { fbUser ->
-            if (fbUser == null) {
+    val favoriteIds: StateFlow<Set<String>> = activeSessionFlow
+        .flatMapLatest { session ->
+            if (session == null) {
                 flowOf(emptySet())
             } else {
                 repository.favoriteIds.rethrowOnlyPureCancellation(emptySet())
@@ -179,9 +225,9 @@ class RetourCargoViewModel(
             initialValue = emptySet()
         )
 
-    val blockedIds: StateFlow<Set<String>> = currentFirebaseUser
-        .flatMapLatest { fbUser ->
-            if (fbUser == null) {
+    val blockedIds: StateFlow<Set<String>> = activeSessionFlow
+        .flatMapLatest { session ->
+            if (session == null) {
                 flowOf(emptySet())
             } else {
                 repository.blockedListingIds.rethrowOnlyPureCancellation(emptySet())
@@ -193,9 +239,9 @@ class RetourCargoViewModel(
             initialValue = emptySet()
         )
 
-    val notifications: StateFlow<List<AppNotificationItem>> = currentFirebaseUser
-        .flatMapLatest { fbUser ->
-            if (fbUser == null) {
+    val notifications: StateFlow<List<AppNotificationItem>> = activeSessionFlow
+        .flatMapLatest { session ->
+            if (session == null) {
                 flowOf(emptyList())
             } else {
                 repository.notifications.rethrowOnlyPureCancellation(emptyList())
@@ -207,9 +253,9 @@ class RetourCargoViewModel(
             initialValue = emptyList()
         )
 
-    val reviews: StateFlow<List<TransportReview>> = currentFirebaseUser
-        .flatMapLatest { fbUser ->
-            if (fbUser == null) {
+    val reviews: StateFlow<List<TransportReview>> = activeSessionFlow
+        .flatMapLatest { session ->
+            if (session == null) {
                 flowOf(emptyList())
             } else {
                 repository.reviews.rethrowOnlyPureCancellation(emptyList())
@@ -225,38 +271,64 @@ class RetourCargoViewModel(
     val hasMoreCargo: StateFlow<Boolean> = repository.hasMoreCargo
 
     private val isRefreshing = MutableStateFlow(false)
-    private val loadError = MutableStateFlow<String?>(null)
+    private val _truckSyncError = MutableStateFlow<String?>(null)
+    private val _cargoSyncError = MutableStateFlow<String?>(null)
+    private val _refreshError = MutableStateFlow<String?>(null)
 
-    private val liveTrucksFlow: Flow<List<TruckListing>> = currentFirebaseUser.flatMapLatest { fbUser ->
-        if (fbUser == null) {
+    val syncErrorMessage: StateFlow<String?> = combine(
+        _truckSyncError,
+        _cargoSyncError,
+        _refreshError
+    ) { truckErr, cargoErr, refreshErr ->
+        truckErr ?: cargoErr ?: refreshErr
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = null
+    )
+
+    private val liveTrucksFlow: Flow<List<TruckListing>> = activeSessionFlow.flatMapLatest { session ->
+        if (session == null) {
+            _truckSyncError.value = null
             flowOf(emptyList())
         } else {
             repository.activeTruckListings
+                .onEach { _truckSyncError.value = null }
                 .rethrowOnlyPureCancellation(emptyList()) { err ->
-                    loadError.value = friendlyFirestoreErrorMessage(err, stringsFor(appPreferences.value.language))
+                    _truckSyncError.value = friendlyFirestoreErrorMessage(
+                        err,
+                        stringsFor(appPreferences.value.language)
+                    )
                 }
         }
     }
 
-    private val liveCargoFlow: Flow<List<CargoRequest>> = currentFirebaseUser.flatMapLatest { fbUser ->
-        if (fbUser == null) {
+    private val liveCargoFlow: Flow<List<CargoRequest>> = activeSessionFlow.flatMapLatest { session ->
+        if (session == null) {
+            _cargoSyncError.value = null
             flowOf(emptyList())
         } else {
             repository.activeCargoRequests
+                .onEach { _cargoSyncError.value = null }
                 .rethrowOnlyPureCancellation(emptyList()) { err ->
-                    loadError.value = friendlyFirestoreErrorMessage(err, stringsFor(appPreferences.value.language))
+                    _cargoSyncError.value = friendlyFirestoreErrorMessage(
+                        err,
+                        stringsFor(appPreferences.value.language)
+                    )
                 }
         }
     }
 
     private val combinedTrucksFlow: Flow<List<TruckListing>> =
         combine(liveTrucksFlow, showDemoListings) { live, showDemo ->
-            if (showDemo) (live + sampleTrucks).distinctBy { it.id } else live
+            val sortedLive = live.sortedByDescending { it.createdAtMillis }
+            if (showDemo) (sortedLive + sampleTrucks).distinctBy { it.id } else sortedLive
         }
 
     private val combinedCargoFlow: Flow<List<CargoRequest>> =
         combine(liveCargoFlow, showDemoListings) { live, showDemo ->
-            if (showDemo) (live + sampleCargo).distinctBy { it.id } else live
+            val sortedLive = live.sortedByDescending { it.createdAtMillis }
+            if (showDemo) (sortedLive + sampleCargo).distinctBy { it.id } else sortedLive
         }
 
     val listingsState: StateFlow<UiState<ListingsBundle>> =
@@ -265,7 +337,7 @@ class RetourCargoViewModel(
             combinedCargoFlow,
             blockedIds,
             isRefreshing,
-            loadError
+            syncErrorMessage
         ) { trucks, cargo, blocked, refreshing, error ->
             val visibleTrucks = trucks.filter { it.id !in blocked }
             val visibleCargo = cargo.filter { it.id !in blocked }
@@ -337,8 +409,8 @@ class RetourCargoViewModel(
 
     // Strictly owned by current authenticated UID — never sample listings
     val myTruckListings: StateFlow<List<TruckListing>> =
-        currentFirebaseUser.flatMapLatest { fbUser ->
-            if (fbUser == null) {
+        activeSessionFlow.flatMapLatest { session ->
+            if (session == null) {
                 flowOf(emptyList())
             } else {
                 repository.myTruckListings.rethrowOnlyPureCancellation(emptyList())
@@ -350,8 +422,8 @@ class RetourCargoViewModel(
         )
 
     val myCargoRequests: StateFlow<List<CargoRequest>> =
-        currentFirebaseUser.flatMapLatest { fbUser ->
-            if (fbUser == null) {
+        activeSessionFlow.flatMapLatest { session ->
+            if (session == null) {
                 flowOf(emptyList())
             } else {
                 repository.myCargoRequests.rethrowOnlyPureCancellation(emptyList())
@@ -391,7 +463,7 @@ class RetourCargoViewModel(
 
     init {
         viewModelScope.launch {
-            currentFirebaseUser
+            currentSession
                 .map { it?.uid }
                 .distinctUntilChanged()
                 .collect { uid ->
@@ -404,7 +476,18 @@ class RetourCargoViewModel(
                     } else {
                         _profileReadyUid.value = null
                         isRefreshing.value = false
-                        loadError.value = null
+                        _truckSyncError.value = null
+                        _cargoSyncError.value = null
+                        _refreshError.value = null
+                    }
+                }
+        }
+        viewModelScope.launch {
+            isOnline
+                .drop(1)
+                .collect { online ->
+                    if (online && (currentSession.value != null || auth?.currentUser != null)) {
+                        refresh()
                     }
                 }
         }
@@ -415,35 +498,45 @@ class RetourCargoViewModel(
     }
 
     private suspend fun ensureReadyForWrite(): Result<String> {
-        val currentUser = auth.currentUser
-        if (currentUser != null) {
-            if (_profileReadyUid.value != currentUser.uid) {
+        val current = currentSession.value ?: auth?.currentUser?.toSessionSnapshot()
+        if (current != null) {
+            if (_profileReadyUid.value != current.uid) {
                 val profileRes = repository.ensureUserProfile()
                 if (profileRes.isSuccess) {
-                    _profileReadyUid.value = currentUser.uid
+                    _profileReadyUid.value = current.uid
                 }
             }
-            return Result.success(currentUser.uid)
+            return Result.success(current.uid)
         }
         val sessionRes = ensureSession()
-        val user = sessionRes.getOrElse { return Result.failure(it) }
+        val session = sessionRes.getOrElse { return Result.failure(it) }
         _authTrigger.value += 1
         val profileRes = repository.ensureUserProfile()
         if (profileRes.isSuccess) {
-            _profileReadyUid.value = user.uid
+            _profileReadyUid.value = session.uid
         }
-        return Result.success(user.uid)
+        return Result.success(session.uid)
     }
 
     fun refresh() {
         viewModelScope.launch {
-            if (auth.currentUser == null) return@launch
+            if (currentSession.value == null && auth?.currentUser == null) return@launch
             isRefreshing.value = true
-            loadError.value = null
-            runCatching {
+            _refreshError.value = null
+            _truckSyncError.value = null
+            _cargoSyncError.value = null
+            _syncRetryTrigger.value += 1
+            if (isOnline.value) {
                 repository.refreshListings()
-            }.onFailure { err ->
-                loadError.value = friendlyFirestoreErrorMessage(err, stringsFor(appPreferences.value.language))
+                    .onSuccess {
+                        _refreshError.value = null
+                    }
+                    .onFailure { err ->
+                        _refreshError.value = friendlyFirestoreErrorMessage(
+                            err,
+                            stringsFor(appPreferences.value.language)
+                        )
+                    }
             }
             isRefreshing.value = false
         }
@@ -493,7 +586,18 @@ class RetourCargoViewModel(
 
     // Search filters
     fun setSearchMode(mode: SearchMode) {
-        _searchFilter.update { it.copy(mode = mode) }
+        _searchFilter.update {
+            if (it.mode == mode) {
+                it
+            } else {
+                it.copy(
+                    mode = mode,
+                    truckType = if (mode == SearchMode.TRUCKS) it.truckType else null,
+                    minCapacityTons = if (mode == SearchMode.TRUCKS) it.minCapacityTons else null,
+                    maxWeightTons = if (mode == SearchMode.CARGO_REQUESTS) it.maxWeightTons else null
+                )
+            }
+        }
     }
 
     fun setSearchDeparture(city: MoroccanCity?) {
@@ -584,12 +688,18 @@ class RetourCargoViewModel(
         additionalInfo: String,
         driverName: String,
         companyName: String?,
-        phoneNumber: String
+        phoneNumber: String,
+        customTruckType: String = ""
     ): Result<Unit> {
         val uid = ensureReadyForWrite().getOrElse { return Result.failure(it) }
         val existing = _editingTruck.value
         val isEdit = existingId != null && existing != null
         val cleanInfo = InputSanitizer.sanitizeMultiline(additionalInfo, ListingValidator.MAX_DESCRIPTION_LEN)
+        val cleanCustomTruckType = if (truckType == TruckType.OTHER) {
+            InputSanitizer.sanitizeSingleLine(customTruckType, ListingValidator.MAX_CUSTOM_TYPE_LEN)
+        } else {
+            ""
+        }
         val listing = TruckListing(
             id = existingId ?: "truck_${UUID.randomUUID()}",
             ownerId = existing?.ownerId ?: uid,
@@ -610,7 +720,8 @@ class RetourCargoViewModel(
             phoneNumber = InputSanitizer.sanitizePhone(phoneNumber),
             isSample = false,
             status = existing?.status ?: ListingStatus.ACTIVE,
-            createdAtMillis = existing?.createdAtMillis ?: System.currentTimeMillis()
+            createdAtMillis = existing?.createdAtMillis ?: System.currentTimeMillis(),
+            customTruckType = cleanCustomTruckType
         )
         return repository.publishOrUpdateTruckListing(listing, isEdit = isEdit).also {
             if (it.isSuccess) clearEditingState()
@@ -632,12 +743,18 @@ class RetourCargoViewModel(
         isPriceNegotiable: Boolean,
         ownerName: String,
         companyName: String?,
-        phoneNumber: String
+        phoneNumber: String,
+        customCargoType: String = ""
     ): Result<Unit> {
         val uid = ensureReadyForWrite().getOrElse { return Result.failure(it) }
         val existing = _editingCargo.value
         val isEdit = existingId != null && existing != null
         val cleanDesc = InputSanitizer.sanitizeMultiline(cargoDescription, ListingValidator.MAX_DESCRIPTION_LEN)
+        val cleanCustomCargoType = if (cargoType == CargoType.OTHER) {
+            InputSanitizer.sanitizeSingleLine(customCargoType, ListingValidator.MAX_CUSTOM_TYPE_LEN)
+        } else {
+            ""
+        }
         val request = CargoRequest(
             id = existingId ?: "cargo_${UUID.randomUUID()}",
             ownerId = existing?.ownerId ?: uid,
@@ -659,7 +776,8 @@ class RetourCargoViewModel(
             phoneNumber = InputSanitizer.sanitizePhone(phoneNumber),
             isSample = false,
             status = existing?.status ?: ListingStatus.ACTIVE,
-            createdAtMillis = existing?.createdAtMillis ?: System.currentTimeMillis()
+            createdAtMillis = existing?.createdAtMillis ?: System.currentTimeMillis(),
+            customCargoType = cleanCustomCargoType
         )
         return repository.publishOrUpdateCargoRequest(request, isEdit = isEdit).also {
             if (it.isSuccess) clearEditingState()

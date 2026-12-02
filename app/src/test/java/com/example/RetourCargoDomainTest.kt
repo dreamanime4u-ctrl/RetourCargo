@@ -11,10 +11,16 @@ import com.example.data.model.TruckType
 import com.example.data.model.WeightUnit
 import com.example.data.sample.MoroccanCitiesData
 import com.example.data.sample.SampleListingsData
+import com.example.data.model.CargoRequest
+import com.example.data.model.ListingStatus
+import com.example.data.model.TruckListing
+import com.example.data.remote.FirestoreMappers
 import com.example.domain.InputSanitizer
 import com.example.domain.ListingValidator
 import com.example.domain.SmartMatchingEngine
 import com.example.domain.ValidationError
+import com.example.ui.components.displayCargoType
+import com.example.ui.components.displayTruckType
 import com.example.ui.localization.stringsFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -293,5 +299,148 @@ class RetourCargoDomainTest {
         )
         assertEquals(ValidationError.REQUIRED_NAME, missingContactCargo["name"])
         assertEquals(ValidationError.INVALID_PHONE, missingContactCargo["phone"])
+    }
+
+    @Test
+    fun otherTruckTypeAndOtherCargoTypeRequireCustomInputAndRoundTripCleanly() {
+        val casa = MoroccanCitiesData.findById("casablanca")!!
+        val rabat = MoroccanCitiesData.findById("rabat")!!
+        val today = SampleListingsData.dateOffsetIso(0)
+        val tomorrow = SampleListingsData.dateOffsetIso(1)
+
+        // Blank custom truck type fails when TruckType.OTHER is selected
+        val missingCustomTruck = ListingValidator.validateTruckListing(
+            departureCity = casa,
+            destinationCity = rabat,
+            travelDateIso = today,
+            capacityText = "8",
+            acceptedCargoTypes = setOf(CargoType.GENERAL),
+            availableSpace = "Half trailer",
+            priceText = "2000",
+            isNegotiable = true,
+            contactName = "Youssef",
+            phoneNumber = "0612345678",
+            truckType = TruckType.OTHER,
+            customTruckType = "   "
+        )
+        assertEquals(ValidationError.REQUIRED_CUSTOM_TRUCK_TYPE, missingCustomTruck["customTruckType"])
+
+        val validCustomTruck = ListingValidator.validateTruckListing(
+            departureCity = casa,
+            destinationCity = rabat,
+            travelDateIso = today,
+            capacityText = "8",
+            acceptedCargoTypes = setOf(CargoType.GENERAL, CargoType.OTHER),
+            availableSpace = "Half trailer",
+            priceText = "2000",
+            isNegotiable = true,
+            contactName = "Youssef",
+            phoneNumber = "0612345678",
+            truckType = TruckType.OTHER,
+            customTruckType = "Plateau porte-engins"
+        )
+        assertTrue(validCustomTruck.isEmpty())
+
+        // Blank custom cargo type fails when CargoType.OTHER is selected
+        val missingCustomCargo = ListingValidator.validateCargoRequest(
+            pickupCity = casa,
+            destinationCity = rabat,
+            cargoDescription = "Medical lab equipment",
+            weightText = "2.5",
+            weightUnit = WeightUnit.TONS,
+            pickupDateIso = today,
+            deliveryDateIso = tomorrow,
+            budgetText = "",
+            isNegotiable = true,
+            contactName = "Salma",
+            phoneNumber = "0612345678",
+            cargoType = CargoType.OTHER,
+            customCargoType = ""
+        )
+        assertEquals(ValidationError.REQUIRED_CUSTOM_CARGO_TYPE, missingCustomCargo["customCargoType"])
+
+        val validCustomCargo = ListingValidator.validateCargoRequest(
+            pickupCity = casa,
+            destinationCity = rabat,
+            cargoDescription = "Medical lab equipment",
+            weightText = "2.5",
+            weightUnit = WeightUnit.TONS,
+            pickupDateIso = today,
+            deliveryDateIso = tomorrow,
+            budgetText = "",
+            isNegotiable = true,
+            contactName = "Salma",
+            phoneNumber = "0612345678",
+            cargoType = CargoType.OTHER,
+            customCargoType = "Équipement médical fragile"
+        )
+        assertTrue(validCustomCargo.isEmpty())
+
+        // Firestore mapper encodes custom truck/cargo compatibly with firestore.rules
+        val truck = TruckListing(
+            id = "t_other",
+            ownerId = "uid_1",
+            departureCity = casa,
+            destinationCity = rabat,
+            travelDateIso = today,
+            truckType = TruckType.OTHER,
+            availableCapacityTons = 8.0,
+            acceptedCargoTypes = setOf(CargoType.OTHER),
+            availableSpaceDescription = "Full bed",
+            askingPriceMad = 2200,
+            isPriceNegotiable = true,
+            additionalInfoAr = "ملاحظات إضافية",
+            additionalInfoFr = "Notes supplémentaires",
+            driverName = "Youssef",
+            companyName = null,
+            phoneNumber = "0612345678",
+            status = ListingStatus.ACTIVE,
+            customTruckType = "Porte-engins"
+        )
+        val truckMap = FirestoreMappers.truckToCreateMap(truck, "uid_1")
+        assertEquals("other", truckMap["truckType"])
+        val encodedInfoFr = truckMap["additionalInfoFr"] as String
+        assertTrue(encodedInfoFr.length <= 1000)
+        val (decodedTruckType, decodedNotesFr) = FirestoreMappers.extractCustomPrefix("[[custom_truck_type:", encodedInfoFr)
+        assertEquals("Porte-engins", decodedTruckType)
+        assertEquals("Notes supplémentaires", decodedNotesFr)
+
+        val cargo = CargoRequest(
+            id = "c_other",
+            ownerId = "uid_2",
+            pickupCity = casa,
+            destinationCity = rabat,
+            cargoType = CargoType.OTHER,
+            cargoDescriptionAr = "أجهزة مخبرية",
+            cargoDescriptionFr = "Appareils de laboratoire",
+            weightValue = 2.5,
+            weightUnit = WeightUnit.TONS,
+            dimensionsOrVolume = "2x2m",
+            preferredPickupDateIso = today,
+            preferredDeliveryDateIso = tomorrow,
+            budgetMad = 1800,
+            isPriceNegotiable = true,
+            ownerName = "Salma",
+            companyName = null,
+            phoneNumber = "0612345678",
+            status = ListingStatus.ACTIVE,
+            customCargoType = "Matériel solaire"
+        )
+        val cargoMap = FirestoreMappers.cargoToCreateMap(cargo, "uid_2")
+        // Maps to 'general' to stay compliant with firestore.rules enum allow-list
+        assertEquals("general", cargoMap["cargoType"])
+        val encodedDescAr = cargoMap["cargoDescriptionAr"] as String
+        assertTrue(encodedDescAr.length in 1..1000)
+        val (decodedCargoType, decodedDescAr) = FirestoreMappers.extractCustomPrefix("[[other_cargo_type:", encodedDescAr)
+        assertEquals("Matériel solaire", decodedCargoType)
+        assertEquals("أجهزة مخبرية", decodedDescAr)
+
+        // Display helpers prioritize custom type text when OTHER is selected
+        val ar = stringsFor(AppLanguage.ARABIC)
+        val fr = stringsFor(AppLanguage.FRENCH)
+        assertEquals("Porte-engins", truck.displayTruckType(fr))
+        assertEquals("Matériel solaire", cargo.displayCargoType(ar))
+        assertEquals(ar.truckTypeName(TruckType.REFRIGERATED), truck.copy(truckType = TruckType.REFRIGERATED, customTruckType = "").displayTruckType(ar))
+        assertEquals(fr.cargoTypeName(CargoType.PALLETS), cargo.copy(cargoType = CargoType.PALLETS, customCargoType = "").displayCargoType(fr))
     }
 }

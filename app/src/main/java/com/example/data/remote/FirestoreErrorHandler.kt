@@ -92,6 +92,8 @@ fun friendlyFirestoreErrorMessage(throwable: Throwable, strings: AppStrings): St
             strings.cloudQuotaExceededError
         firestoreException?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED ->
             strings.cloudPermissionDeniedError
+        firestoreException?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION ->
+            "${strings.cloudSyncFailedError} [FAILED_PRECONDITION]"
         firestoreException?.code == FirebaseFirestoreException.Code.UNAVAILABLE ->
             strings.offlineBannerMessage
         else -> strings.cloudSyncFailedError

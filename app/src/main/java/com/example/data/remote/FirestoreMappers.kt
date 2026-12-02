@@ -25,6 +25,49 @@ import com.google.firebase.firestore.FieldValue
 
 object FirestoreMappers {
 
+    private const val CUSTOM_TRUCK_TYPE_PREFIX = "[[custom_truck_type:"
+    private const val CUSTOM_CARGO_TYPE_PREFIX = "[[other_cargo_type:"
+    private const val CUSTOM_MARKER_SUFFIX = "]]"
+
+    internal fun sanitizeCustomTypeLabel(raw: String): String {
+        return InputSanitizer.sanitizeSingleLine(raw, ListingValidator.MAX_CUSTOM_TYPE_LEN)
+            .replace("[[", "")
+            .replace("]]", "")
+            .trim()
+    }
+
+    internal fun encodeTextWithCustomPrefix(
+        prefix: String,
+        customValue: String,
+        body: String,
+        maxLength: Int = ListingValidator.MAX_DESCRIPTION_LEN
+    ): String {
+        val cleanCustom = sanitizeCustomTypeLabel(customValue)
+        val cleanBody = InputSanitizer.sanitizeMultiline(body, maxLength)
+        if (cleanCustom.isEmpty()) return cleanBody
+        val header = "$prefix$cleanCustom$CUSTOM_MARKER_SUFFIX"
+        if (cleanBody.isEmpty()) return header.take(maxLength)
+        val remaining = (maxLength - header.length - 1).coerceAtLeast(0)
+        return if (remaining == 0) {
+            header.take(maxLength)
+        } else {
+            "$header\n${cleanBody.take(remaining).trimEnd()}"
+        }
+    }
+
+    internal fun extractCustomPrefix(prefix: String, raw: String): Pair<String?, String> {
+        val trimmed = raw.trimStart()
+        if (!trimmed.startsWith(prefix)) return null to raw
+        val endIdx = trimmed.indexOf(CUSTOM_MARKER_SUFFIX, startIndex = prefix.length)
+        if (endIdx < 0) return null to raw
+        val customVal = trimmed.substring(prefix.length, endIdx).trim()
+        val remainder = trimmed.substring(endIdx + CUSTOM_MARKER_SUFFIX.length)
+            .removePrefix("\r\n")
+            .removePrefix("\n")
+            .trimStart()
+        return customVal to remainder
+    }
+
     fun cityToMap(city: MoroccanCity): Map<String, Any> {
         return mapOf(
             "id" to InputSanitizer.sanitizeSingleLine(city.id, 80),
@@ -142,6 +185,16 @@ object FirestoreMappers {
     }
 
     fun truckToCreateMap(listing: TruckListing, uid: String): Map<String, Any> {
+        val encodedInfoAr = if (listing.truckType == TruckType.OTHER) {
+            encodeTextWithCustomPrefix(CUSTOM_TRUCK_TYPE_PREFIX, listing.customTruckType, listing.additionalInfoAr)
+        } else {
+            InputSanitizer.sanitizeMultiline(listing.additionalInfoAr, 1000)
+        }
+        val encodedInfoFr = if (listing.truckType == TruckType.OTHER) {
+            encodeTextWithCustomPrefix(CUSTOM_TRUCK_TYPE_PREFIX, listing.customTruckType, listing.additionalInfoFr)
+        } else {
+            InputSanitizer.sanitizeMultiline(listing.additionalInfoFr, 1000)
+        }
         val raw = mutableMapOf<String, Any?>(
             "ownerId" to uid,
             "departureCity" to cityToMap(listing.departureCity),
@@ -153,8 +206,8 @@ object FirestoreMappers {
             "availableSpaceDescription" to InputSanitizer.sanitizeSingleLine(listing.availableSpaceDescription, 300),
             "askingPriceMad" to listing.askingPriceMad,
             "priceNegotiable" to listing.isPriceNegotiable,
-            "additionalInfoAr" to InputSanitizer.sanitizeMultiline(listing.additionalInfoAr, 1000),
-            "additionalInfoFr" to InputSanitizer.sanitizeMultiline(listing.additionalInfoFr, 1000),
+            "additionalInfoAr" to encodedInfoAr,
+            "additionalInfoFr" to encodedInfoFr,
             "driverName" to InputSanitizer.sanitizeSingleLine(listing.driverName, 100),
             "companyName" to listing.companyName?.let { InputSanitizer.sanitizeSingleLine(it, 120) }?.takeIf { it.isNotBlank() },
             "phoneNumber" to ListingValidator.normalizeMoroccanPhoneToE164(listing.phoneNumber),
@@ -167,6 +220,16 @@ object FirestoreMappers {
     }
 
     fun truckToUpdateMap(listing: TruckListing): Map<String, Any> {
+        val encodedInfoAr = if (listing.truckType == TruckType.OTHER) {
+            encodeTextWithCustomPrefix(CUSTOM_TRUCK_TYPE_PREFIX, listing.customTruckType, listing.additionalInfoAr)
+        } else {
+            InputSanitizer.sanitizeMultiline(listing.additionalInfoAr, 1000)
+        }
+        val encodedInfoFr = if (listing.truckType == TruckType.OTHER) {
+            encodeTextWithCustomPrefix(CUSTOM_TRUCK_TYPE_PREFIX, listing.customTruckType, listing.additionalInfoFr)
+        } else {
+            InputSanitizer.sanitizeMultiline(listing.additionalInfoFr, 1000)
+        }
         val raw = mutableMapOf<String, Any>(
             "departureCity" to cityToMap(listing.departureCity),
             "destinationCity" to cityToMap(listing.destinationCity),
@@ -176,8 +239,8 @@ object FirestoreMappers {
             "acceptedCargoTypes" to listing.acceptedCargoTypes.map { it.key }.ifEmpty { listOf(CargoType.GENERAL.key) },
             "availableSpaceDescription" to InputSanitizer.sanitizeSingleLine(listing.availableSpaceDescription, 300),
             "priceNegotiable" to listing.isPriceNegotiable,
-            "additionalInfoAr" to InputSanitizer.sanitizeMultiline(listing.additionalInfoAr, 1000),
-            "additionalInfoFr" to InputSanitizer.sanitizeMultiline(listing.additionalInfoFr, 1000),
+            "additionalInfoAr" to encodedInfoAr,
+            "additionalInfoFr" to encodedInfoFr,
             "driverName" to InputSanitizer.sanitizeSingleLine(listing.driverName, 100),
             "phoneNumber" to ListingValidator.normalizeMoroccanPhoneToE164(listing.phoneNumber),
             "status" to listing.status.key,
@@ -198,37 +261,63 @@ object FirestoreMappers {
         val accepted = acceptedRaw.map { CargoType.fromKey(it) }.toSet().ifEmpty { setOf(CargoType.GENERAL) }
         val createdMillis = (data["createdAt"] as? Timestamp)?.toDate()?.time
             ?: System.currentTimeMillis()
+        val rawInfoAr = data["additionalInfoAr"] as? String ?: ""
+        val rawInfoFr = data["additionalInfoFr"] as? String ?: ""
+        val (customAr, cleanInfoAr) = extractCustomPrefix(CUSTOM_TRUCK_TYPE_PREFIX, rawInfoAr)
+        val (customFr, cleanInfoFr) = extractCustomPrefix(CUSTOM_TRUCK_TYPE_PREFIX, rawInfoFr)
+        val truckType = TruckType.fromKey(data["truckType"] as? String)
+        val customTruckType = if (truckType == TruckType.OTHER) {
+            (customAr ?: customFr ?: "").trim()
+        } else {
+            ""
+        }
         return TruckListing(
             id = doc.id,
             ownerId = data["ownerId"] as? String ?: "",
             departureCity = depCity,
             destinationCity = destCity,
             travelDateIso = data["travelDateIso"] as? String ?: "",
-            truckType = TruckType.fromKey(data["truckType"] as? String),
+            truckType = truckType,
             availableCapacityTons = (data["availableCapacityTons"] as? Number)?.toDouble() ?: 1.0,
             acceptedCargoTypes = accepted,
             availableSpaceDescription = data["availableSpaceDescription"] as? String ?: "",
             askingPriceMad = (data["askingPriceMad"] as? Number)?.toInt(),
             isPriceNegotiable = data["priceNegotiable"] as? Boolean ?: true,
-            additionalInfoAr = data["additionalInfoAr"] as? String ?: "",
-            additionalInfoFr = data["additionalInfoFr"] as? String ?: "",
+            additionalInfoAr = cleanInfoAr,
+            additionalInfoFr = cleanInfoFr,
             driverName = data["driverName"] as? String ?: "",
             companyName = data["companyName"] as? String,
             phoneNumber = data["phoneNumber"] as? String ?: "",
             isSample = false,
             status = ListingStatus.fromKey(data["status"] as? String),
-            createdAtMillis = createdMillis
+            createdAtMillis = createdMillis,
+            customTruckType = customTruckType
         )
     }
 
     fun cargoToCreateMap(request: CargoRequest, uid: String): Map<String, Any> {
+        val firestoreCargoType = if (request.cargoType == CargoType.OTHER) {
+            CargoType.GENERAL.key
+        } else {
+            request.cargoType.key
+        }
+        val encodedDescAr = if (request.cargoType == CargoType.OTHER) {
+            encodeTextWithCustomPrefix(CUSTOM_CARGO_TYPE_PREFIX, request.customCargoType, request.cargoDescriptionAr)
+        } else {
+            InputSanitizer.sanitizeMultiline(request.cargoDescriptionAr, 1000)
+        }
+        val encodedDescFr = if (request.cargoType == CargoType.OTHER) {
+            encodeTextWithCustomPrefix(CUSTOM_CARGO_TYPE_PREFIX, request.customCargoType, request.cargoDescriptionFr)
+        } else {
+            InputSanitizer.sanitizeMultiline(request.cargoDescriptionFr, 1000)
+        }
         val raw = mutableMapOf<String, Any?>(
             "ownerId" to uid,
             "pickupCity" to cityToMap(request.pickupCity),
             "destinationCity" to cityToMap(request.destinationCity),
-            "cargoType" to request.cargoType.key,
-            "cargoDescriptionAr" to InputSanitizer.sanitizeMultiline(request.cargoDescriptionAr, 1000),
-            "cargoDescriptionFr" to InputSanitizer.sanitizeMultiline(request.cargoDescriptionFr, 1000),
+            "cargoType" to firestoreCargoType,
+            "cargoDescriptionAr" to encodedDescAr,
+            "cargoDescriptionFr" to encodedDescFr,
             "weightValue" to request.weightValue,
             "weightUnit" to request.weightUnit.key,
             "dimensionsOrVolume" to InputSanitizer.sanitizeSingleLine(request.dimensionsOrVolume, 200),
@@ -248,12 +337,27 @@ object FirestoreMappers {
     }
 
     fun cargoToUpdateMap(request: CargoRequest): Map<String, Any> {
+        val firestoreCargoType = if (request.cargoType == CargoType.OTHER) {
+            CargoType.GENERAL.key
+        } else {
+            request.cargoType.key
+        }
+        val encodedDescAr = if (request.cargoType == CargoType.OTHER) {
+            encodeTextWithCustomPrefix(CUSTOM_CARGO_TYPE_PREFIX, request.customCargoType, request.cargoDescriptionAr)
+        } else {
+            InputSanitizer.sanitizeMultiline(request.cargoDescriptionAr, 1000)
+        }
+        val encodedDescFr = if (request.cargoType == CargoType.OTHER) {
+            encodeTextWithCustomPrefix(CUSTOM_CARGO_TYPE_PREFIX, request.customCargoType, request.cargoDescriptionFr)
+        } else {
+            InputSanitizer.sanitizeMultiline(request.cargoDescriptionFr, 1000)
+        }
         val raw = mutableMapOf<String, Any>(
             "pickupCity" to cityToMap(request.pickupCity),
             "destinationCity" to cityToMap(request.destinationCity),
-            "cargoType" to request.cargoType.key,
-            "cargoDescriptionAr" to InputSanitizer.sanitizeMultiline(request.cargoDescriptionAr, 1000),
-            "cargoDescriptionFr" to InputSanitizer.sanitizeMultiline(request.cargoDescriptionFr, 1000),
+            "cargoType" to firestoreCargoType,
+            "cargoDescriptionAr" to encodedDescAr,
+            "cargoDescriptionFr" to encodedDescFr,
             "weightValue" to request.weightValue,
             "weightUnit" to request.weightUnit.key,
             "dimensionsOrVolume" to InputSanitizer.sanitizeSingleLine(request.dimensionsOrVolume, 200),
@@ -278,14 +382,26 @@ object FirestoreMappers {
         val destCity = mapToCity(data["destinationCity"]) ?: return null
         val createdMillis = (data["createdAt"] as? Timestamp)?.toDate()?.time
             ?: System.currentTimeMillis()
+        val rawDescAr = data["cargoDescriptionAr"] as? String ?: ""
+        val rawDescFr = data["cargoDescriptionFr"] as? String ?: ""
+        val (customAr, cleanDescAr) = extractCustomPrefix(CUSTOM_CARGO_TYPE_PREFIX, rawDescAr)
+        val (customFr, cleanDescFr) = extractCustomPrefix(CUSTOM_CARGO_TYPE_PREFIX, rawDescFr)
+        val rawType = CargoType.fromKey(data["cargoType"] as? String)
+        val hasCustomMarker = customAr != null || customFr != null
+        val resolvedType = if (hasCustomMarker) CargoType.OTHER else rawType
+        val resolvedCustomType = if (resolvedType == CargoType.OTHER) {
+            (customAr ?: customFr ?: "").trim()
+        } else {
+            ""
+        }
         return CargoRequest(
             id = doc.id,
             ownerId = data["ownerId"] as? String ?: "",
             pickupCity = pickupCity,
             destinationCity = destCity,
-            cargoType = CargoType.fromKey(data["cargoType"] as? String),
-            cargoDescriptionAr = data["cargoDescriptionAr"] as? String ?: "",
-            cargoDescriptionFr = data["cargoDescriptionFr"] as? String ?: "",
+            cargoType = resolvedType,
+            cargoDescriptionAr = cleanDescAr,
+            cargoDescriptionFr = cleanDescFr,
             weightValue = (data["weightValue"] as? Number)?.toDouble() ?: 1.0,
             weightUnit = WeightUnit.fromKey(data["weightUnit"] as? String),
             dimensionsOrVolume = data["dimensionsOrVolume"] as? String ?: "",
@@ -298,7 +414,8 @@ object FirestoreMappers {
             phoneNumber = data["phoneNumber"] as? String ?: "",
             isSample = false,
             status = ListingStatus.fromKey(data["status"] as? String),
-            createdAtMillis = createdMillis
+            createdAtMillis = createdMillis,
+            customCargoType = resolvedCustomType
         )
     }
 

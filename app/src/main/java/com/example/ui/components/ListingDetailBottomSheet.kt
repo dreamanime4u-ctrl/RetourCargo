@@ -218,7 +218,7 @@ fun TruckDetailBottomSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            DetailInfoRow(Icons.Rounded.LocalShipping, strings.truckTypeLabel, strings.truckTypeName(listing.truckType))
+            DetailInfoRow(Icons.Rounded.LocalShipping, strings.truckTypeLabel, listing.displayTruckType(strings))
             DetailInfoRow(Icons.Rounded.Scale, strings.capacityLabel, formatTons(listing.availableCapacityTons, strings))
             DetailInfoRow(
                 Icons.Rounded.Inventory2,
@@ -329,7 +329,7 @@ fun TruckDetailBottomSheet(
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = "${strings.cargoTypeName(scored.request.cargoType)} • ${formatWeight(scored.request.weightValue, scored.request.weightUnit, strings)}",
+                                    text = "${scored.request.displayCargoType(strings)} • ${formatWeight(scored.request.weightValue, scored.request.weightUnit, strings)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -545,7 +545,7 @@ fun CargoDetailBottomSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            DetailInfoRow(Icons.Rounded.Inventory2, strings.cargoTypeLabel, strings.cargoTypeName(request.cargoType))
+            DetailInfoRow(Icons.Rounded.Inventory2, strings.cargoTypeLabel, request.displayCargoType(strings))
             DetailInfoRow(Icons.Rounded.Description, strings.cargoDescriptionLabel, request.cargoDescription(language))
             DetailInfoRow(Icons.Rounded.Scale, strings.weightLabel, formatWeight(request.weightValue, request.weightUnit, strings))
             if (request.dimensionsOrVolume.isNotBlank()) {
@@ -650,7 +650,7 @@ fun CargoDetailBottomSheet(
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = "${strings.truckTypeName(scored.listing.truckType)} • ${formatTons(scored.listing.availableCapacityTons, strings)}",
+                                    text = "${scored.listing.displayTruckType(strings)} • ${formatTons(scored.listing.availableCapacityTons, strings)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

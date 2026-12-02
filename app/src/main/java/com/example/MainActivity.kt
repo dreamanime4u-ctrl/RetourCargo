@@ -356,6 +356,7 @@ fun RetourCargoApp(
     val showDemoListings by viewModel.showDemoListings.collectAsStateWithLifecycle()
     val hasMoreTrucks by viewModel.hasMoreTrucks.collectAsStateWithLifecycle()
     val hasMoreCargo by viewModel.hasMoreCargo.collectAsStateWithLifecycle()
+    val syncErrorMessage by viewModel.syncErrorMessage.collectAsStateWithLifecycle()
     val canRequestAds by AdConsentManager.canRequestAds.collectAsStateWithLifecycle()
 
     val language = appPrefs.language
@@ -574,7 +575,8 @@ fun RetourCargoApp(
                                     authErrorMessage = authErrorMessage,
                                     isRetryingAuth = isRetryingAuth,
                                     onRetryAuth = onRetryAuth,
-                                    onFallbackGoogleSignIn = fallbackGoogleSignIn
+                                    onFallbackGoogleSignIn = fallbackGoogleSignIn,
+                                    syncErrorMessage = syncErrorMessage
                                 )
                             }
                             composable(ROUTE_SEARCH) {
@@ -618,7 +620,9 @@ fun RetourCargoApp(
                                     authErrorMessage = authErrorMessage,
                                     isRetryingAuth = isRetryingAuth,
                                     onRetryAuth = onRetryAuth,
-                                    onFallbackGoogleSignIn = fallbackGoogleSignIn
+                                    onFallbackGoogleSignIn = fallbackGoogleSignIn,
+                                    currentUserId = activeUser.id,
+                                    syncErrorMessage = syncErrorMessage
                                 )
                             }
                             composable(ROUTE_PUBLISH) {

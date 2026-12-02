@@ -162,6 +162,10 @@ object FrenchStrings : AppStrings {
     override val acceptedCargoTypesLabel = "Types de marchandises acceptés"
     override val availableSpaceInputLabel = "Espace disponible"
     override val availableSpacePlaceholder = "Ex : 24 m³ ou demi-remorque"
+    override val customTruckTypeInputLabel = "Précisez le type de camion *"
+    override val customTruckTypePlaceholder = "Ex : Camion-grue, citerne, porte-engins..."
+    override val customCargoTypeInputLabel = "Précisez le type de marchandise *"
+    override val customCargoTypePlaceholder = "Ex : Pièces auto, électronique, matériel médical..."
     override val additionalInfoInputLabel = "Informations complémentaires (optionnel)"
     override val additionalInfoPlaceholder = "Heure de départ, chargement partiel accepté..."
     override val priceOptionalLabel = "Prix en MAD"
@@ -291,6 +295,8 @@ object FrenchStrings : AppStrings {
     override val errRequiredName = "Veuillez saisir votre nom complet."
     override val errInvalidPhone = "Entrez un numéro marocain valide (ex : 0612345678 ou +212612345678)."
     override val errInvalidEmail = "Entrez un email valide ou laissez le champ vide."
+    override val errRequiredCustomTruckType = "Veuillez préciser le type de camion lorsque « Autre type de camion » est sélectionné."
+    override val errRequiredCustomCargoType = "Veuillez préciser le type de marchandise lorsque « Autre marchandise » est sélectionné."
     override val truckTypeLabels = mapOf(
         TruckType.SMALL_DELIVERY to "Petit utilitaire de livraison",
         TruckType.MEDIUM_TRUCK to "Camion moyen",
@@ -298,7 +304,7 @@ object FrenchStrings : AppStrings {
         TruckType.SEMI_TRAILER to "Semi-remorque",
         TruckType.REFRIGERATED to "Camion frigorifique",
         TruckType.FLATBED to "Camion plateau",
-        TruckType.OTHER to "Autre"
+        TruckType.OTHER to "Autre type de camion"
     )
     override val cargoTypeLabels = mapOf(
         CargoType.PALLETS to "Palettes",
@@ -308,7 +314,8 @@ object FrenchStrings : AppStrings {
         CargoType.FURNITURE to "Meubles & Électroménager",
         CargoType.TEXTILES to "Textile",
         CargoType.INDUSTRIAL to "Équipements industriels",
-        CargoType.GENERAL to "Fret général"
+        CargoType.GENERAL to "Fret général",
+        CargoType.OTHER to "Autre marchandise"
     )
     override val reportReasonLabels = mapOf(
         ReportReason.MISLEADING to "Informations inexactes ou trompeuses",
@@ -326,5 +333,6 @@ object FrenchStrings : AppStrings {
         CargoType.TEXTILES -> "Ex : 40 colis de textiles et vêtements confectionnés"
         CargoType.INDUSTRIAL -> "Ex : Équipements industriels et pièces sur palettes"
         CargoType.GENERAL -> "Ex : Colis et caisses diverses prêtes pour le transport"
+        CargoType.OTHER -> "Ex : Marchandise spécifique nécessitant une attention particulière"
     }
 }

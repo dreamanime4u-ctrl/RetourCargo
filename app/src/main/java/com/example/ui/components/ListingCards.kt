@@ -48,9 +48,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
+import com.example.data.model.CargoType
 import com.example.data.model.ListingStatus
 import com.example.data.model.MatchQuality
 import com.example.data.model.TruckListing
+import com.example.data.model.TruckType
 import com.example.ui.localization.AppStrings
 import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.NavyPrimaryDark
@@ -61,6 +63,22 @@ import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.SuccessGreenContainer
 import com.example.ui.theme.WarningAmber
 import com.example.ui.theme.WarningAmberContainer
+
+fun TruckListing.displayTruckType(strings: AppStrings): String {
+    return if (truckType == TruckType.OTHER && customTruckType.isNotBlank()) {
+        customTruckType
+    } else {
+        strings.truckTypeName(truckType)
+    }
+}
+
+fun CargoRequest.displayCargoType(strings: AppStrings): String {
+    return if (cargoType == CargoType.OTHER && customCargoType.isNotBlank()) {
+        customCargoType
+    } else {
+        strings.cargoTypeName(cargoType)
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -184,7 +202,7 @@ fun TruckListingCard(
                 )
                 SpecChip(
                     icon = Icons.Rounded.LocalShipping,
-                    text = strings.truckTypeName(listing.truckType)
+                    text = listing.displayTruckType(strings)
                 )
                 SpecChip(
                     icon = Icons.Rounded.Scale,
@@ -396,7 +414,7 @@ fun CargoRequestCard(
                 )
                 SpecChip(
                     icon = Icons.Rounded.Inventory2,
-                    text = strings.cargoTypeName(request.cargoType)
+                    text = request.displayCargoType(strings)
                 )
                 SpecChip(
                     icon = Icons.Rounded.Scale,

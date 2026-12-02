@@ -27,7 +27,7 @@ class UserPreferencesDataStore(private val context: Context) {
     }
 
     val showDemoListingsFlow: Flow<Boolean> = context.retourCargoDataStore.data.map { prefs ->
-        prefs[Keys.SHOW_DEMO_LISTINGS] ?: true
+        prefs[Keys.SHOW_DEMO_LISTINGS] ?: false
     }
 
     suspend fun setLanguage(language: AppLanguage) {

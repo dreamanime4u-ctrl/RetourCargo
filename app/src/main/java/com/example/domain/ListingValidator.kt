@@ -18,7 +18,9 @@ enum class ValidationError {
     INVALID_PRICE,
     REQUIRED_NAME,
     INVALID_PHONE,
-    INVALID_EMAIL
+    INVALID_EMAIL,
+    REQUIRED_CUSTOM_TRUCK_TYPE,
+    REQUIRED_CUSTOM_CARGO_TYPE
 }
 
 object ListingValidator {
@@ -28,6 +30,7 @@ object ListingValidator {
     const val MAX_DESCRIPTION_LEN = 1_000
     const val MAX_NAME_LEN = 100
     const val MAX_COMPANY_LEN = 120
+    const val MAX_CUSTOM_TYPE_LEN = 100
 
     private val moroccanPhoneRegex = Regex("^(\\+212|00212|0)[5-7][0-9]{8}$")
     private val moroccanE164Regex = Regex("^\\+212[5-7][0-9]{8}$")
@@ -84,7 +87,9 @@ object ListingValidator {
         priceText: String,
         isNegotiable: Boolean,
         contactName: String,
-        phoneNumber: String
+        phoneNumber: String,
+        truckType: com.example.data.model.TruckType = com.example.data.model.TruckType.MEDIUM_TRUCK,
+        customTruckType: String = ""
     ): Map<String, ValidationError> {
         val errors = mutableMapOf<String, ValidationError>()
         if (departureCity == null) {
@@ -101,6 +106,11 @@ object ListingValidator {
         }
         if (travelDateIso.isBlank()) {
             errors["date"] = ValidationError.REQUIRED_DATE
+        }
+        if (truckType == com.example.data.model.TruckType.OTHER &&
+            InputSanitizer.sanitizeSingleLine(customTruckType, MAX_CUSTOM_TYPE_LEN).isBlank()
+        ) {
+            errors["customTruckType"] = ValidationError.REQUIRED_CUSTOM_TRUCK_TYPE
         }
         val capacity = capacityText.replace(",", ".").toDoubleOrNull()
         if (capacity == null || capacity <= 0.0 || capacity > 80.0) {
@@ -141,7 +151,9 @@ object ListingValidator {
         budgetText: String,
         isNegotiable: Boolean,
         contactName: String,
-        phoneNumber: String
+        phoneNumber: String,
+        cargoType: CargoType = CargoType.PALLETS,
+        customCargoType: String = ""
     ): Map<String, ValidationError> {
         val errors = mutableMapOf<String, ValidationError>()
         if (pickupCity == null) {
@@ -155,6 +167,11 @@ object ListingValidator {
                 pickupCity.nameFr.equals(destinationCity.nameFr, ignoreCase = true))
         ) {
             errors["destination"] = ValidationError.SAME_DEPARTURE_AND_DESTINATION
+        }
+        if (cargoType == CargoType.OTHER &&
+            InputSanitizer.sanitizeSingleLine(customCargoType, MAX_CUSTOM_TYPE_LEN).isBlank()
+        ) {
+            errors["customCargoType"] = ValidationError.REQUIRED_CUSTOM_CARGO_TYPE
         }
         val cleanDesc = InputSanitizer.sanitizeMultiline(cargoDescription, MAX_DESCRIPTION_LEN)
         if (cleanDesc.isBlank()) {

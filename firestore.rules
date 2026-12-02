@@ -332,6 +332,20 @@ service cloud.firestore {
 
     // --- Transport Reviews ---
     match /reviews/{reviewId} {
+      function isValidCompletedReviewTarget(listingId, targetUserId) {
+        return (
+          exists(/databases/$(database)/documents/truck_listings/$(listingId)) &&
+          get(/databases/$(database)/documents/truck_listings/$(listingId)).data.status == 'completed' &&
+          get(/databases/$(database)/documents/truck_listings/$(listingId)).data.ownerId == targetUserId &&
+          get(/databases/$(database)/documents/truck_listings/$(listingId)).data.ownerId != request.auth.uid
+        ) || (
+          exists(/databases/$(database)/documents/cargo_requests/$(listingId)) &&
+          get(/databases/$(database)/documents/cargo_requests/$(listingId)).data.status == 'completed' &&
+          get(/databases/$(database)/documents/cargo_requests/$(listingId)).data.ownerId == targetUserId &&
+          get(/databases/$(database)/documents/cargo_requests/$(listingId)).data.ownerId != request.auth.uid
+        );
+      }
+
       allow get: if isSignedIn() && isValidId(reviewId) && (
         resource == null ||
         existing().visibility == 'public' ||
@@ -352,10 +366,7 @@ service cloud.firestore {
         incoming().keys().hasOnly(['targetUserId', 'targetRole', 'authorId', 'authorName', 'listingId', 'rating', 'comment', 'visibility', 'createdAt', 'updatedAt']) &&
         isValidReview(incoming()) &&
         isAccountNotSuspended() &&
-        (
-          exists(/databases/$(database)/documents/truck_listings/$(incoming().listingId)) ||
-          exists(/databases/$(database)/documents/cargo_requests/$(incoming().listingId))
-        );
+        isValidCompletedReviewTarget(incoming().listingId, incoming().targetUserId);
 
       allow update: if isSignedIn() &&
         isValidId(reviewId) &&

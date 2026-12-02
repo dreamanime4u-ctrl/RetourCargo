@@ -177,6 +177,10 @@ interface AppStrings {
     val acceptedCargoTypesLabel: String
     val availableSpaceInputLabel: String
     val availableSpacePlaceholder: String
+    val customTruckTypeInputLabel: String
+    val customTruckTypePlaceholder: String
+    val customCargoTypeInputLabel: String
+    val customCargoTypePlaceholder: String
     val additionalInfoInputLabel: String
     val additionalInfoPlaceholder: String
     val priceOptionalLabel: String
@@ -311,6 +315,8 @@ interface AppStrings {
     val errRequiredName: String
     val errInvalidPhone: String
     val errInvalidEmail: String
+    val errRequiredCustomTruckType: String
+    val errRequiredCustomCargoType: String
     // Enum labels
     val truckTypeLabels: Map<TruckType, String>
     val cargoTypeLabels: Map<CargoType, String>
@@ -362,6 +368,8 @@ interface AppStrings {
         ValidationError.REQUIRED_NAME -> errRequiredName
         ValidationError.INVALID_PHONE -> errInvalidPhone
         ValidationError.INVALID_EMAIL -> errInvalidEmail
+        ValidationError.REQUIRED_CUSTOM_TRUCK_TYPE -> errRequiredCustomTruckType
+        ValidationError.REQUIRED_CUSTOM_CARGO_TYPE -> errRequiredCustomCargoType
     }
 }
 

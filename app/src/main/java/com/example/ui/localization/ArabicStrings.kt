@@ -162,6 +162,10 @@ object ArabicStrings : AppStrings {
     override val acceptedCargoTypesLabel = "أنواع البضائع المقبولة"
     override val availableSpaceInputLabel = "المساحة المتاحة"
     override val availableSpacePlaceholder = "مثال: 24 م³ أو نصف مقطورة"
+    override val customTruckTypeInputLabel = "حدد نوع الشاحنة *"
+    override val customTruckTypePlaceholder = "مثال: شاحنة رافعة، صهريج، شاحنة مزدوجة..."
+    override val customCargoTypeInputLabel = "حدد نوع البضاعة *"
+    override val customCargoTypePlaceholder = "مثال: قطع غيار، أجهزة إلكترونية، مواد طبية..."
     override val additionalInfoInputLabel = "معلومات إضافية (اختياري)"
     override val additionalInfoPlaceholder = "توقيت الانطلاق، إمكانية التحميل الجزئي..."
     override val priceOptionalLabel = "السعر بالدرهم"
@@ -291,6 +295,8 @@ object ArabicStrings : AppStrings {
     override val errRequiredName = "يرجى إدخال الاسم الكامل."
     override val errInvalidPhone = "أدخل رقم هاتف مغربي صحيحاً (مثال: 0612345678 أو +212612345678)."
     override val errInvalidEmail = "أدخل بريداً إلكترونياً صحيحاً أو اتركه فارغاً."
+    override val errRequiredCustomTruckType = "يرجى تحديد نوع الشاحنة عند اختيار «نوع شاحنة آخر»."
+    override val errRequiredCustomCargoType = "يرجى تحديد نوع البضاعة عند اختيار «بضائع أخرى»."
     override val truckTypeLabels = mapOf(
         TruckType.SMALL_DELIVERY to "شاحنة توصيل صغيرة",
         TruckType.MEDIUM_TRUCK to "شاحنة متوسطة",
@@ -298,7 +304,7 @@ object ArabicStrings : AppStrings {
         TruckType.SEMI_TRAILER to "نصف مقطورة (Semi-remorque)",
         TruckType.REFRIGERATED to "شاحنة مبردة",
         TruckType.FLATBED to "شاحنة مسطحة (Plateau)",
-        TruckType.OTHER to "نوع آخر"
+        TruckType.OTHER to "نوع شاحنة آخر"
     )
     override val cargoTypeLabels = mapOf(
         CargoType.PALLETS to "بضائع على طبليات",
@@ -308,7 +314,8 @@ object ArabicStrings : AppStrings {
         CargoType.FURNITURE to "أثاث وتجهيزات",
         CargoType.TEXTILES to "نسيج",
         CargoType.INDUSTRIAL to "معدات صناعية",
-        CargoType.GENERAL to "بضائع متنوعة"
+        CargoType.GENERAL to "بضائع متنوعة",
+        CargoType.OTHER to "بضائع أخرى"
     )
     override val reportReasonLabels = mapOf(
         ReportReason.MISLEADING to "معلومات غير دقيقة أو مضللة",
@@ -326,5 +333,6 @@ object ArabicStrings : AppStrings {
         CargoType.TEXTILES -> "مثال: 40 حزمة من الأقمشة والملابس الجاهزة"
         CargoType.INDUSTRIAL -> "مثال: آلات وقطع غيار صناعية مثبتة على طبليات"
         CargoType.GENERAL -> "مثال: طرود وصناديق تجارية متنوعة جاهزة للنقل"
+        CargoType.OTHER -> "مثال: معدات أو طرود خاصة تتطلب عناية محددة"
     }
 }

@@ -237,12 +237,12 @@ class GuestFlowRobolectricTest {
                     strings = stringsFr,
                     onAddCustomCity = {},
                     onCancelEdit = {},
-                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone ->
+                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _ ->
                         submittedName = driverName
                         submittedPhone = phone
                         Result.success(Unit)
                     },
-                    onPublishOrUpdateCargo = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ ->
+                    onPublishOrUpdateCargo = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ ->
                         Result.success(Unit)
                     },
                     onNavigateToMyListings = {}
@@ -293,12 +293,12 @@ class GuestFlowRobolectricTest {
                     strings = stringsFr,
                     onAddCustomCity = {},
                     onCancelEdit = {},
-                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone ->
+                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _ ->
                         submittedName = driverName
                         submittedPhone = phone
                         Result.success(Unit)
                     },
-                    onPublishOrUpdateCargo = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ ->
+                    onPublishOrUpdateCargo = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ ->
                         Result.success(Unit)
                     },
                     onNavigateToMyListings = {}

@@ -13,7 +13,7 @@ Complete these steps before promoting a release build to Google Play Production:
 - Add those SHA-1 and SHA-256 certificates in **Firebase Console -> Project Settings -> Your Android App (`com.aistudio.retourcargo.mrk74q`)**, then download an updated `app/google-services.json` if OAuth client entries change.
 
 ## 2. Firebase Project & Backend Deployment
-- Ensure project `gen-lang-client-0333690685` is on the **Blaze (Pay-as-you-go)** plan to deploy Cloud Functions v2.
+- Ensure project `retourcargo-f54d4` is on the **Blaze (Pay-as-you-go)** plan to deploy Cloud Functions v2.
 - Deploy Firestore security rules, composite indexes, and Cloud Functions:
   ```bash
   cd functions && npm install && npm run build && cd ..

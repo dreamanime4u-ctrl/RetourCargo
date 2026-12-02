@@ -56,7 +56,8 @@ enum class CargoType(val key: String) {
     FURNITURE("furniture"),
     TEXTILES("textiles"),
     INDUSTRIAL("industrial"),
-    GENERAL("general");
+    GENERAL("general"),
+    OTHER("other");
 
     companion object {
         fun fromKey(key: String?): CargoType =
@@ -159,7 +160,8 @@ data class TruckListing(
     val phoneNumber: String,
     val isSample: Boolean = true,
     val status: ListingStatus = ListingStatus.ACTIVE,
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val customTruckType: String = ""
 ) {
     fun additionalInfo(language: AppLanguage): String = when (language) {
         AppLanguage.ARABIC -> additionalInfoAr
@@ -187,7 +189,8 @@ data class CargoRequest(
     val phoneNumber: String,
     val isSample: Boolean = true,
     val status: ListingStatus = ListingStatus.ACTIVE,
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val customCargoType: String = ""
 ) {
     val weightInTons: Double
         get() = when (weightUnit) {

@@ -31,9 +31,12 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,7 +62,7 @@ interface FreightRepository {
 
     fun loadMoreTrucks()
     fun loadMoreCargo()
-    suspend fun refreshListings()
+    suspend fun refreshListings(): Result<Unit>
     suspend fun addCustomCity(city: MoroccanCity): Result<Unit>
     suspend fun publishOrUpdateTruckListing(listing: TruckListing, isEdit: Boolean = false): Result<Unit>
     suspend fun publishOrUpdateCargoRequest(request: CargoRequest, isEdit: Boolean = false): Result<Unit>
@@ -108,16 +111,19 @@ interface TrustAndModerationRepository {
     suspend fun submitReview(review: TransportReview): Result<Unit>
 }
 
+interface MarketplaceRepository :
+    FreightRepository,
+    AuthRepository,
+    FavoritesRepository,
+    NotificationRepository,
+    TrustAndModerationRepository
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class FirestoreMarketplaceRepository(
     private val db: FirebaseFirestore,
     private val auth: FirebaseAuth = Firebase.auth,
     private val dataStore: UserPreferencesDataStore
-) : FreightRepository,
-    AuthRepository,
-    FavoritesRepository,
-    NotificationRepository,
-    TrustAndModerationRepository {
+) : MarketplaceRepository {
 
     constructor(context: Context, dataStore: UserPreferencesDataStore) : this(
         db = FirebaseFirestore.getInstance(
@@ -230,6 +236,30 @@ class FirestoreMarketplaceRepository(
                         _hasMoreTrucks.value = snap.size().toLong() >= limitCount
                         list
                     }
+                    .catch { error ->
+                        val firestoreError = generateSequence(error) { it.cause }
+                            .filterIsInstance<FirebaseFirestoreException>()
+                            .firstOrNull()
+                        if (firestoreError?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION) {
+                            handleFirestoreError(firestoreError, OperationType.LIST, "truck_listings")
+                            val fallbackLimit = maxOf(limitCount, 100L)
+                            emitAll(
+                                db.collection("truck_listings")
+                                    .whereEqualTo("status", ListingStatus.ACTIVE.key)
+                                    .limit(fallbackLimit)
+                                    .snapshots()
+                                    .map { snap ->
+                                        val list = snap.documents
+                                            .mapNotNull { FirestoreMappers.docToTruckListing(it) }
+                                            .sortedByDescending { it.createdAtMillis }
+                                        _hasMoreTrucks.value = snap.size().toLong() >= fallbackLimit
+                                        list
+                                    }
+                            )
+                        } else {
+                            throw error
+                        }
+                    }
                     .logFirestoreErrors(OperationType.LIST, "truck_listings", uid)
             }
         )
@@ -248,6 +278,30 @@ class FirestoreMarketplaceRepository(
                         val list = snap.documents.mapNotNull { FirestoreMappers.docToCargoRequest(it) }
                         _hasMoreCargo.value = snap.size().toLong() >= limitCount
                         list
+                    }
+                    .catch { error ->
+                        val firestoreError = generateSequence(error) { it.cause }
+                            .filterIsInstance<FirebaseFirestoreException>()
+                            .firstOrNull()
+                        if (firestoreError?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION) {
+                            handleFirestoreError(firestoreError, OperationType.LIST, "cargo_requests")
+                            val fallbackLimit = maxOf(limitCount, 100L)
+                            emitAll(
+                                db.collection("cargo_requests")
+                                    .whereEqualTo("status", ListingStatus.ACTIVE.key)
+                                    .limit(fallbackLimit)
+                                    .snapshots()
+                                    .map { snap ->
+                                        val list = snap.documents
+                                            .mapNotNull { FirestoreMappers.docToCargoRequest(it) }
+                                            .sortedByDescending { it.createdAtMillis }
+                                        _hasMoreCargo.value = snap.size().toLong() >= fallbackLimit
+                                        list
+                                    }
+                            )
+                        } else {
+                            throw error
+                        }
                     }
                     .logFirestoreErrors(OperationType.LIST, "cargo_requests", uid)
             }
@@ -353,18 +407,56 @@ class FirestoreMarketplaceRepository(
         _cargoPageLimit.value = (_cargoPageLimit.value + PAGE_SIZE).coerceAtMost(200L)
     }
 
-    override suspend fun refreshListings() {
-        // Real-time snapshot listeners automatically stay synchronized; trigger server ping on own profile/active feed.
-        val uid = auth.currentUser?.uid ?: return
-        runCatching {
-            db.collection("truck_listings")
+    private suspend fun fetchActiveCollectionFromServer(
+        collectionName: String,
+        limitCount: Long
+    ) {
+        try {
+            db.collection(collectionName)
                 .whereEqualTo("status", ListingStatus.ACTIVE.key)
                 .orderBy("createdAt", Query.Direction.DESCENDING)
-                .limit(_truckPageLimit.value)
-                .get()
+                .limit(limitCount)
+                .get(Source.SERVER)
                 .await()
-        }.onFailure { err ->
-            handleFirestoreError(err, OperationType.LIST, "truck_listings/$uid")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val firestoreError = generateSequence<Throwable>(e) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError?.code == FirebaseFirestoreException.Code.FAILED_PRECONDITION) {
+                handleFirestoreError(firestoreError, OperationType.LIST, collectionName)
+                db.collection(collectionName)
+                    .whereEqualTo("status", ListingStatus.ACTIVE.key)
+                    .limit(maxOf(limitCount, 100L))
+                    .get(Source.SERVER)
+                    .await()
+            } else {
+                throw e
+            }
+        }
+    }
+
+    override suspend fun refreshListings(): Result<Unit> {
+        val uid = auth.currentUser?.uid
+            ?: return Result.failure(IllegalStateException("Authenticated Firebase session required before accessing Firestore."))
+        return try {
+            coroutineScope {
+                val trucksJob = async {
+                    fetchActiveCollectionFromServer("truck_listings", _truckPageLimit.value)
+                }
+                val cargoJob = async {
+                    fetchActiveCollectionFromServer("cargo_requests", _cargoPageLimit.value)
+                }
+                trucksJob.await()
+                cargoJob.await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, "truck_listings,cargo_requests/$uid")
+            Result.failure(e)
         }
     }
 
