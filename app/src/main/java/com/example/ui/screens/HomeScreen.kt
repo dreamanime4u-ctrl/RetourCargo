@@ -822,30 +822,23 @@ private fun HomeCurvedBrandHeader(
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        text = "Retour",
+                                        text = "K",
                                         style = (if (isNarrowHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
-                                            .copy(fontWeight = FontWeight.Bold),
-                                        color = Color.White,
+                                            .copy(fontWeight = FontWeight.ExtraBold),
+                                        color = OrangeAccent,
                                         maxLines = 1,
                                         softWrap = false
                                     )
                                     Text(
-                                        text = "Cargo",
+                                        text = "ORSSA",
                                         style = (if (isNarrowHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
-                                            .copy(fontWeight = FontWeight.Bold),
-                                        color = OrangeAccent,
+                                            .copy(fontWeight = FontWeight.ExtraBold),
+                                        color = Color.White,
                                         maxLines = 1,
                                         softWrap = false
                                     )
                                 }
                             }
-                            Text(
-                                text = strings.brandTagline,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                color = Color.White.copy(alpha = 0.90f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
                     }
 
