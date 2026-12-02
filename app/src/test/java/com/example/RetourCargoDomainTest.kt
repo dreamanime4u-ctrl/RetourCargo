@@ -92,6 +92,79 @@ class RetourCargoDomainTest {
     }
 
     @Test
+    fun customTruckAndCargoTypeSearchUsesPartialCaseAndArabicNormalization() {
+        val casa = MoroccanCitiesData.findById("casablanca")!!
+        val rabat = MoroccanCitiesData.findById("rabat")!!
+        val truck = TruckListing(
+            id = "custom_truck_search",
+            departureCity = casa,
+            destinationCity = rabat,
+            travelDateIso = SampleListingsData.dateOffsetIso(0),
+            truckType = TruckType.OTHER,
+            availableCapacityTons = 10.0,
+            acceptedCargoTypes = setOf(CargoType.GENERAL),
+            availableSpaceDescription = "Plateau",
+            askingPriceMad = null,
+            driverName = "Test Driver",
+            phoneNumber = "0612345678",
+            customTruckType = "Camion frigorifique"
+        )
+        val truckResults = SmartMatchingEngine.filterAndScoreTrucks(
+            trucks = listOf(truck),
+            filter = SearchFilter(
+                truckType = TruckType.OTHER,
+                customTruckTypeQuery = "FRIGOR"
+            )
+        )
+        assertEquals(listOf("custom_truck_search"), truckResults.map { it.listing.id })
+
+        val arabicTruck = truck.copy(customTruckType = "شاحنة مُبرّدة")
+        val arabicResults = SmartMatchingEngine.filterAndScoreTrucks(
+            trucks = listOf(arabicTruck),
+            filter = SearchFilter(
+                truckType = TruckType.OTHER,
+                customTruckTypeQuery = "مبرده"
+            )
+        )
+        assertEquals(1, arabicResults.size)
+
+        val cargo = CargoRequest(
+            id = "custom_cargo_search",
+            pickupCity = casa,
+            destinationCity = rabat,
+            cargoType = CargoType.OTHER,
+            cargoDescriptionAr = "أجهزة",
+            cargoDescriptionFr = "Équipements",
+            weightValue = 2.0,
+            preferredPickupDateIso = SampleListingsData.dateOffsetIso(0),
+            preferredDeliveryDateIso = SampleListingsData.dateOffsetIso(1),
+            budgetMad = null,
+            ownerName = "Test Owner",
+            phoneNumber = "0612345678",
+            customCargoType = "Matériel solaire"
+        )
+        val cargoResults = SmartMatchingEngine.filterAndScoreCargo(
+            requests = listOf(cargo),
+            filter = SearchFilter(
+                mode = SearchMode.CARGO_REQUESTS,
+                cargoType = CargoType.OTHER,
+                customCargoTypeQuery = "SOLAIRE"
+            )
+        )
+        assertEquals(listOf("custom_cargo_search"), cargoResults.map { it.request.id })
+
+        val noCargoMatch = SmartMatchingEngine.filterAndScoreCargo(
+            requests = listOf(cargo),
+            filter = SearchFilter(
+                mode = SearchMode.CARGO_REQUESTS,
+                cargoType = CargoType.OTHER,
+                customCargoTypeQuery = "automobile"
+            )
+        )
+        assertTrue(noCargoMatch.isEmpty())
+    }
+
+    @Test
     fun validatorRejectsInvalidTruckCargoAndProfileInputs() {
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val truckErrors = ListingValidator.validateTruckListing(
