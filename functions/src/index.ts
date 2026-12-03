@@ -1,7 +1,7 @@
 
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, type Query } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import * as logger from "firebase-functions/logger";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
@@ -222,7 +222,7 @@ async function requireAdminCaller(request: { auth?: { uid?: string; token?: Reco
 }
 
 async function deleteMatchingDocuments(
-  query: FirebaseFirestore.Query
+  query: Query
 ): Promise<void> {
   while (true) {
     const snapshot = await query.limit(400).get();
