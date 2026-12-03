@@ -41,4 +41,8 @@ class UserPreferencesDataStore(private val context: Context) {
             prefs[Keys.SHOW_DEMO_LISTINGS] = enabled
         }
     }
+
+    suspend fun clearAll() {
+        context.retourCargoDataStore.edit { prefs -> prefs.clear() }
+    }
 }
