@@ -889,6 +889,7 @@ class FirestoreMarketplaceRepository(
                 .getHttpsCallable("deleteUserAccountCascade")
                 .call()
                 .await()
+            dataStore.clearAll()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
