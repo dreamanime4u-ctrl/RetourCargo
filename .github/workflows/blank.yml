@@ -89,6 +89,12 @@ jobs:
             -keypass android
           echo "==========================================="
 
+      - name: Build Firebase Cloud Functions
+        working-directory: functions
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
       - name: Run Unit Tests
         shell: bash
         run: |
