@@ -29,6 +29,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
@@ -882,32 +883,16 @@ class FirestoreMarketplaceRepository(
     }
 
     override suspend fun deleteAccountData(): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
         return try {
-            val uid = requireUserId()
-            val userRef = db.collection("users").document(uid)
-            docPath = userRef.path
-
-            // Delete user-scoped subcollections
-            listOf("favorites", "blocked_users", "notifications").forEach { sub ->
-                val docs = userRef.collection(sub).get().await().documents
-                docs.forEach { it.reference.delete().await() }
-            }
-
-            // Delete user-owned truck listings & cargo requests
-            val myTrucks = db.collection("truck_listings").whereEqualTo("ownerId", uid).get().await().documents
-            myTrucks.forEach { it.reference.delete().await() }
-
-            val myCargo = db.collection("cargo_requests").whereEqualTo("ownerId", uid).get().await().documents
-            myCargo.forEach { it.reference.delete().await() }
-
-            // Delete user profile document
-            userRef.delete().await()
+            requireUserId()
+            FirebaseFunctions.getInstance()
+                .getHttpsCallable("deleteUserAccountCascade")
+                .call()
+                .await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.DELETE, docPath)
             Result.failure(e)
         }
     }
