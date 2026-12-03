@@ -81,7 +81,6 @@ import com.example.ads.AdConsentManager
 import com.example.auth.AuthErrorKind
 import com.example.auth.GoogleLinkResult
 import com.example.auth.classifyAuthFailure
-import com.example.auth.deleteFirebaseAuthUserWithReauth
 import com.example.auth.ensureAnonymousSession
 import com.example.auth.friendlyAuthErrorMessage
 import com.example.auth.linkAnonymousWithGoogleAccount
@@ -308,16 +307,13 @@ private fun AppRoot() {
                 }
             },
             onDeleteAccount = {
-                val dataRes = appViewModel.deleteAccountData()
-                if (dataRes.isSuccess) {
-                    deleteFirebaseAuthUserWithReauth(context, credentialManager).also {
-                        if (it.isSuccess) {
+                appViewModel.deleteAccountData().also { result ->
+                    if (result.isSuccess) {
+                        signOutCleanly(credentialManager) {
                             appViewModel.notifyAuthUpdated()
                             retryAttempt += 1
                         }
                     }
-                } else {
-                    dataRes
                 }
             }
         )
