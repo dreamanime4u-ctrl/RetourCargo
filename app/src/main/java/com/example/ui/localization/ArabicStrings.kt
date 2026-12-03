@@ -242,6 +242,8 @@ object ArabicStrings : AppStrings {
     override val helpAndSupportBody = "RetourCargo — كل البضائع. كل الطرق.\n\n• «أريد نقل بضاعة»: لنشر طلب شحن بين أي مدينتين في المغرب.\n• «أوفر شاحنة»: لنشر توفر شاحنتك في الذهاب أو العودة.\n• «البحث»: لتصفية الشاحنات والبضائع حسب المسار، التاريخ، السعة، السعر ونوع الحمولة.\n• لا توجد عمولات أو مدفوعات داخل التطبيق في هذه النسخة المجانية الأولى."
     override val termsAndPrivacyTitle = "الشروط والخصوصية والأمان"
     override val termsAndPrivacyBody = "1. يعمل التطبيق تلقائياً بجلسة زائر سحابية (Firebase Anonymous Authentication) دون إلزامية التسجيل، مع إمكانية ربط حساب Google اختيارياً.\n2. عند نشر إعلان شاحنة أو بضاعة، يُحفظ اسم المعلن ورقم هاتفه المغربي مع الإعلان لعرضه وتمكين الاتصال وواتساب.\n3. تفرض قواعد الأمان وصولاً حصرياً لصاحب الإعلان عند تعديله أو حذفه، ويمكنك حذف بياناتك بالكامل من شاشة الحساب."
+    override val privacyPolicyLinkLabel = "قراءة سياسة الخصوصية كاملة"
+    override val accountDeletionLinkLabel = "صفحة طلب حذف الحساب والبيانات"
     override val googleSignInTitle = "ربط الحساب (اختياري)"
     override val googleSignInSubtitle = "يمكنك ربط جلسة الضيف بحساب Google لحفظ إعلاناتك ومفضلاتك عند تغيير الهاتف."
     override val googleSignInButton = "ربط بحساب Google"
