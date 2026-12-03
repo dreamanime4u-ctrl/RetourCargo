@@ -275,7 +275,7 @@ export const deleteUserAccountCascade = onCall(
       for (let offset = 0; offset < cities.docs.length; offset += 400) {
         const batch = db.batch();
         cities.docs.slice(offset, offset + 400).forEach((doc) => {
-          batch.update(doc.ref, { createdBy: FieldValue.delete() });
+          batch.update(doc.ref, { createdBy: "deleted_account" });
         });
         await batch.commit();
       }
