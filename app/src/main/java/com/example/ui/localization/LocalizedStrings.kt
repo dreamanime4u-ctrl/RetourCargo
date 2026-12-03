@@ -260,6 +260,8 @@ interface AppStrings {
     val helpAndSupportBody: String
     val termsAndPrivacyTitle: String
     val termsAndPrivacyBody: String
+    val privacyPolicyLinkLabel: String
+    val accountDeletionLinkLabel: String
     val googleSignInTitle: String
     val googleSignInSubtitle: String
     val googleSignInButton: String

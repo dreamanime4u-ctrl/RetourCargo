@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -758,7 +760,39 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { showTermsDialog = false },
             title = { Text(strings.termsAndPrivacyTitle) },
-            text = { Text(strings.termsAndPrivacyBody) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(strings.termsAndPrivacyBody)
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://dreamanime4u-ctrl.github.io/RetourCargo/privacy-policy.html")
+                                    )
+                                )
+                            }
+                        }
+                    ) {
+                        Text(strings.privacyPolicyLinkLabel)
+                    }
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://dreamanime4u-ctrl.github.io/RetourCargo/delete-account.html")
+                                    )
+                                )
+                            }
+                        }
+                    ) {
+                        Text(strings.accountDeletionLinkLabel)
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { showTermsDialog = false }) { Text(strings.closeButton) }
             }

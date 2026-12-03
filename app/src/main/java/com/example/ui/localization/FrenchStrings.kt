@@ -242,6 +242,8 @@ object FrenchStrings : AppStrings {
     override val helpAndSupportBody = "RetourCargo — Toutes les marchandises. Toutes les routes.\n\n• « Je veux transporter » : publiez une demande entre deux villes marocaines.\n• « Je propose un camion » : proposez votre camion à l'aller comme au retour.\n• « Recherche » : filtrez par trajet, date, type, tonnage, fret et fourchette de prix.\n• Version 100% gratuite sans paiement ni commission intégrée."
     override val termsAndPrivacyTitle = "Conditions, confidentialité & sécurité"
     override val termsAndPrivacyBody = "1. L'application utilise une session invité automatique (Firebase Anonymous Auth) sans inscription préalable, avec liaison Google optionnelle.\n2. Lors de la publication, votre nom et numéro marocain sont enregistrés avec l'annonce pour permettre l'appel direct et WhatsApp.\n3. Les règles de sécurité réservent la modification et la suppression de chaque annonce à son auteur ; vous pouvez supprimer toutes vos données depuis l'onglet Compte."
+    override val privacyPolicyLinkLabel = "Lire la politique de confidentialité"
+    override val accountDeletionLinkLabel = "Page de demande de suppression du compte"
     override val googleSignInTitle = "Lier un compte (optionnel)"
     override val googleSignInSubtitle = "Liez votre session invité à Google pour sauvegarder vos annonces si vous changez d'appareil."
     override val googleSignInButton = "Lier avec Google"
