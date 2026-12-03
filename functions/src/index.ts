@@ -221,34 +221,77 @@ async function requireAdminCaller(request: { auth?: { uid?: string; token?: Reco
   return callerUid;
 }
 
-export const deleteUserAccountCascade = onCall(async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) {
-    throw new HttpsError("unauthenticated", "Authentication required.");
-  }
-
-  const userRef = db.collection("users").doc(uid);
-  for (const sub of ["favorites", "blocked_users", "notifications"]) {
-    const subDocs = await userRef.collection(sub).get();
+async function deleteMatchingDocuments(
+  query: FirebaseFirestore.Query
+): Promise<void> {
+  while (true) {
+    const snapshot = await query.limit(400).get();
+    if (snapshot.empty) return;
     const batch = db.batch();
-    subDocs.forEach((doc) => batch.delete(doc.ref));
-    if (!subDocs.empty) await batch.commit();
+    snapshot.docs.forEach((doc) => batch.delete(doc.ref));
+    await batch.commit();
+    if (snapshot.size < 400) return;
   }
+}
 
-  for (const col of ["truck_listings", "cargo_requests"]) {
-    const ownedDocs = await db
-      .collection(col)
-      .where("ownerId", "==", uid)
-      .get();
-    const batch = db.batch();
-    ownedDocs.forEach((doc) => batch.delete(doc.ref));
-    if (!ownedDocs.empty) await batch.commit();
+export const deleteUserAccountCascade = onCall(
+  { timeoutSeconds: 540, memory: "512MiB" },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) {
+      throw new HttpsError("unauthenticated", "Authentication required.");
+    }
+
+    try {
+      const userRef = db.collection("users").doc(uid);
+
+      // Remove all user-scoped documents.
+      for (const sub of ["favorites", "blocked_users", "notifications"]) {
+        await deleteMatchingDocuments(userRef.collection(sub));
+      }
+
+      // Remove content owned by this account.
+      for (const collectionName of ["truck_listings", "cargo_requests"]) {
+        await deleteMatchingDocuments(
+          db.collection(collectionName).where("ownerId", "==", uid)
+        );
+      }
+
+      // Reviews contain the author's name and/or identify the reviewed account.
+      await deleteMatchingDocuments(
+        db.collection("reviews").where("authorId", "==", uid)
+      );
+      await deleteMatchingDocuments(
+        db.collection("reviews").where("targetUserId", "==", uid)
+      );
+
+      // Reports submitted by this account contain user-linked moderation data.
+      await deleteMatchingDocuments(
+        db.collection("reports").where("reporterId", "==", uid)
+      );
+
+      // Keep shared custom cities available, but remove the creator association.
+      const cities = await db.collection("cities").where("createdBy", "==", uid).get();
+      for (let offset = 0; offset < cities.docs.length; offset += 400) {
+        const batch = db.batch();
+        cities.docs.slice(offset, offset + 400).forEach((doc) => {
+          batch.update(doc.ref, { createdBy: FieldValue.delete() });
+        });
+        await batch.commit();
+      }
+
+      // Delete the profile only after its subcollections and related records.
+      await userRef.delete();
+
+      // Authentication deletion is last so failed data cleanup can be retried.
+      await getAuth().deleteUser(uid);
+      return { deleted: true };
+    } catch (error) {
+      logger.error("Account deletion failed", { uid, error: String(error) });
+      throw new HttpsError("internal", "Account deletion could not be completed. Please retry.");
+    }
   }
-
-  await userRef.delete().catch(() => undefined);
-  await getAuth().deleteUser(uid);
-  return { deleted: true };
-});
+);
 
 export const adminSetAccountStatus = onCall(async (request) => {
   await requireAdminCaller(request);
