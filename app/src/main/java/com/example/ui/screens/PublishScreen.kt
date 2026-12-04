@@ -772,7 +772,7 @@ fun PublishScreen(
                                 availableSpaceText = it
                                 errors = errors - "space"
                             },
-                            label = { Text(strings.availableSpaceInputLabel) },
+                            label = { Text(if (language == AppLanguage.ARABIC) "المساحة المتاحة (اختياري)" else "Available space (optional)") },
                             placeholder = { Text(strings.availableSpacePlaceholder) },
                             isError = errors["space"] != null,
                             supportingText = errors["space"]?.let { { Text(strings.validationMessage(it) ?: "") } },
