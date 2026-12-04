@@ -675,15 +675,6 @@ fun PublishScreen(
                                 .testTag("publish_space_input")
                         )
 
-                        OutlinedTextField(
-                            value = additionalInfoText,
-                            onValueChange = { additionalInfoText = it },
-                            label = { Text(strings.additionalInfoInputLabel) },
-                            placeholder = { Text(strings.additionalInfoPlaceholder) },
-                            maxLines = 3,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     } else {
                         val cargoOptions = remember(language, strings) {
                             CargoType.entries.map { DropdownOption(it, strings.cargoTypeName(it)) }
@@ -807,6 +798,19 @@ fun PublishScreen(
                     PublishSectionHeading(
                         title = if (language == AppLanguage.ARABIC) "٣. السعر والملاحظات" else "3. Price & notes"
                     )
+                    // Optional notes / loading conditions
+                    if (mode == PublishMode.DRIVER_TRUCK) {
+                        OutlinedTextField(
+                            value = additionalInfoText,
+                            onValueChange = { additionalInfoText = it },
+                            label = { Text(strings.additionalInfoInputLabel) },
+                            placeholder = { Text(strings.additionalInfoPlaceholder) },
+                            maxLines = 3,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
                     // Price / Budget + Negotiable Switch
                     OutlinedTextField(
                         value = priceOrBudgetText,
