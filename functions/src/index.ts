@@ -34,137 +34,182 @@ async function sendFcmToUser(
     });
 }
 
+type ListingData = Record<string, any>;
+
+function getCityId(value: unknown): string {
+  if (!value || typeof value !== "object") return "";
+  return String((value as ListingData).id ?? "");
+}
+
+function getCityName(value: unknown, lang: "ar" | "fr"): string {
+  if (!value || typeof value !== "object") return "";
+  const city = value as ListingData;
+  return String(city[lang === "ar" ? "nameAr" : "nameFr"] ?? city.id ?? "");
+}
+
+function daysApart(a: unknown, b: unknown): number {
+  const parse = (value: unknown): number => {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
+    return Date.parse(value + "T00:00:00Z");
+  };
+  const left = parse(a);
+  const right = parse(b);
+  return Number.isFinite(left) && Number.isFinite(right)
+    ? Math.abs(left - right) / 86_400_000
+    : 999;
+}
+
+function compatibleTruckAndCargo(truck: ListingData, cargo: ListingData): boolean {
+  const capacity = Number(truck.availableCapacityTons ?? 0);
+  const rawWeight = Number(cargo.weightValue ?? 0);
+  const weight = String(cargo.weightUnit ?? "tons") === "kg" ? rawWeight / 1000 : rawWeight;
+  const accepted = Array.isArray(truck.acceptedCargoTypes)
+    ? truck.acceptedCargoTypes.map(String)
+    : [];
+  const cargoType = String(cargo.cargoType ?? "general");
+  const acceptsType = accepted.length === 0 || accepted.includes(cargoType) || accepted.includes("general");
+  const datesCompatible = daysApart(truck.travelDateIso, cargo.preferredPickupDateIso) <= 7;
+  return capacity >= weight && weight > 0 && acceptsType && datesCompatible;
+}
+
+async function createMatchNotification(
+  recipientUid: string,
+  dedupeId: string,
+  type: "NEW_MATCHING_TRUCK" | "NEW_MATCHING_CARGO",
+  titleAr: string,
+  titleFr: string,
+  bodyAr: string,
+  bodyFr: string,
+  listingId: string,
+  category: "truck" | "cargo"
+): Promise<void> {
+  if (!recipientUid) return;
+  const notificationRef = db.collection("users").doc(recipientUid)
+    .collection("notifications").doc(dedupeId);
+  const existing = await notificationRef.get();
+  if (existing.exists) return;
+
+  await notificationRef.set({
+    type, titleAr, titleFr, bodyAr, bodyFr,
+    relatedListingId: listingId,
+    relatedCategory: category,
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+
+  await sendFcmToUser(recipientUid, "KORSSA", bodyAr, {
+    listingId,
+    category,
+  });
+}
+
+async function matchNewTruck(truckId: string, truck: ListingData): Promise<void> {
+  if (truck.status !== "active") return;
+  const ownerId = String(truck.ownerId ?? "");
+  const fromId = getCityId(truck.departureCity);
+  const toId = getCityId(truck.destinationCity);
+  if (!ownerId || !fromId || !toId) return;
+
+  const [directCargo, reverseCargo] = await Promise.all([
+    db.collection("cargo_requests").where("status", "==", "active")
+      .where("pickupCity.id", "==", fromId)
+      .where("destinationCity.id", "==", toId).limit(50).get(),
+    db.collection("cargo_requests").where("status", "==", "active")
+      .where("pickupCity.id", "==", toId)
+      .where("destinationCity.id", "==", fromId).limit(50).get(),
+  ]);
+
+  for (const doc of directCargo.docs) {
+    const cargoOwner = String(doc.get("ownerId") ?? "");
+    if (!cargoOwner || cargoOwner === ownerId || !compatibleTruckAndCargo(truck, doc.data())) continue;
+    await createMatchNotification(
+      cargoOwner, `truck_match_${truckId}_${doc.id}`, "NEW_MATCHING_TRUCK",
+      "شاحنة مناسبة لطلبك", "Un camion correspond à votre demande",
+      "عُثر على شاحنة قد تناسب طلب نقل بضاعتك.",
+      "Un camion pourrait correspondre à votre demande.",
+      truckId, "truck"
+    );
+  }
+
+  for (const doc of reverseCargo.docs) {
+    const cargoOwner = String(doc.get("ownerId") ?? "");
+    if (!cargoOwner || cargoOwner === ownerId || !compatibleTruckAndCargo(truck, doc.data())) continue;
+    const returnRouteAr = `${getCityName(truck.destinationCity, "ar")} إلى ${getCityName(truck.departureCity, "ar")}`;
+    const returnRouteFr = `${getCityName(truck.destinationCity, "fr")} vers ${getCityName(truck.departureCity, "fr")}`;
+
+    await createMatchNotification(
+      ownerId, `return_cargo_${truckId}_${doc.id}`, "NEW_MATCHING_CARGO",
+      "حمولة محتملة لرحلة العودة", "Fret potentiel pour le trajet retour",
+      `توجد بضاعة على مسار العودة: ${returnRouteAr}.`,
+      `Une marchandise est disponible sur le trajet retour: ${returnRouteFr}.`,
+      doc.id, "cargo"
+    );
+    await createMatchNotification(
+      cargoOwner, `return_truck_${truckId}_${doc.id}`, "NEW_MATCHING_TRUCK",
+      "شاحنة محتملة لنقل بضاعتك", "Un camion potentiel pour votre marchandise",
+      "عُثر على شاحنة قد تناسب مسارك العكسي. تواصل مع صاحبها لتأكيد التفاصيل.",
+      "Un camion pourrait convenir à votre trajet retour. Contactez son propriétaire pour confirmer.",
+      truckId, "truck"
+    );
+  }
+}
+
+async function matchNewCargo(cargoId: string, cargo: ListingData): Promise<void> {
+  if (cargo.status !== "active") return;
+  const ownerId = String(cargo.ownerId ?? "");
+  const fromId = getCityId(cargo.pickupCity);
+  const toId = getCityId(cargo.destinationCity);
+  if (!ownerId || !fromId || !toId) return;
+
+  const [directTrucks, reverseTrucks] = await Promise.all([
+    db.collection("truck_listings").where("status", "==", "active")
+      .where("departureCity.id", "==", fromId)
+      .where("destinationCity.id", "==", toId).limit(50).get(),
+    db.collection("truck_listings").where("status", "==", "active")
+      .where("departureCity.id", "==", toId)
+      .where("destinationCity.id", "==", fromId).limit(50).get(),
+  ]);
+
+  for (const doc of [...directTrucks.docs, ...reverseTrucks.docs]) {
+    const truckOwner = String(doc.get("ownerId") ?? "");
+    const truck = doc.data();
+    if (!truckOwner || truckOwner === ownerId || !compatibleTruckAndCargo(truck, cargo)) continue;
+    const returnTrip = getCityId(truck.departureCity) === toId;
+    const routeAr = `${getCityName(truck.departureCity, "ar")} إلى ${getCityName(truck.destinationCity, "ar")}`;
+    const routeFr = `${getCityName(truck.departureCity, "fr")} vers ${getCityName(truck.destinationCity, "fr")}`;
+
+    await createMatchNotification(
+      truckOwner, `cargo_match_${cargoId}_${doc.id}`, "NEW_MATCHING_CARGO",
+      returnTrip ? "حمولة لرحلة العودة" : "طلب بضاعة مناسب لمسارك",
+      returnTrip ? "Fret pour votre trajet retour" : "Demande de fret sur votre trajet",
+      `توجد بضاعة على المسار ${routeAr} قد تناسب شاحنتك.`,
+      `Une marchandise pourrait convenir sur le trajet ${routeFr}.`,
+      cargoId, "cargo"
+    );
+    await createMatchNotification(
+      ownerId, `truck_for_cargo_${cargoId}_${doc.id}`, "NEW_MATCHING_TRUCK",
+      "شاحنة محتملة لطلبك", "Un camion potentiel pour votre demande",
+      "عُثر على شاحنة قد تناسب طلبك. تواصل مع صاحبها للتأكد من التفاصيل.",
+      "Un camion pourrait convenir à votre demande. Contactez son propriétaire.",
+      doc.id, "truck"
+    );
+  }
+}
+
 export const onTruckListingCreatedNotifyMatches = onDocumentCreated(
-  {
-    document: "truck_listings/{listingId}",
-    database: "(default)",
-  },
+  { document: "truck_listings/{listingId}", database: "(default)" },
   async (event) => {
     const snap = event.data;
-    if (!snap) return;
-    const data = snap.data();
-    if (!data || data.status !== "active") return;
-
-    const ownerId = String(data.ownerId ?? "");
-    const depCity = (data.departureCity ?? {}) as Record<string, unknown>;
-    const destCity = (data.destinationCity ?? {}) as Record<string, unknown>;
-    const depId = String(depCity.id ?? "");
-    const destId = String(destCity.id ?? "");
-    if (!depId || !destId) return;
-    const depAr = String(depCity.nameAr ?? depId);
-    const destAr = String(destCity.nameAr ?? destId);
-    const depFr = String(depCity.nameFr ?? depId);
-    const destFr = String(destCity.nameFr ?? destId);
-
-    const matchingCargoSnap = await db
-      .collection("cargo_requests")
-      .where("status", "==", "active")
-      .where("pickupCity.id", "==", depId)
-      .where("destinationCity.id", "==", destId)
-      .limit(20)
-      .get();
-
-    const notifiedOwners = new Set<string>();
-    for (const cargoDoc of matchingCargoSnap.docs) {
-      const cargoOwnerId = String(cargoDoc.get("ownerId") ?? "");
-      if (!cargoOwnerId || cargoOwnerId === ownerId || notifiedOwners.has(cargoOwnerId)) {
-        continue;
-      }
-      notifiedOwners.add(cargoOwnerId);
-
-      const notifRef = db
-        .collection("users")
-        .doc(cargoOwnerId)
-        .collection("notifications")
-        .doc(`match_truck_${snap.id}_${cargoDoc.id}`);
-
-      await notifRef.set({
-        type: "NEW_MATCHING_TRUCK",
-        titleAr: "شاحنة جديدة على مسارك",
-        titleFr: "Nouveau camion disponible sur votre trajet",
-        bodyAr: `تتوفر شاحنة من ${depAr} إلى ${destAr}.`,
-        bodyFr: `Un camion est disponible de ${depFr} vers ${destFr}.`,
-        relatedListingId: snap.id,
-        relatedCategory: "truck",
-        read: false,
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-
-      await sendFcmToUser(
-        cargoOwnerId,
-        "RetourCargo",
-        `Camion disponible: ${depFr} → ${destFr}`,
-        { listingId: snap.id, category: "truck" }
-      );
-    }
+    if (snap) await matchNewTruck(snap.id, snap.data());
   }
 );
 
 export const onCargoRequestCreatedNotifyMatches = onDocumentCreated(
-  {
-    document: "cargo_requests/{requestId}",
-    database: "(default)",
-  },
+  { document: "cargo_requests/{requestId}", database: "(default)" },
   async (event) => {
     const snap = event.data;
-    if (!snap) return;
-    const data = snap.data();
-    if (!data || data.status !== "active") return;
-
-    const ownerId = String(data.ownerId ?? "");
-    const pickupCity = (data.pickupCity ?? {}) as Record<string, unknown>;
-    const destCity = (data.destinationCity ?? {}) as Record<string, unknown>;
-    const pickupId = String(pickupCity.id ?? "");
-    const destId = String(destCity.id ?? "");
-    if (!pickupId || !destId) return;
-    const pickupAr = String(pickupCity.nameAr ?? pickupId);
-    const destAr = String(destCity.nameAr ?? destId);
-    const pickupFr = String(pickupCity.nameFr ?? pickupId);
-    const destFr = String(destCity.nameFr ?? destId);
-
-    const matchingTrucksSnap = await db
-      .collection("truck_listings")
-      .where("status", "==", "active")
-      .where("departureCity.id", "==", pickupId)
-      .where("destinationCity.id", "==", destId)
-      .limit(20)
-      .get();
-
-    const notifiedDrivers = new Set<string>();
-    for (const truckDoc of matchingTrucksSnap.docs) {
-      const truckOwnerId = String(truckDoc.get("ownerId") ?? "");
-      if (!truckOwnerId || truckOwnerId === ownerId || notifiedDrivers.has(truckOwnerId)) {
-        continue;
-      }
-      notifiedDrivers.add(truckOwnerId);
-
-      const notifRef = db
-        .collection("users")
-        .doc(truckOwnerId)
-        .collection("notifications")
-        .doc(`match_cargo_${snap.id}_${truckDoc.id}`);
-
-      await notifRef.set({
-        type: "NEW_MATCHING_CARGO",
-        titleAr: "طلب شحن جديد لمسارك",
-        titleFr: "Nouvelle demande de fret sur votre trajet",
-        bodyAr: `طلب نقل بضاعة من ${pickupAr} إلى ${destAr}.`,
-        bodyFr: `Demande de fret de ${pickupFr} vers ${destFr}.`,
-        relatedListingId: snap.id,
-        relatedCategory: "cargo",
-        read: false,
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-
-      await sendFcmToUser(
-        truckOwnerId,
-        "RetourCargo",
-        `Nouvelle demande de fret: ${pickupFr} → ${destFr}`,
-        { listingId: snap.id, category: "cargo" }
-      );
-    }
+    if (snap) await matchNewCargo(snap.id, snap.data());
   }
 );
 

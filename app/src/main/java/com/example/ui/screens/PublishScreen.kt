@@ -84,6 +84,26 @@ import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.SuccessGreenContainer
 import kotlinx.coroutines.launch
 
+private fun normalizeAcceptedCargoTypes(types: Set<CargoType>): Set<CargoType> =
+    when {
+        CargoType.PALLETS in types -> setOf(CargoType.PALLETS) + (types - CargoType.GENERAL)
+        CargoType.GENERAL in types -> types - CargoType.PALLETS
+        else -> types
+    }
+
+private fun updateAcceptedCargoTypes(
+    current: Set<CargoType>,
+    selectedType: CargoType,
+    wasSelected: Boolean
+): Set<CargoType> {
+    val updated = if (wasSelected) current - selectedType else current + selectedType
+    return when {
+        !wasSelected && selectedType == CargoType.PALLETS -> updated - CargoType.GENERAL
+        !wasSelected && selectedType == CargoType.GENERAL -> updated - CargoType.PALLETS
+        else -> updated
+    }
+}
+
 private enum class PublishMode { DRIVER_TRUCK, CARGO_OWNER }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -190,7 +210,7 @@ fun PublishScreen(
         mutableStateOf(editingTruck?.availableCapacityTons?.toString() ?: "")
     }
     var acceptedCargoTypes by remember(editingTruck) {
-        mutableStateOf(editingTruck?.acceptedCargoTypes ?: setOf(CargoType.PALLETS, CargoType.GENERAL))
+        mutableStateOf(editingTruck?.acceptedCargoTypes?.let(::normalizeAcceptedCargoTypes) ?: setOf(CargoType.PALLETS))
     }
     var availableSpaceText by remember(editingTruck) {
         mutableStateOf(editingTruck?.availableSpaceDescription ?: "")
@@ -600,11 +620,11 @@ fun PublishScreen(
                                     text = strings.cargoTypeName(cType),
                                     selected = selected,
                                     onClick = {
-                                        acceptedCargoTypes = if (selected) {
-                                            acceptedCargoTypes - cType
-                                        } else {
-                                            acceptedCargoTypes + cType
-                                        }
+                                        acceptedCargoTypes = updateAcceptedCargoTypes(
+                                            current = acceptedCargoTypes,
+                                            selectedType = cType,
+                                            wasSelected = selected
+                                        )
                                         errors = errors - "acceptedCargo"
                                     }
                                 )
