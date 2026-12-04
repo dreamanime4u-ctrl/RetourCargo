@@ -1236,12 +1236,12 @@ private fun QuickOpportunityPillTab(
     )
     val shape = RoundedCornerShape(50)
     val gradient = if (selected) {
-        listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom)
+        listOf(Color(0xFFF3F5F8), Color(0xFFE5E9EF), Color(0xFFD8DEE7))
     } else {
-        listOf(Color(0xFFF6F9FF), Color(0xFFE7EFFC))
+        listOf(Color(0xFFF6F7F9), Color(0xFFE9EDF2))
     }
-    val contentColor = if (selected) Color.White else NavyPrimaryDark
-    val shadowColor = if (selected) OrangeShadowTint else NavyShadowTint
+    val contentColor = NavyPrimaryDark
+    val shadowColor = NavyShadowTint
 
     Box(
         modifier = modifier
@@ -1255,7 +1255,7 @@ private fun QuickOpportunityPillTab(
                 spotColor = shadowColor.copy(alpha = if (selected) 0.46f else 0.22f)
             )
             .clip(shape)
-            .background(if (selected) OrangeBevelDark else SurfaceBevelEdge, shape)
+            .background(if (selected) Color(0xFFCDD5E0) else SurfaceBevelEdge, shape)
             .padding(bottom = if (isPressed) 0.5.dp else 2.dp)
     ) {
         Surface(
