@@ -279,9 +279,10 @@ fun HomeScreen(
                         Hero3DActionCard(
                             title = if (language == AppLanguage.ARABIC) "عندي شاحنة" else "I have a truck",
                             subtitle = if (language == AppLanguage.ARABIC) "أريد نشر شاحنتي" else "Publish my available truck",
-                            gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
-                            bevelColor = OrangeBevelDark,
-                            shadowColor = OrangeShadowTint,
+                            gradientColors = listOf(Color(0xFFF7F8FA), Color(0xFFE9EDF2), Color(0xFFDCE3EB)),
+                            bevelColor = NavyPrimary,
+                            shadowColor = NavyShadowTint,
+                            contentColor = NavyPrimary,
                             testTag = "home_find_truck_3d_button",
                             onClick = onNavigateToPublishTruck,
                             art = { SearchTruckHeroArt() },
@@ -309,9 +310,10 @@ fun HomeScreen(
                         Hero3DActionCard(
                             title = if (language == AppLanguage.ARABIC) "عندي شاحنة" else "I have a truck",
                             subtitle = if (language == AppLanguage.ARABIC) "أريد نشر شاحنتي" else "Publish my available truck",
-                            gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
-                            bevelColor = OrangeBevelDark,
-                            shadowColor = OrangeShadowTint,
+                            gradientColors = listOf(Color(0xFFF7F8FA), Color(0xFFE9EDF2), Color(0xFFDCE3EB)),
+                            bevelColor = NavyPrimary,
+                            shadowColor = NavyShadowTint,
+                            contentColor = NavyPrimary,
                             testTag = "home_find_truck_3d_button",
                             onClick = onNavigateToPublishTruck,
                             art = { SearchTruckHeroArt() },
@@ -1028,14 +1030,15 @@ private fun Hero3DActionCard(
     testTag: String,
     onClick: () -> Unit,
     art: @Composable () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentColor: Color = Color.White
 ) {
     ElevatedActionCard(
         onClick = onClick,
         gradientColors = gradientColors,
         bevelColor = bevelColor,
         shadowColor = shadowColor,
-        contentColor = Color.White,
+        contentColor = contentColor,
         cornerRadius = 20.dp,
         restingElevation = 8.dp,
         minHeight = 146.dp,
@@ -1055,14 +1058,14 @@ private fun Hero3DActionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
+                color = contentColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
             HorizontalDivider(
-                color = Color.White.copy(alpha = 0.26f),
+                color = contentColor.copy(alpha = 0.26f),
                 thickness = 1.dp,
                 modifier = Modifier.padding(horizontal = 6.dp)
             )
@@ -1075,7 +1078,7 @@ private fun Hero3DActionCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    color = Color.White.copy(alpha = 0.96f),
+                    color = contentColor.copy(alpha = 0.90f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
