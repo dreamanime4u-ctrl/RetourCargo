@@ -323,12 +323,14 @@ service cloud.firestore {
         incoming().keys().hasOnly(['ownerId', 'pickupCity', 'destinationCity', 'cargoType', 'cargoDescriptionAr', 'cargoDescriptionFr', 'weightValue', 'weightUnit', 'dimensionsOrVolume', 'preferredPickupDateIso', 'preferredDeliveryDateIso', 'budgetMad', 'priceNegotiable', 'ownerName', 'companyName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
         isValidCargoRequest(incoming()) &&
         isValidMoroccanPhone(incoming().phoneNumber) &&
+        isVerifiedPhoneForListing(incoming().phoneNumber) &&
         isAccountNotSuspended();
 
       allow update: if isSignedIn() &&
         isValidId(requestId) &&
         isValidCargoRequest(incoming()) &&
         (incoming().phoneNumber == existing().phoneNumber || isValidMoroccanPhone(incoming().phoneNumber)) &&
+        isVerifiedPhoneForListing(incoming().phoneNumber) &&
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         existing().ownerId == request.auth.uid &&
