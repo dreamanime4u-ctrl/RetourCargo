@@ -324,13 +324,14 @@ fun PublishScreen(
                 if (!isEditing) {
                     Spacer(modifier = Modifier.height(12.dp))
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-ublishMode.DRIVER_TRUCK,
+                        SegmentedButton(
+                            selected = mode == PublishMode.DRIVER_TRUCK,
                             onClick = {
                                 mode = PublishMode.DRIVER_TRUCK
                                 errors = emptyMap()
                                 successMessage = null
                             },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                             icon = {
                                 Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
                             },
@@ -351,7 +352,7 @@ ublishMode.DRIVER_TRUCK,
                                 errors = emptyMap()
                                 successMessage = null
                             },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                             icon = {
                                 Icon(Icons.Rounded.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
                             },
@@ -365,8 +366,6 @@ ublishMode.DRIVER_TRUCK,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        SegmentedButton(
-                            selected = mode == P
                     }
                 }
             }
