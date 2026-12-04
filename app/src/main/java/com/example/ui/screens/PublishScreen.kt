@@ -487,7 +487,7 @@ fun PublishScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -515,6 +515,22 @@ fun PublishScreen(
                                     errors = errors - "departure"
                                 }
                             )
+                            Tactile3DIconButton(
+                                onClick = {
+                                    val temp = departureCity
+                                    departureCity = destinationCity
+                                    destinationCity = temp
+                                    destinationResetWarning = false
+                                },
+                                icon = Icons.Rounded.SwapVert,
+                                contentDescription = strings.swapCitiesDesc,
+                                gradientColors = listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface),
+                                shadowColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                                iconTint = MaterialTheme.colorScheme.primary,
+                                borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                size = 36.dp,
+                                modifier = Modifier.testTag("publish_swap_cities_button")
+                            )
                             CityDropdownField(
                                 label = strings.destinationCityLabel,
                                 selectedCity = destinationCity,
@@ -538,22 +554,6 @@ fun PublishScreen(
                                 }
                             )
                         }
-                        Tactile3DIconButton(
-                            onClick = {
-                                val temp = departureCity
-                                departureCity = destinationCity
-                                destinationCity = temp
-                                destinationResetWarning = false
-                            },
-                            icon = Icons.Rounded.SwapVert,
-                            contentDescription = strings.swapCitiesDesc,
-                            gradientColors = listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface),
-                            shadowColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
-                            iconTint = MaterialTheme.colorScheme.primary,
-                            borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                            size = 48.dp,
-                            modifier = Modifier.testTag("publish_swap_cities_button")
-                        )
                     }
 
                     FlowRow(
