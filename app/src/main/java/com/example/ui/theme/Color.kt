@@ -7,6 +7,7 @@ val NavyPrimary = Color(0xFF0756C9)
 val NavyPrimaryDark = Color(0xFF12345B)
 val NavyPrimaryLight = Color(0xFF2678E8)
 val NavyContainer = Color(0xFFE5EFFF)
+val BrandOrange = Color(0xFFF39A24)
 val OnNavyContainer = Color(0xFF172B45)
 
 val OrangeAccent = NavyPrimary
