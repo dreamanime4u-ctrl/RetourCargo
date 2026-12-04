@@ -277,24 +277,24 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Hero3DActionCard(
-                            title = strings.homeFindTruckButton,
-                            subtitle = strings.homeFindTruckSubtitle,
+                            title = if (language == AppLanguage.ARABIC) "عندي شاحنة" else "I have a truck",
+                            subtitle = if (language == AppLanguage.ARABIC) "أريد نشر شاحنتي" else "Publish my available truck",
                             gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
                             bevelColor = OrangeBevelDark,
                             shadowColor = OrangeShadowTint,
                             testTag = "home_find_truck_3d_button",
-                            onClick = { onNavigateToFind(null, null, SearchMode.TRUCKS) },
+                            onClick = onNavigateToPublishTruck,
                             art = { SearchTruckHeroArt() },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Hero3DActionCard(
-                            title = strings.actionOfferTruckTitle,
-                            subtitle = strings.actionOfferTruckSubtitle,
+                            title = if (language == AppLanguage.ARABIC) "عندي بضاعة" else "I have cargo",
+                            subtitle = if (language == AppLanguage.ARABIC) "أريد نقل بضاعتي" else "Find transport for my cargo",
                             gradientColors = listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom),
                             bevelColor = NavyBevelDark,
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
-                            onClick = onNavigateToPublishTruck,
+                            onClick = onNavigateToPublishCargo,
                             art = { OfferTruckHeroArt() },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -307,26 +307,26 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Hero3DActionCard(
-                            title = strings.homeFindTruckButton,
-                            subtitle = strings.homeFindTruckSubtitle,
+                            title = if (language == AppLanguage.ARABIC) "عندي شاحنة" else "I have a truck",
+                            subtitle = if (language == AppLanguage.ARABIC) "أريد نشر شاحنتي" else "Publish my available truck",
                             gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
                             bevelColor = OrangeBevelDark,
                             shadowColor = OrangeShadowTint,
                             testTag = "home_find_truck_3d_button",
-                            onClick = { onNavigateToFind(null, null, SearchMode.TRUCKS) },
+                            onClick = onNavigateToPublishTruck,
                             art = { SearchTruckHeroArt() },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
                         )
                         Hero3DActionCard(
-                            title = strings.actionOfferTruckTitle,
-                            subtitle = strings.actionOfferTruckSubtitle,
+                            title = if (language == AppLanguage.ARABIC) "عندي بضاعة" else "I have cargo",
+                            subtitle = if (language == AppLanguage.ARABIC) "أريد نقل بضاعتي" else "Find transport for my cargo",
                             gradientColors = listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom),
                             bevelColor = NavyBevelDark,
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
-                            onClick = onNavigateToPublishTruck,
+                            onClick = onNavigateToPublishCargo,
                             art = { OfferTruckHeroArt() },
                             modifier = Modifier
                                 .weight(1f)
