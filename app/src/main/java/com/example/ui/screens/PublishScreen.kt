@@ -578,7 +578,11 @@ fun PublishScreen(
                     }
 
                     FreightDatePickerField(
-                        label = if (mode == PublishMode.DRIVER_TRUCK) strings.travelDateLabel else strings.pickupDateLabel,
+                        label = if (travelOrPickupDateIso == SampleListingsData.dateOffsetIso(0) || travelOrPickupDateIso == SampleListingsData.dateOffsetIso(1)) {
+                            if (mode == PublishMode.DRIVER_TRUCK) strings.travelDateLabel else strings.pickupDateLabel
+                        } else {
+                            if (language == AppLanguage.ARABIC) "تاريخ آخر" else "Another date"
+                        },
                         selectedDateIso = travelOrPickupDateIso,
                         language = language,
                         strings = strings,
@@ -728,8 +732,8 @@ fun PublishScreen(
                                     customAcceptedCargoTypeText = it
                                     errors = errors - "customAcceptedCargoType"
                                 },
-                                label = { Text(if (language == AppLanguage.ARABIC) "نوع البضاعة الأخرى" else "Other accepted cargo type") },
-                                placeholder = { Text(if (language == AppLanguage.ARABIC) "اكتب نوع البضاعة التي تقبل نقلها" else "Enter the cargo type you can carry") },
+                                label = { Text(if (language == AppLanguage.ARABIC) "نوع البضاعة الأخرى ووصفها" else "Other accepted cargo and description") },
+                                placeholder = { Text(if (language == AppLanguage.ARABIC) "اكتب نوع البضاعة التي تقبل نقلها مع وصف مختصر" else "Describe the other cargo you can carry") },
                                 isError = errors["customAcceptedCargoType"] != null,
                                 supportingText = errors["customAcceptedCargoType"]?.let { { Text(strings.validationMessage(it) ?: if (language == AppLanguage.ARABIC) "هذا الحقل مطلوب" else "This field is required") } },
                                 minLines = 2,
