@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.AppLanguage
 import com.google.firebase.Firebase
 import com.google.firebase.auth.PhoneAuthCredential
@@ -108,7 +109,7 @@ fun PhoneVerificationSection(
             ?: normalizedPhone
             ?: throw IllegalStateException(if (isArabic) "تعذر تأكيد رقم الهاتف." else "Could not confirm the phone number.")
         runCatching {
-            FirebaseFirestore.getInstance().collection("users").document(currentUser.uid)
+            FirebaseFirestore.getInstance(context.applicationContext.getString(R.string.firestore_database_id)).collection("users").document(currentUser.uid)
                 .update(mapOf("phoneNumber" to verified, "updatedAt" to FieldValue.serverTimestamp()))
                 .await()
         }
