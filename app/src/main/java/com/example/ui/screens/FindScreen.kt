@@ -385,6 +385,7 @@ fun FindScreen(
                                             onDepartureChange(null)
                                         },
                                         testTag = "find_departure_city",
+                                        compact = true,
                                         modifier = Modifier.weight(1f),
                                         onCitySelected = { chosen ->
                                             val sameAsDest = MoroccanCitiesData.isSameCity(chosen, filter.destinationCity)
@@ -416,6 +417,7 @@ fun FindScreen(
                                             onDestinationChange(null)
                                         },
                                         testTag = "find_destination_city",
+                                        compact = true,
                                         modifier = Modifier.weight(1f),
                                         onCitySelected = { chosen ->
                                             destinationResetWarning = false
@@ -478,7 +480,7 @@ fun FindScreen(
                                 Tactile3DChip(
                                     text = strings.includeReverseReturnLabel,
                                     selected = filter.includeReverseReturn,
-                                    accentOrange = true,
+                                    accentOrange = false,
                                     onClick = onToggleReverseReturn
                                 )
                                 Tactile3DChip(
