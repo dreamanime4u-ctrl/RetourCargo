@@ -327,7 +327,7 @@ fun HomeScreen(
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
                             onClick = onNavigateToPublishCargo,
-                            art = { OfferTruckHeroArt() },
+                            art = { CargoListingThumbnailArt() },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
