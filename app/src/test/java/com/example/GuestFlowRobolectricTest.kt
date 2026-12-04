@@ -255,8 +255,8 @@ class GuestFlowRobolectricTest {
         composeRule.onNodeWithTag("publish_submit_button").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertNull(submittedPhone)
-        composeRule.onNodeWithText(stringsFr.errRequiredName).assertIsDisplayed()
-        composeRule.onNodeWithText(stringsFr.errInvalidPhone).assertIsDisplayed()
+        composeRule.onNodeWithText(stringsFr.errRequiredName).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(stringsFr.errInvalidPhone).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -314,8 +314,10 @@ class GuestFlowRobolectricTest {
 
         assertNull(submittedName)
         assertNull(submittedPhone)
-        composeRule.onNodeWithText("Verify this phone number by SMS before publishing or editing.").assertIsDisplayed()
-        composeRule.onNodeWithTag("send_phone_otp_button").assertIsDisplayed()
+        composeRule.onNodeWithText("Verify this phone number by SMS before publishing or editing.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("send_phone_otp_button").performScrollTo().assertIsDisplayed()
     }
 
     @Test
