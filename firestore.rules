@@ -35,6 +35,13 @@ service cloud.firestore {
       );
     }
 
+    function isVerifiedPhoneForListing(phone) {
+      return isSignedIn() &&
+        phone is string &&
+        request.auth.token.phone_number is string &&
+        request.auth.token.phone_number == phone;
+    }
+
     function isValidTimestamp(ts) {
       return ts is timestamp && ts <= request.time;
     }
@@ -207,7 +214,8 @@ service cloud.firestore {
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
         incoming().status == existing().status &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'fcmToken', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'fcmToken', 'updatedAt']) &&
+        (!incoming().diff(existing()).affectedKeys().hasAny(['phoneNumber']) || isVerifiedPhoneForListing(incoming().phoneNumber));
 
       allow delete: if isOwner(userId) && isValidId(userId);
 
@@ -276,12 +284,14 @@ service cloud.firestore {
         incoming().keys().hasOnly(['ownerId', 'departureCity', 'destinationCity', 'travelDateIso', 'truckType', 'availableCapacityTons', 'acceptedCargoTypes', 'availableSpaceDescription', 'askingPriceMad', 'priceNegotiable', 'additionalInfoAr', 'additionalInfoFr', 'driverName', 'companyName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
         isValidTruckListing(incoming()) &&
         isValidMoroccanPhone(incoming().phoneNumber) &&
+        isVerifiedPhoneForListing(incoming().phoneNumber) &&
         isAccountNotSuspended();
 
       allow update: if isSignedIn() &&
         isValidId(listingId) &&
         isValidTruckListing(incoming()) &&
         (incoming().phoneNumber == existing().phoneNumber || isValidMoroccanPhone(incoming().phoneNumber)) &&
+        isVerifiedPhoneForListing(incoming().phoneNumber) &&
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         existing().ownerId == request.auth.uid &&
