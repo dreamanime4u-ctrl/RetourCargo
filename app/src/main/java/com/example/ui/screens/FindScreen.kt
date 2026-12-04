@@ -349,9 +349,10 @@ fun FindScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Column(
+                                Row(
                                     modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     CityDropdownField(
                                         label = strings.departureCityLabel,
@@ -374,6 +375,7 @@ fun FindScreen(
                                             onDepartureChange(null)
                                         },
                                         testTag = "find_departure_city",
+                                        modifier = Modifier.weight(1f),
                                         onCitySelected = { chosen ->
                                             val sameAsDest = MoroccanCitiesData.isSameCity(chosen, filter.destinationCity)
                                             onDepartureChange(chosen)
@@ -404,6 +406,7 @@ fun FindScreen(
                                             onDestinationChange(null)
                                         },
                                         testTag = "find_destination_city",
+                                        modifier = Modifier.weight(1f),
                                         onCitySelected = { chosen ->
                                             destinationResetWarning = false
                                             onDestinationChange(chosen)
