@@ -184,7 +184,8 @@ fun CityDropdownField(
     val minHeight = if (compact) 64.dp else 66.dp
 
     val fieldWidthDp = with(density) { fieldWidthPx.toDp() }
-    val popupWidth = if (fieldWidthDp >= 308.dp) fieldWidthDp else 308.dp
+    // Keep the city picker narrower than the previous wide dialog while giving the list more vertical room.
+    val popupWidth = if (fieldWidthDp >= 270.dp) fieldWidthDp else 270.dp
 
     Column(modifier = modifier) {
         Box(
@@ -601,11 +602,11 @@ fun CityDropdownField(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f, fill = false)
-                                            .heightIn(max = 228.dp)
+                                            .heightIn(max = 320.dp)
                                     ) {
                                         items(filteredCities, key = { it.id }) { city ->
                                             val isSelected = selectedCity?.id == city.id
-                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
@@ -622,21 +623,21 @@ fun CityDropdownField(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(18.dp)
                                                 ) {
-                                                    RadioButton(
-                                                        selected = isSelected,
-                                                        onClick = null,
-                                                        modifier = Modifier.size(24.dp)
-                                                    )
                                                     Text(
                                                         text = city.displayName(language),
                                                         style = MaterialTheme.typography.bodyLarge.copy(
                                                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                                                         ),
                                                         color = if (isSelected) MaterialTheme.colorScheme.primary else Color(0xFF202124),
-                                                        textAlign = TextAlign.Start,
+                                                        textAlign = TextAlign.End,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
                                                         modifier = Modifier.weight(1f)
+                                                    )
+                                                    RadioButton(
+                                                        selected = isSelected,
+                                                        onClick = null,
+                                                        modifier = Modifier.size(24.dp)
                                                     )
                                                 }
                                             }
