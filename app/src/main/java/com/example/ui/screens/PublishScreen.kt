@@ -147,7 +147,8 @@ fun PublishScreen(
         driverName: String,
         companyName: String?,
         phoneNumber: String,
-        customTruckType: String
+        customTruckType: String,
+        customAcceptedCargoType: String
     ) -> Result<Unit>,
     onPublishOrUpdateCargo: suspend (
         existingId: String?,
@@ -225,6 +226,9 @@ fun PublishScreen(
     }
     var acceptedCargoTypes by remember(editingTruck) {
         mutableStateOf(editingTruck?.acceptedCargoTypes?.let(::normalizeAcceptedCargoTypes) ?: setOf(CargoType.PALLETS))
+    }
+    var customAcceptedCargoTypeText by remember(editingTruck) {
+        mutableStateOf(editingTruck?.customAcceptedCargoType ?: "")
     }
     var availableSpaceText by remember(editingTruck) {
         mutableStateOf(editingTruck?.availableSpaceDescription ?: "")
@@ -671,6 +675,23 @@ fun PublishScreen(
                                     }
                                 )
                             }
+                        }
+                        AnimatedVisibility(visible = CargoType.OTHER in acceptedCargoTypes) {
+                            OutlinedTextField(
+                                value = customAcceptedCargoTypeText,
+                                onValueChange = {
+                                    customAcceptedCargoTypeText = it
+                                    errors = errors - "customAcceptedCargoType"
+                                },
+                                label = { Text(if (language == AppLanguage.ARABIC) "نوع البضاعة الأخرى" else "Other accepted cargo type") },
+                                placeholder = { Text(if (language == AppLanguage.ARABIC) "اكتب نوع البضاعة التي تقبل نقلها" else "Enter the cargo type you can carry") },
+                                isError = errors["customAcceptedCargoType"] != null,
+                                supportingText = errors["customAcceptedCargoType"]?.let { { Text(strings.validationMessage(it) ?: if (language == AppLanguage.ARABIC) "هذا الحقل مطلوب" else "This field is required") } },
+                                minLines = 2,
+                                maxLines = 4,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().testTag("publish_custom_accepted_cargo_input")
+                            )
                         }
                         errors["acceptedCargo"]?.let { err ->
                             Text(
