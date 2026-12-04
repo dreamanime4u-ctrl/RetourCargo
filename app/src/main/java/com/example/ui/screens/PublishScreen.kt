@@ -552,6 +552,31 @@ fun PublishScreen(
                         )
                     }
 
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val todayIso = SampleListingsData.dateOffsetIso(0)
+                        val tomorrowIso = SampleListingsData.dateOffsetIso(1)
+                        Tactile3DChip(
+                            text = if (language == AppLanguage.ARABIC) "اليوم" else "Today",
+                            selected = travelOrPickupDateIso == todayIso,
+                            onClick = {
+                                travelOrPickupDateIso = todayIso
+                                errors = errors - "date" - "pickupDate"
+                            }
+                        )
+                        Tactile3DChip(
+                            text = if (language == AppLanguage.ARABIC) "غداً" else "Tomorrow",
+                            selected = travelOrPickupDateIso == tomorrowIso,
+                            onClick = {
+                                travelOrPickupDateIso = tomorrowIso
+                                errors = errors - "date" - "pickupDate"
+                            }
+                        )
+                    }
+
                     FreightDatePickerField(
                         label = if (mode == PublishMode.DRIVER_TRUCK) strings.travelDateLabel else strings.pickupDateLabel,
                         selectedDateIso = travelOrPickupDateIso,
@@ -633,6 +658,26 @@ fun PublishScreen(
                             )
                         }
 
+                        Text(
+                            text = if (language == AppLanguage.ARABIC) "سعة الشاحنة (طن)" else "Truck capacity (tons)",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("5", "10", "12", "20", "30").forEach { tons ->
+                                Tactile3DChip(
+                                    text = tons,
+                                    selected = capacityText.replace(",", ".").toDoubleOrNull() == tons.toDouble(),
+                                    onClick = {
+                                        capacityText = tons
+                                        errors = errors - "capacity"
+                                    }
+                                )
+                            }
+                        }
                         OutlinedTextField(
                             value = capacityText,
                             onValueChange = {
