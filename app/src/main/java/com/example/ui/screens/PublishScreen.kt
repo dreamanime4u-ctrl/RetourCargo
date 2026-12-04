@@ -1014,6 +1014,7 @@ fun PublishScreen(
                                     submitErrorMessage = friendlyFirestoreErrorMessage(err, strings)
                                 }
                             }
+                            }
                         }
                     } else {
                         val validation = ListingValidator.validateCargoRequest(
@@ -1078,6 +1079,7 @@ fun PublishScreen(
                                 }.onFailure { err ->
                                     submitErrorMessage = friendlyFirestoreErrorMessage(err, strings)
                                 }
+                            }
                             }
                         }
                     }
