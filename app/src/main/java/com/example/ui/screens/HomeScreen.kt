@@ -1003,7 +1003,7 @@ private fun HomeCurvedBrandHeader(
                 Text(
                     text = "Toutes les marchandises. Toutes les routes.",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = OrangeAccent,
+                    color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
