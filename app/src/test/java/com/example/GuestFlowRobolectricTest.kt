@@ -237,7 +237,7 @@ class GuestFlowRobolectricTest {
                     strings = stringsFr,
                     onAddCustomCity = {},
                     onCancelEdit = {},
-                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _ ->
+                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _, _, _ ->
                         submittedName = driverName
                         submittedPhone = phone
                         Result.success(Unit)
@@ -293,7 +293,7 @@ class GuestFlowRobolectricTest {
                     strings = stringsFr,
                     onAddCustomCity = {},
                     onCancelEdit = {},
-                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _ ->
+                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _, _, _ ->
                         submittedName = driverName
                         submittedPhone = phone
                         Result.success(Unit)
