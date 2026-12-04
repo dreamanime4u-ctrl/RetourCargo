@@ -269,7 +269,8 @@ fun PublishScreen(
     var phoneNumber by remember(editingTruck, editingCargo) {
         mutableStateOf(editingTruck?.phoneNumber ?: editingCargo?.phoneNumber ?: activeUser.phoneNumber)
     }
-    var verifiedPhoneNumber by remember { mutableStateOf(Firebase.auth.currentUser?.phoneNumber.orEmpty()) }
+    val signedInPhone = remember { runCatching { Firebase.auth.currentUser?.phoneNumber }.getOrNull().orEmpty() }
+    var verifiedPhoneNumber by remember { mutableStateOf(signedInPhone) }
     val phoneIsVerified = normalizeMoroccanPhoneNumber(phoneNumber) != null &&
         normalizeMoroccanPhoneNumber(phoneNumber) == normalizeMoroccanPhoneNumber(verifiedPhoneNumber)
 
@@ -951,13 +952,7 @@ fun PublishScreen(
                 onClick = {
                     successMessage = null
                     submitErrorMessage = null
-                    if (!phoneIsVerified) {
-                        submitErrorMessage = if (language == AppLanguage.ARABIC) {
-                            "يجب توثيق رقم الهاتف برسالة SMS قبل نشر الإعلان أو تعديله."
-                        } else {
-                            "Verify this phone number by SMS before publishing or editing."
-                        }
-                    } else if (mode == PublishMode.DRIVER_TRUCK) {
+                    if (mode == PublishMode.DRIVER_TRUCK) {
                         val validation = ListingValidator.validateTruckListing(
                             departureCity = departureCity,
                             destinationCity = destinationCity,
@@ -974,6 +969,13 @@ fun PublishScreen(
                         )
                         errors = validation
                         if (validation.isEmpty()) {
+                            if (!phoneIsVerified) {
+                                submitErrorMessage = if (language == AppLanguage.ARABIC) {
+                                    "يجب توثيق رقم الهاتف برسالة SMS قبل نشر الإعلان أو تعديله."
+                                } else {
+                                    "Verify this phone number by SMS before publishing or editing."
+                                }
+                            } else {
                             isSubmitting = true
                             coroutineScope.launch {
                                 val res = onPublishOrUpdateTruck(
@@ -1031,6 +1033,13 @@ fun PublishScreen(
                         )
                         errors = validation
                         if (validation.isEmpty()) {
+                            if (!phoneIsVerified) {
+                                submitErrorMessage = if (language == AppLanguage.ARABIC) {
+                                    "يجب توثيق رقم الهاتف برسالة SMS قبل نشر الإعلان أو تعديله."
+                                } else {
+                                    "Verify this phone number by SMS before publishing or editing."
+                                }
+                            } else {
                             isSubmitting = true
                             coroutineScope.launch {
                                 val res = onPublishOrUpdateCargo(
