@@ -50,7 +50,20 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
+
+
+private fun todayInMorocco(): LocalDate = LocalDate.now(ZoneId.of("Africa/Casablanca"))
+
+private fun TruckListing.hasExpiredTravelDate(today: LocalDate = todayInMorocco()): Boolean =
+    runCatching { LocalDate.parse(travelDateIso).isBefore(today) }.getOrDefault(false)
+
+private fun CargoRequest.hasExpiredDeliveryDate(today: LocalDate = todayInMorocco()): Boolean {
+    val expiryDate = preferredDeliveryDateIso.ifBlank { preferredPickupDateIso }
+    return runCatching { LocalDate.parse(expiryDate).isBefore(today) }.getOrDefault(false)
+}
 
 interface FreightRepository {
     val activeTruckListings: Flow<List<TruckListing>>
@@ -233,7 +246,9 @@ class FirestoreMarketplaceRepository(
                     .limit(limitCount)
                     .snapshots()
                     .map { snap ->
+                        val today = todayInMorocco()
                         val list = snap.documents.mapNotNull { FirestoreMappers.docToTruckListing(it) }
+                            .filterNot { it.hasExpiredTravelDate(today) }
                         _hasMoreTrucks.value = snap.size().toLong() >= limitCount
                         list
                     }
@@ -252,6 +267,7 @@ class FirestoreMarketplaceRepository(
                                     .map { snap ->
                                         val list = snap.documents
                                             .mapNotNull { FirestoreMappers.docToTruckListing(it) }
+                                            .filterNot { it.hasExpiredTravelDate() }
                                             .sortedByDescending { it.createdAtMillis }
                                         _hasMoreTrucks.value = snap.size().toLong() >= fallbackLimit
                                         list
@@ -276,7 +292,9 @@ class FirestoreMarketplaceRepository(
                     .limit(limitCount)
                     .snapshots()
                     .map { snap ->
+                        val today = todayInMorocco()
                         val list = snap.documents.mapNotNull { FirestoreMappers.docToCargoRequest(it) }
+                            .filterNot { it.hasExpiredDeliveryDate(today) }
                         _hasMoreCargo.value = snap.size().toLong() >= limitCount
                         list
                     }
@@ -295,6 +313,7 @@ class FirestoreMarketplaceRepository(
                                     .map { snap ->
                                         val list = snap.documents
                                             .mapNotNull { FirestoreMappers.docToCargoRequest(it) }
+                                            .filterNot { it.hasExpiredDeliveryDate() }
                                             .sortedByDescending { it.createdAtMillis }
                                         _hasMoreCargo.value = snap.size().toLong() >= fallbackLimit
                                         list
