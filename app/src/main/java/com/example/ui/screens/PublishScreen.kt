@@ -148,7 +148,8 @@ fun PublishScreen(
         companyName: String?,
         phoneNumber: String,
         customTruckType: String,
-        customAcceptedCargoType: String
+        customAcceptedCargoType: String,
+        departureTime: String
     ) -> Result<Unit>,
     onPublishOrUpdateCargo: suspend (
         existingId: String?,
@@ -229,6 +230,9 @@ fun PublishScreen(
     }
     var customAcceptedCargoTypeText by remember(editingTruck) {
         mutableStateOf(editingTruck?.customAcceptedCargoType ?: "")
+    }
+    var departureTimeText by remember(editingTruck) {
+        mutableStateOf(editingTruck?.departureTime ?: "")
     }
     var availableSpaceText by remember(editingTruck) {
         mutableStateOf(editingTruck?.availableSpaceDescription ?: "")
@@ -593,6 +597,18 @@ fun PublishScreen(
                             errors = errors - "date" - "pickupDate"
                         }
                     )
+
+                    if (mode == PublishMode.DRIVER_TRUCK) {
+                        OutlinedTextField(
+                            value = departureTimeText,
+                            onValueChange = { departureTimeText = it.filter { ch -> ch.isDigit() || ch == ':' }.take(5) },
+                            label = { Text(if (language == AppLanguage.ARABIC) "وقت الانطلاق (اختياري)" else "Departure time (optional)") },
+                            placeholder = { Text("08:30") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().testTag("publish_departure_time_input")
+                        )
+                    }
 
                     if (mode == PublishMode.CARGO_OWNER) {
                         FreightDatePickerField(
@@ -1101,7 +1117,8 @@ fun PublishScreen(
                                     companyName,
                                     normalizeMoroccanPhoneNumber(phoneNumber) ?: phoneNumber,
                                     if (truckType == TruckType.OTHER) customTruckTypeText else "",
-                                    if (CargoType.OTHER in acceptedCargoTypes) customAcceptedCargoTypeText else ""
+                                    if (CargoType.OTHER in acceptedCargoTypes) customAcceptedCargoTypeText else "",
+                                    departureTimeText
                                 )
                                 isSubmitting = false
                                 res.onSuccess {
@@ -1118,6 +1135,7 @@ fun PublishScreen(
                                         priceOrBudgetText = ""
                                         customTruckTypeText = ""
                                         customAcceptedCargoTypeText = ""
+                                        departureTimeText = ""
                                     }
                                 }.onFailure { err ->
                                     submitErrorMessage = friendlyFirestoreErrorMessage(err, strings)
