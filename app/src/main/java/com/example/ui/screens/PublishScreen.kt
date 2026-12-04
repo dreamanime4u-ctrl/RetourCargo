@@ -467,9 +467,10 @@ fun PublishScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(
+                        Row(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             CityDropdownField(
                                 label = if (mode == PublishMode.DRIVER_TRUCK) strings.currentCityLabel else strings.pickupCityLabel,
@@ -482,6 +483,7 @@ fun PublishScreen(
                                 emptySearchText = strings.noCitiesFoundText,
                                 errorText = strings.validationMessage(errors["departure"]),
                                 testTag = "publish_departure_city",
+                                modifier = Modifier.weight(1f),
                                 onCitySelected = { chosen ->
                                     val sameAsDest = MoroccanCitiesData.isSameCity(chosen, destinationCity)
                                     departureCity = chosen
@@ -509,6 +511,7 @@ fun PublishScreen(
                                     strings.validationMessage(errors["destination"])
                                 },
                                 testTag = "publish_destination_city",
+                                modifier = Modifier.weight(1f),
                                 onCitySelected = { chosen ->
                                     destinationCity = chosen
                                     destinationResetWarning = false
