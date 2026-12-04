@@ -145,6 +145,7 @@ fun FindScreen(
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
+    var sortByLowestPrice by remember { mutableStateOf(false) }
     var filtersExpanded by remember { mutableStateOf(true) }
     var routeValidationAttempted by remember { mutableStateOf(false) }
     var destinationResetWarning by remember { mutableStateOf(false) }
@@ -167,6 +168,13 @@ fun FindScreen(
     }
     var minPriceInput by remember { mutableStateOf(filter.minPriceMad?.toString() ?: "") }
     var maxPriceInput by remember { mutableStateOf(filter.maxPriceMad?.toString() ?: "") }
+
+    val visibleTrucks = remember(filteredTrucks, sortByLowestPrice) {
+        if (sortByLowestPrice) filteredTrucks.sortedBy { it.listing.askingPriceMad ?: Int.MAX_VALUE } else filteredTrucks
+    }
+    val visibleCargo = remember(filteredCargo, sortByLowestPrice) {
+        if (sortByLowestPrice) filteredCargo.sortedBy { it.request.budgetMad ?: Int.MAX_VALUE } else filteredCargo
+    }
 
     val hasAnyFilter = filter.departureCity != null ||
         filter.destinationCity != null ||
@@ -720,16 +728,33 @@ fun FindScreen(
                 is UiState.Success -> {
                     val resultCount = if (filter.mode == SearchMode.TRUCKS) filteredTrucks.size else filteredCargo.size
                     item {
-                        Text(
-                            text = "${strings.resultsCountFormat} $resultCount",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "${strings.resultsCountFormat} $resultCount",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                            )
+                            TactileSecondaryButton(
+                                text = if (sortByLowestPrice) {
+                                    if (language == AppLanguage.ARABIC) "الأقل سعراً" else "Lowest price"
+                                } else {
+                                    if (language == AppLanguage.ARABIC) "الأنسب" else "Recommended"
+                                },
+                                onClick = { sortByLowestPrice = !sortByLowestPrice },
+                                minHeight = 38.dp,
+                                cornerRadius = 10.dp,
+                                modifier = Modifier.testTag("find_sort_results_button")
+                            )
+                        }
                     }
 
                     if (filter.mode == SearchMode.TRUCKS) {
-                        if (filteredTrucks.isEmpty()) {
+                        if (visibleTrucks.isEmpty()) {
                             item {
                                 EmptyStateView(
                                     title = strings.emptySearchTitle,
@@ -744,7 +769,7 @@ fun FindScreen(
                                 )
                             }
                         } else {
-                            items(filteredTrucks, key = { it.listing.id }) { scored ->
+                            items(visibleTrucks, key = { it.listing.id }) { scored ->
                                 TruckListingCard(
                                     listing = scored.listing,
                                     language = language,
@@ -768,7 +793,7 @@ fun FindScreen(
                             }
                         }
                     } else {
-                        if (filteredCargo.isEmpty()) {
+                        if (visibleCargo.isEmpty()) {
                             item {
                                 EmptyStateView(
                                     title = strings.emptySearchTitle,
@@ -783,7 +808,7 @@ fun FindScreen(
                                 )
                             }
                         } else {
-                            items(filteredCargo, key = { it.request.id }) { scored ->
+                            items(visibleCargo, key = { it.request.id }) { scored ->
                                 CargoRequestCard(
                                     request = scored.request,
                                     language = language,
