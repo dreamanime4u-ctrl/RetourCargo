@@ -605,57 +605,38 @@ fun CityDropdownField(
                                     ) {
                                         items(filteredCities, key = { it.id }) { city ->
                                             val isSelected = selectedCity?.id == city.id
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .background(Color.White)
-                                                    .clickable {
-                                                        keyboardController?.hide()
-                                                        expanded = false
-                                                        searchQuery = ""
-                                                        onCitySelected(city)
-                                                    }
-                                                    .padding(horizontal = 12.dp, vertical = 10.dp)
-                                                    .testTag("${testTag}_option_${city.id}"),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                            ) {
-                                                RadioButton(
-                                                    selected = isSelected,
-                                                    onClick = null,
-                                                    modifier = Modifier.size(24.dp)
-                                                )
-                                                Column(modifier = Modifier.weight(1f)) {
+                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 68.dp)
+                                                        .background(Color.White)
+                                                        .clickable {
+                                                            keyboardController?.hide()
+                                                            expanded = false
+                                                            searchQuery = ""
+                                                            onCitySelected(city)
+                                                        }
+                                                        .padding(horizontal = 18.dp, vertical = 12.dp)
+                                                        .testTag("${testTag}_option_${city.id}"),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                                                ) {
+                                                    RadioButton(
+                                                        selected = isSelected,
+                                                        onClick = null,
+                                                        modifier = Modifier.size(24.dp)
+                                                    )
                                                     Text(
                                                         text = city.displayName(language),
                                                         style = MaterialTheme.typography.bodyLarge.copy(
-                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                                                         ),
-                                                        color = if (isSelected) {
-                                                            MaterialTheme.colorScheme.secondary
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurface
-                                                        },
+                                                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color(0xFF202124),
+                                                        textAlign = TextAlign.Start,
                                                         maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                    val region = city.regionName(language)
-                                                    if (region.isNotBlank()) {
-                                                        Text(
-                                                            text = region,
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                    }
-                                                }
-                                                if (isSelected) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Check,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.secondary,
-                                                        modifier = Modifier.size(18.dp)
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.weight(1f)
                                                     )
                                                 }
                                             }
