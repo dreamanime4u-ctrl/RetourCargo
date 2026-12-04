@@ -252,7 +252,7 @@ class GuestFlowRobolectricTest {
         composeRule.waitForIdle()
 
         // Try submitting with blank name and invalid phone -> blocked with inline errors
-        composeRule.onNodeWithTag("publish_submit_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("publish_submit_button").performClick()
         composeRule.waitForIdle()
         assertNull(submittedPhone)
         composeRule.onNodeWithText(stringsFr.errRequiredName).performScrollTo().assertIsDisplayed()
@@ -309,7 +309,7 @@ class GuestFlowRobolectricTest {
 
         composeRule.onNodeWithTag("publish_name_input").performScrollTo().performTextInput("Karim Mansouri")
         composeRule.onNodeWithTag("publish_phone_input").performScrollTo().performTextInput("+212612345678")
-        composeRule.onNodeWithTag("publish_submit_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("publish_submit_button").performClick()
         composeRule.waitForIdle()
 
         assertNull(submittedName)
