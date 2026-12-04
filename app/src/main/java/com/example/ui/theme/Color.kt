@@ -2,17 +2,17 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// RetourCargo Official Brand Palette
+// KORSSA official palette: navy, white, cool gray and green only
 val NavyPrimary = Color(0xFF14305A)
 val NavyPrimaryDark = Color(0xFF102747)
 val NavyPrimaryLight = Color(0xFF294B78)
 val NavyContainer = Color(0xFFE7ECF4)
 val OnNavyContainer = Color(0xFF0A1F3C)
 
-val OrangeAccent = Color(0xFFF28C1E)
-val OrangeAccentDark = Color(0xFFD97712)
-val OrangeContainer = Color(0xFFFFF1E0)
-val OnOrangeContainer = Color(0xFF5A2D00)
+val OrangeAccent = NavyPrimary
+val OrangeAccentDark = NavyPrimaryDark
+val OrangeContainer = NavyContainer
+val OnOrangeContainer = OnNavyContainer
 
 val SuccessGreen = Color(0xFF20A464)
 val SuccessGreenContainer = Color(0xFFE6F7EE)
@@ -37,14 +37,14 @@ val DarkSurface = Color(0xFF112038)
 val DarkSurfaceVariant = Color(0xFF1A2E4D)
 val DarkOutline = Color(0xFF2E4466)
 val NavyPrimaryNight = Color(0xFF8FB8F6)
-val OrangeAccentNight = Color(0xFFFFAA4C)
+val OrangeAccentNight = NavyPrimaryNight
 
 // 3D Tactile Surface Stops & Shadows
-val OrangeGradientTop = Color(0xFFFFA63D)
-val OrangeGradientMid = Color(0xFFF28A18)
-val OrangeGradientBottom = Color(0xFFD66E06)
-val OrangeBevelDark = Color(0xFFB35600)
-val OrangeShadowTint = Color(0xFF9E4B00)
+val OrangeGradientTop = NavyGradientTop
+val OrangeGradientMid = NavyGradientMid
+val OrangeGradientBottom = NavyGradientBottom
+val OrangeBevelDark = NavyBevelDark
+val OrangeShadowTint = NavyShadowTint
 
 val NavyGradientTop = Color(0xFF214E8A)
 val NavyGradientMid = Color(0xFF102F58)
