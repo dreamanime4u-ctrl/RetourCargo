@@ -51,6 +51,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -421,7 +422,7 @@ fun CityDropdownField(
                         content = {
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.surface,
+                                color = Color.White,
                                 tonalElevation = 3.dp,
                                 shadowElevation = 10.dp,
                                 border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
@@ -607,13 +608,7 @@ fun CityDropdownField(
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .background(
-                                                        if (isSelected) {
-                                                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-                                                        } else {
-                                                            Color.Transparent
-                                                        }
-                                                    )
+                                                    .background(Color.White)
                                                     .clickable {
                                                         keyboardController?.hide()
                                                         expanded = false
@@ -625,15 +620,10 @@ fun CityDropdownField(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.LocationOn,
-                                                    contentDescription = null,
-                                                    tint = if (isSelected) {
-                                                        MaterialTheme.colorScheme.secondary
-                                                    } else {
-                                                        MaterialTheme.colorScheme.primary
-                                                    },
-                                                    modifier = Modifier.size(18.dp)
+                                                RadioButton(
+                                                    selected = isSelected,
+                                                    onClick = null,
+                                                    modifier = Modifier.size(24.dp)
                                                 )
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(
