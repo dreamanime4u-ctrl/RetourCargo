@@ -66,6 +66,10 @@ import com.example.data.sample.SampleListingsData
 import com.example.domain.ListingValidator
 import com.example.domain.ValidationError
 import com.example.ui.components.AuthSessionErrorBanner
+import com.example.ui.components.PhoneVerificationSection
+import com.example.ui.components.normalizeMoroccanPhoneNumber
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.example.ui.components.CityDropdownField
 import com.example.ui.components.DropdownOption
 import com.example.ui.components.Elevated3DCard
@@ -265,6 +269,9 @@ fun PublishScreen(
     var phoneNumber by remember(editingTruck, editingCargo) {
         mutableStateOf(editingTruck?.phoneNumber ?: editingCargo?.phoneNumber ?: activeUser.phoneNumber)
     }
+    var verifiedPhoneNumber by remember { mutableStateOf(Firebase.auth.currentUser?.phoneNumber.orEmpty()) }
+    val phoneIsVerified = normalizeMoroccanPhoneNumber(phoneNumber) != null &&
+        normalizeMoroccanPhoneNumber(phoneNumber) == normalizeMoroccanPhoneNumber(verifiedPhoneNumber)
 
     LaunchedEffect(activeUser) {
         if (!isEditing) {
@@ -919,10 +926,14 @@ fun PublishScreen(
                             .fillMaxWidth()
                             .testTag("publish_phone_input")
                     )
-                    Text(
-                        text = strings.phoneVerificationOptionalNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    PhoneVerificationSection(
+                        phoneNumber = phoneNumber,
+                        language = language,
+                        onVerified = { verified ->
+                            verifiedPhoneNumber = verified
+                            phoneNumber = verified
+                        },
+                        modifier = Modifier.testTag("publish_phone_verification")
                     )
                 }
             }
@@ -940,7 +951,13 @@ fun PublishScreen(
                 onClick = {
                     successMessage = null
                     submitErrorMessage = null
-                    if (mode == PublishMode.DRIVER_TRUCK) {
+                    if (!phoneIsVerified) {
+                        submitErrorMessage = if (language == AppLanguage.ARABIC) {
+                            "يجب توثيق رقم الهاتف برسالة SMS قبل نشر الإعلان أو تعديله."
+                        } else {
+                            "Verify this phone number by SMS before publishing or editing."
+                        }
+                    } else if (mode == PublishMode.DRIVER_TRUCK) {
                         val validation = ListingValidator.validateTruckListing(
                             departureCity = departureCity,
                             destinationCity = destinationCity,
