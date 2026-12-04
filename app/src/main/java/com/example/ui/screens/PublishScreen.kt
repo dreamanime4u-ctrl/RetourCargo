@@ -324,6 +324,26 @@ fun PublishScreen(
                 if (!isEditing) {
                     Spacer(modifier = Modifier.height(12.dp))
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+ublishMode.DRIVER_TRUCK,
+                            onClick = {
+                                mode = PublishMode.DRIVER_TRUCK
+                                errors = emptyMap()
+                                successMessage = null
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                            icon = {
+                                Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
+                            },
+                            modifier = Modifier.testTag("publish_mode_driver")
+                        ) {
+                            Text(
+                                text = strings.roleTruckOffer,
+                                style = MaterialTheme.typography.labelMedium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         SegmentedButton(
                             selected = mode == PublishMode.CARGO_OWNER,
                             onClick = {
@@ -346,26 +366,7 @@ fun PublishScreen(
                             )
                         }
                         SegmentedButton(
-                            selected = mode == PublishMode.DRIVER_TRUCK,
-                            onClick = {
-                                mode = PublishMode.DRIVER_TRUCK
-                                errors = emptyMap()
-                                successMessage = null
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                            icon = {
-                                Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
-                            },
-                            modifier = Modifier.testTag("publish_mode_driver")
-                        ) {
-                            Text(
-                                text = strings.roleTruckOffer,
-                                style = MaterialTheme.typography.labelMedium,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                            selected = mode == P
                     }
                 }
             }
