@@ -107,7 +107,7 @@ async function createMatchNotification(
 }
 
 async function matchNewTruck(truckId: string, truck: ListingData): Promise<void> {
-  if (truck.status !== "active") return;
+  if (truck.status !== "active" || isListingDateExpired(truck, "truck_listings")) return;
   const ownerId = String(truck.ownerId ?? "");
   const fromId = getCityId(truck.departureCity);
   const toId = getCityId(truck.destinationCity);
@@ -124,7 +124,7 @@ async function matchNewTruck(truckId: string, truck: ListingData): Promise<void>
 
   for (const doc of directCargo.docs) {
     const cargoOwner = String(doc.get("ownerId") ?? "");
-    if (!cargoOwner || cargoOwner === ownerId || !compatibleTruckAndCargo(truck, doc.data())) continue;
+    if (!cargoOwner || cargoOwner === ownerId || isListingDateExpired(doc.data(), "cargo_requests") || !compatibleTruckAndCargo(truck, doc.data())) continue;
     await createMatchNotification(
       cargoOwner, `truck_match_${truckId}_${doc.id}`, "NEW_MATCHING_TRUCK",
       "شاحنة مناسبة لطلبك", "Un camion correspond à votre demande",
@@ -158,7 +158,7 @@ async function matchNewTruck(truckId: string, truck: ListingData): Promise<void>
 }
 
 async function matchNewCargo(cargoId: string, cargo: ListingData): Promise<void> {
-  if (cargo.status !== "active") return;
+  if (cargo.status !== "active" || isListingDateExpired(cargo, "cargo_requests")) return;
   const ownerId = String(cargo.ownerId ?? "");
   const fromId = getCityId(cargo.pickupCity);
   const toId = getCityId(cargo.destinationCity);
@@ -176,7 +176,7 @@ async function matchNewCargo(cargoId: string, cargo: ListingData): Promise<void>
   for (const doc of [...directTrucks.docs, ...reverseTrucks.docs]) {
     const truckOwner = String(doc.get("ownerId") ?? "");
     const truck = doc.data();
-    if (!truckOwner || truckOwner === ownerId || !compatibleTruckAndCargo(truck, cargo)) continue;
+    if (!truckOwner || truckOwner === ownerId || isListingDateExpired(truck, "truck_listings") || !compatibleTruckAndCargo(truck, cargo)) continue;
     const returnTrip = getCityId(truck.departureCity) === toId;
     const routeAr = `${getCityName(truck.departureCity, "ar")} إلى ${getCityName(truck.destinationCity, "ar")}`;
     const routeFr = `${getCityName(truck.departureCity, "fr")} vers ${getCityName(truck.destinationCity, "fr")}`;
