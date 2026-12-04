@@ -81,6 +81,8 @@ import com.example.ui.components.TactileSecondaryButton
 import com.example.ui.components.TruckListingCard
 import com.example.ui.components.formatFreightDate
 import com.example.ui.localization.AppStrings
+import com.example.ui.theme.NavyPrimary
+import com.example.ui.theme.NavyShadowTint
 import com.example.ui.theme.OrangeGradientBottom
 import com.example.ui.theme.OrangeGradientMid
 import com.example.ui.theme.OrangeGradientTop
