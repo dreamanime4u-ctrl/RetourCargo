@@ -3,11 +3,11 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // KORSSA official palette: navy, white, cool gray and green only
-val NavyPrimary = Color(0xFF14305A)
-val NavyPrimaryDark = Color(0xFF102747)
-val NavyPrimaryLight = Color(0xFF294B78)
-val NavyContainer = Color(0xFFE7ECF4)
-val OnNavyContainer = Color(0xFF0A1F3C)
+val NavyPrimary = Color(0xFF0756C9)
+val NavyPrimaryDark = Color(0xFF12345B)
+val NavyPrimaryLight = Color(0xFF2678E8)
+val NavyContainer = Color(0xFFE5EFFF)
+val OnNavyContainer = Color(0xFF172B45)
 
 val OrangeAccent = NavyPrimary
 val OrangeAccentDark = NavyPrimaryDark
@@ -18,13 +18,13 @@ val SuccessGreen = Color(0xFF20A464)
 val SuccessGreenContainer = Color(0xFFE6F7EE)
 val OnSuccessGreenContainer = Color(0xFF0A4A2B)
 
-val BackgroundLight = Color(0xFFF4F6FA)
+val BackgroundLight = Color(0xFFF4F7FC)
 val SurfaceWhite = Color(0xFFFFFFFF)
-val SurfaceVariantLight = Color(0xFFF0F2F7)
-val OutlineSubtle = Color(0xFFD9DEE7)
+val SurfaceVariantLight = Color(0xFFF0F4FA)
+val OutlineSubtle = Color(0xFFDCE4EF)
 
 val TextPrimary = Color(0xFF0A1F3C)
-val TextSecondary = Color(0xFF2B4263)
+val TextSecondary = Color(0xFF344B68)
 
 val ErrorRed = Color(0xFFC62828)
 val ErrorContainerLight = Color(0xFFFFEBEE)
@@ -40,11 +40,11 @@ val NavyPrimaryNight = Color(0xFF8FB8F6)
 val OrangeAccentNight = NavyPrimaryNight
 
 // 3D Tactile Surface Stops & Shadows
-val NavyGradientTop = Color(0xFF214E8A)
-val NavyGradientMid = Color(0xFF102F58)
-val NavyGradientBottom = Color(0xFF0A1E3B)
-val NavyBevelDark = Color(0xFF061327)
-val NavyShadowTint = Color(0xFF07172F)
+val NavyGradientTop = Color(0xFF2678E8)
+val NavyGradientMid = Color(0xFF0756C9)
+val NavyGradientBottom = Color(0xFF12345B)
+val NavyBevelDark = Color(0xFF0B2546)
+val NavyShadowTint = Color(0xFF0B2546)
 val OrangeGradientTop = NavyGradientTop
 val OrangeGradientMid = NavyGradientMid
 val OrangeGradientBottom = NavyGradientBottom
@@ -59,8 +59,8 @@ val GreenBevelDark = Color(0xFF0E6038)
 val GreenShadowTint = Color(0xFF0B4D2D)
 
 val SurfaceGradientTop = Color(0xFFFFFFFF)
-val SurfaceGradientBottom = Color(0xFFF3F6FC)
-val SurfaceBevelEdge = Color(0xFFD7E0EE)
+val SurfaceGradientBottom = Color(0xFFF4F7FC)
+val SurfaceBevelEdge = Color(0xFFDCE4EF)
 val CardShadowTint = Color(0xFF102F58)
 
 // WhatsApp Brand Tactile Tokens
