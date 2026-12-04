@@ -127,6 +127,7 @@ import com.example.ui.components.formatFreightDate
 import com.example.ui.components.formatTons
 import com.example.ui.components.formatWeight
 import com.example.ui.localization.AppStrings
+import com.example.ui.theme.BrandOrange
 import com.example.ui.theme.NavyBevelDark
 import com.example.ui.theme.NavyContainer
 import com.example.ui.theme.NavyGradientBottom
@@ -385,9 +386,13 @@ fun HomeScreen(
                         }
                     }
                     val onDestinationPicked: (MoroccanCity) -> Unit = { chosen ->
-                        destinationCity = chosen
-                        destinationResetWarning = false
-                        if (departureCity != null) {
+                        if (MoroccanCitiesData.isSameCity(chosen, departureCity)) {
+                            destinationCity = null
+                            destinationResetWarning = true
+                            routeValidationAttempted = true
+                        } else {
+                            destinationCity = chosen
+                            destinationResetWarning = false
                             routeValidationAttempted = false
                         }
                     }
@@ -776,7 +781,7 @@ private fun HomeCurvedBrandHeader(
                 quadraticTo(w * 0.5f, h + curveDip * 0.7f, 0f, h - curveDip)
                 close()
             }
-            drawPath(path = orangeArcPath, color = OrangeAccent)
+            drawPath(path = orangeArcPath, color = BrandOrange)
 
             // Main navy curved backdrop slightly higher so orange rim shows cleanly at bottom
             val navyRimOffset = 4.5.dp.toPx()
@@ -833,7 +838,7 @@ private fun HomeCurvedBrandHeader(
                                         text = "K",
                                         style = (if (isNarrowHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
                                             .copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
-                                        color = OrangeAccent,
+                                        color = BrandOrange,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -859,7 +864,7 @@ private fun HomeCurvedBrandHeader(
                                 }
                                 drawPath(
                                     path = underline,
-                                    color = OrangeAccent,
+                                    color = BrandOrange,
                                     style = Stroke(width = size.height * 0.65f, cap = StrokeCap.Round)
                                 )
                             }
