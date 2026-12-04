@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.AppLanguage
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
@@ -180,7 +181,14 @@ fun PhoneVerificationSection(
 
                                         override fun onVerificationFailed(error: com.google.firebase.FirebaseException) {
                                             isSending = false
-                                            message = error.localizedMessage ?: if (isArabic) "تعذر إرسال رمز التحقق. حاول لاحقاً." else "Could not send the verification code. Try again later."
+                                            val code = (error as? FirebaseAuthException)?.errorCode.orEmpty()
+                                            message = when (code) {
+                                                "ERROR_OPERATION_NOT_ALLOWED" -> if (isArabic) "خدمة التحقق بالهاتف غير مفعّلة في Firebase. فعّل Phone من Authentication ثم Sign-in method." else "Phone sign-in is disabled in Firebase Authentication."
+                                                "ERROR_APP_NOT_AUTHORIZED", "ERROR_INVALID_APP_CREDENTIAL" -> if (isArabic) "تعذّر اعتماد التطبيق لإرسال SMS. أضف بصمتي SHA-1 وSHA-256 في إعدادات Firebase." else "App verification failed. Add the app's SHA-1 and SHA-256 fingerprints in Firebase."
+                                                "ERROR_TOO_MANY_REQUESTS", "ERROR_QUOTA_EXCEEDED" -> if (isArabic) "تم تجاوز حد محاولات SMS. انتظر قليلاً ثم أعد المحاولة." else "SMS limit reached. Wait before trying again."
+                                                "ERROR_INVALID_PHONE_NUMBER" -> if (isArabic) "رقم الهاتف غير مقبول. أدخل رقماً مغربياً صحيحاً يبدأ بـ 06 أو 07." else "Invalid phone number. Enter a valid Moroccan mobile number."
+                                                else -> error.localizedMessage ?: if (isArabic) "تعذر إرسال رمز التحقق. تحقق من إعدادات Firebase واتصال الإنترنت." else "Could not send the verification code. Check Firebase settings and your internet connection."
+                                            }
                                         }
 
                                         override fun onCodeSent(id: String, token: PhoneAuthProvider.ForceResendingToken) {
