@@ -203,6 +203,7 @@ object FirestoreMappers {
             "truckType" to listing.truckType.key,
             "availableCapacityTons" to listing.availableCapacityTons,
             "acceptedCargoTypes" to listing.acceptedCargoTypes.map { it.key }.ifEmpty { listOf(CargoType.GENERAL.key) },
+            "customAcceptedCargoType" to InputSanitizer.sanitizeSingleLine(listing.customAcceptedCargoType, ListingValidator.MAX_CUSTOM_TYPE_LEN),
             "availableSpaceDescription" to InputSanitizer.sanitizeSingleLine(listing.availableSpaceDescription, 300),
             "askingPriceMad" to listing.askingPriceMad,
             "priceNegotiable" to listing.isPriceNegotiable,
@@ -237,6 +238,7 @@ object FirestoreMappers {
             "truckType" to listing.truckType.key,
             "availableCapacityTons" to listing.availableCapacityTons,
             "acceptedCargoTypes" to listing.acceptedCargoTypes.map { it.key }.ifEmpty { listOf(CargoType.GENERAL.key) },
+            "customAcceptedCargoType" to InputSanitizer.sanitizeSingleLine(listing.customAcceptedCargoType, ListingValidator.MAX_CUSTOM_TYPE_LEN),
             "availableSpaceDescription" to InputSanitizer.sanitizeSingleLine(listing.availableSpaceDescription, 300),
             "priceNegotiable" to listing.isPriceNegotiable,
             "additionalInfoAr" to encodedInfoAr,
@@ -291,7 +293,8 @@ object FirestoreMappers {
             isSample = false,
             status = ListingStatus.fromKey(data["status"] as? String),
             createdAtMillis = createdMillis,
-            customTruckType = customTruckType
+            customTruckType = customTruckType,
+            customAcceptedCargoType = (data["customAcceptedCargoType"] as? String).orEmpty()
         )
     }
 

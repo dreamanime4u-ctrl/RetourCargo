@@ -102,13 +102,42 @@ class RetourCargoDomainTest {
             travelDateIso = SampleListingsData.dateOffsetIso(0),
             truckType = TruckType.OTHER,
             availableCapacityTons = 10.0,
-            acceptedCargoTypes = setOf(CargoType.GENERAL),
+            acceptedCargoTypes = setOf(CargoType.GENERAL, CargoType.OTHER),
+            customAcceptedCargoType = "Équipements médicaux spécialisés",
             availableSpaceDescription = "Plateau",
             askingPriceMad = null,
             driverName = "Test Driver",
             phoneNumber = "0612345678",
             customTruckType = "Camion frigorifique"
         )
+
+        val customCargoOnTruckResults = SmartMatchingEngine.filterAndScoreTrucks(
+            trucks = listOf(truck),
+            filter = SearchFilter(
+                cargoType = CargoType.OTHER,
+                customCargoTypeQuery = "MEDICAUX"
+            )
+        )
+        assertEquals(1, customCargoOnTruckResults.size)
+
+        val arabicCargoOnTruckResults = SmartMatchingEngine.filterAndScoreTrucks(
+            trucks = listOf(truck.copy(customAcceptedCargoType = "أجهزة طبية")),
+            filter = SearchFilter(
+                cargoType = CargoType.OTHER,
+                customCargoTypeQuery = "اجهزه"
+            )
+        )
+        assertEquals(1, arabicCargoOnTruckResults.size)
+
+        val noCustomCargoOnTruckResults = SmartMatchingEngine.filterAndScoreTrucks(
+            trucks = listOf(truck),
+            filter = SearchFilter(
+                cargoType = CargoType.OTHER,
+                customCargoTypeQuery = "خشب"
+            )
+        )
+        assertTrue(noCustomCargoOnTruckResults.isEmpty())
+
         val truckResults = SmartMatchingEngine.filterAndScoreTrucks(
             trucks = listOf(truck),
             filter = SearchFilter(
@@ -410,7 +439,8 @@ class RetourCargoDomainTest {
             contactName = "Youssef",
             phoneNumber = "0612345678",
             truckType = TruckType.OTHER,
-            customTruckType = "Plateau porte-engins"
+            customTruckType = "Plateau porte-engins",
+            customAcceptedCargoType = "Équipement médical"
         )
         assertTrue(validCustomTruck.isEmpty())
 

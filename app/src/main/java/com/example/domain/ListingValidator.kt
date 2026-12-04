@@ -89,7 +89,8 @@ object ListingValidator {
         contactName: String,
         phoneNumber: String,
         truckType: com.example.data.model.TruckType = com.example.data.model.TruckType.MEDIUM_TRUCK,
-        customTruckType: String = ""
+        customTruckType: String = "",
+        customAcceptedCargoType: String = ""
     ): Map<String, ValidationError> {
         val errors = mutableMapOf<String, ValidationError>()
         if (departureCity == null) {
@@ -118,6 +119,11 @@ object ListingValidator {
         }
         if (acceptedCargoTypes.isEmpty()) {
             errors["acceptedCargo"] = ValidationError.REQUIRED_ACCEPTED_CARGO_TYPES
+        }
+        if (CargoType.OTHER in acceptedCargoTypes &&
+            InputSanitizer.sanitizeSingleLine(customAcceptedCargoType, MAX_CUSTOM_TYPE_LEN).isBlank()
+        ) {
+            errors["customAcceptedCargoType"] = ValidationError.REQUIRED_CUSTOM_CARGO_TYPE
         }
         val cleanSpace = InputSanitizer.sanitizeSingleLine(availableSpace, MAX_SPACE_LEN)
         if (cleanSpace.isBlank()) {

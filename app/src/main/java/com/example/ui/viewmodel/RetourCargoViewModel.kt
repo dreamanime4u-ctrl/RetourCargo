@@ -707,7 +707,8 @@ class RetourCargoViewModel(
         driverName: String,
         companyName: String?,
         phoneNumber: String,
-        customTruckType: String = ""
+        customTruckType: String = "",
+        customAcceptedCargoType: String = ""
     ): Result<Unit> {
         val uid = ensureReadyForWrite().getOrElse { return Result.failure(it) }
         val existing = _editingTruck.value
@@ -715,6 +716,11 @@ class RetourCargoViewModel(
         val cleanInfo = InputSanitizer.sanitizeMultiline(additionalInfo, ListingValidator.MAX_DESCRIPTION_LEN)
         val cleanCustomTruckType = if (truckType == TruckType.OTHER) {
             InputSanitizer.sanitizeSingleLine(customTruckType, ListingValidator.MAX_CUSTOM_TYPE_LEN)
+        } else {
+            ""
+        }
+        val cleanCustomAcceptedCargoType = if (CargoType.OTHER in acceptedCargoTypes) {
+            InputSanitizer.sanitizeSingleLine(customAcceptedCargoType, ListingValidator.MAX_CUSTOM_TYPE_LEN)
         } else {
             ""
         }
@@ -739,7 +745,8 @@ class RetourCargoViewModel(
             isSample = false,
             status = existing?.status ?: ListingStatus.ACTIVE,
             createdAtMillis = existing?.createdAtMillis ?: System.currentTimeMillis(),
-            customTruckType = cleanCustomTruckType
+            customTruckType = cleanCustomTruckType,
+            customAcceptedCargoType = cleanCustomAcceptedCargoType
         )
         return repository.publishOrUpdateTruckListing(listing, isEdit = isEdit).also {
             if (it.isSuccess) clearEditingState()

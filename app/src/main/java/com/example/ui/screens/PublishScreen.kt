@@ -113,7 +113,8 @@ fun PublishScreen(
         driverName: String,
         companyName: String?,
         phoneNumber: String,
-        customTruckType: String
+        customTruckType: String,
+        customAcceptedCargoType: String
     ) -> Result<Unit>,
     onPublishOrUpdateCargo: suspend (
         existingId: String?,
@@ -191,6 +192,9 @@ fun PublishScreen(
     }
     var acceptedCargoTypes by remember(editingTruck) {
         mutableStateOf(editingTruck?.acceptedCargoTypes ?: setOf(CargoType.PALLETS, CargoType.GENERAL))
+    }
+    var customAcceptedCargoTypeText by remember(editingTruck) {
+        mutableStateOf(editingTruck?.customAcceptedCargoType ?: "")
     }
     var availableSpaceText by remember(editingTruck) {
         mutableStateOf(editingTruck?.availableSpaceDescription ?: "")
@@ -610,6 +614,22 @@ fun PublishScreen(
                                 )
                             }
                         }
+                        AnimatedVisibility(visible = CargoType.OTHER in acceptedCargoTypes) {
+                            OutlinedTextField(
+                                value = customAcceptedCargoTypeText,
+                                onValueChange = {
+                                    customAcceptedCargoTypeText = it
+                                    errors = errors - "customAcceptedCargoType"
+                                },
+                                label = { Text(strings.customCargoTypeInputLabel) },
+                                placeholder = { Text(strings.customCargoTypePlaceholder) },
+                                isError = errors["customAcceptedCargoType"] != null,
+                                supportingText = errors["customAcceptedCargoType"]?.let { { Text(strings.validationMessage(it) ?: "") } },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().testTag("publish_custom_accepted_cargo_type_input")
+                            )
+                        }
                         errors["acceptedCargo"]?.let { err ->
                             Text(
                                 text = strings.validationMessage(err) ?: "",
@@ -891,7 +911,8 @@ fun PublishScreen(
                             contactName = contactName,
                             phoneNumber = phoneNumber,
                             truckType = truckType,
-                            customTruckType = customTruckTypeText
+                            customTruckType = customTruckTypeText,
+                            customAcceptedCargoType = customAcceptedCargoTypeText
                         )
                         errors = validation
                         if (validation.isEmpty()) {
@@ -912,7 +933,8 @@ fun PublishScreen(
                                     contactName,
                                     companyName,
                                     phoneNumber,
-                                    if (truckType == TruckType.OTHER) customTruckTypeText else ""
+                                    if (truckType == TruckType.OTHER) customTruckTypeText else "",
+                                    if (CargoType.OTHER in acceptedCargoTypes) customAcceptedCargoTypeText else ""
                                 )
                                 isSubmitting = false
                                 res.onSuccess {
@@ -928,6 +950,7 @@ fun PublishScreen(
                                         additionalInfoText = ""
                                         priceOrBudgetText = ""
                                         customTruckTypeText = ""
+                                        customAcceptedCargoTypeText = ""
                                     }
                                 }.onFailure { err ->
                                     submitErrorMessage = friendlyFirestoreErrorMessage(err, strings)
