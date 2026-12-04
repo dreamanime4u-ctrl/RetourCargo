@@ -23,7 +23,7 @@ val SurfaceWhite = Color(0xFFFFFFFF)
 val SurfaceVariantLight = Color(0xFFF0F4FA)
 val OutlineSubtle = Color(0xFFDCE4EF)
 
-val TextPrimary = Color(0xFF0A1F3C)
+val TextPrimary = Color(0xFF172B45)
 val TextSecondary = Color(0xFF344B68)
 
 val ErrorRed = Color(0xFFC62828)
