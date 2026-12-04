@@ -308,7 +308,7 @@ class GuestFlowRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("publish_name_input").performScrollTo().performTextInput("Karim Mansouri")
-        composeRule.onNodeWithTag("publish_phone_input").performScrollTo().performTextInput("+212612345678")
+        composeRule.onNodeWithTag("publish_phone_input").performScrollTo().performTextInput("0612345678")
         composeRule.onNodeWithTag("publish_submit_button").performClick()
         composeRule.waitForIdle()
 
