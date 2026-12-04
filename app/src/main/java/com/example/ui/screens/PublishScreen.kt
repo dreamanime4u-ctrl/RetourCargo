@@ -106,6 +106,16 @@ private fun updateAcceptedCargoTypes(
 
 private enum class PublishMode { DRIVER_TRUCK, CARGO_OWNER }
 
+@Composable
+private fun PublishSectionHeading(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PublishScreen(
@@ -441,6 +451,9 @@ fun PublishScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    PublishSectionHeading(
+                        title = if (language == AppLanguage.ARABIC) "١. المسار والموعد" else "1. Route & date"
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -552,6 +565,13 @@ fun PublishScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    PublishSectionHeading(
+                        title = if (language == AppLanguage.ARABIC) {
+                            "٢. الشاحنة والبضائع"
+                        } else {
+                            "2. Truck & cargo"
+                        }
+                    )
                     if (mode == PublishMode.DRIVER_TRUCK) {
                         val truckOptions = remember(language, strings) {
                             TruckType.entries.map { DropdownOption(it, strings.truckTypeName(it)) }
@@ -772,6 +792,21 @@ fun PublishScreen(
                         )
                     }
 
+                }
+            }
+
+            // Price & Notes Card
+            Elevated3DCard(
+                cornerRadius = 20.dp,
+                restingElevation = 5.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    PublishSectionHeading(
+                        title = if (language == AppLanguage.ARABIC) "٣. السعر والملاحظات" else "3. Price & notes"
+                    )
                     // Price / Budget + Negotiable Switch
                     OutlinedTextField(
                         value = priceOrBudgetText,
@@ -827,6 +862,9 @@ fun PublishScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    PublishSectionHeading(
+                        title = if (language == AppLanguage.ARABIC) "٤. معلومات التواصل" else "4. Contact information"
+                    )
                     Text(
                         text = strings.contactLabel,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
