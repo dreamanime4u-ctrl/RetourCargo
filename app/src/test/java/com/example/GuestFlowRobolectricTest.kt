@@ -260,7 +260,7 @@ class GuestFlowRobolectricTest {
     }
 
     @Test
-    fun publishScreenSubmitsWhenGuestEntersValidNameAndMoroccanPhone() {
+    fun publishScreenBlocksGuestUntilPhoneIsVerifiedBySms() {
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val agadir = MoroccanCitiesData.findById("agadir")!!
         val guestUser = UserAccount(
@@ -312,8 +312,10 @@ class GuestFlowRobolectricTest {
         composeRule.onNodeWithTag("publish_submit_button").performScrollTo().performClick()
         composeRule.waitForIdle()
 
-        assertEquals("Karim Mansouri", submittedName)
-        assertEquals("+212612345678", submittedPhone)
+        assertNull(submittedName)
+        assertNull(submittedPhone)
+        composeRule.onNodeWithText("Verify this phone number by SMS before publishing or editing.").assertIsDisplayed()
+        composeRule.onNodeWithTag("send_phone_otp_button").assertIsDisplayed()
     }
 
     @Test
