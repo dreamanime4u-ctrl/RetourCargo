@@ -1021,8 +1021,12 @@ fun PublishScreen(
                             truckType = truckType,
                             customTruckType = customTruckTypeText
                         )
-                        errors = validation
-                        if (validation.isEmpty()) {
+                        val truckErrors = validation.toMutableMap()
+                        if (CargoType.OTHER in acceptedCargoTypes && customAcceptedCargoTypeText.isBlank()) {
+                            truckErrors["customAcceptedCargoType"] = ValidationError.REQUIRED_CUSTOM_CARGO_TYPE
+                        }
+                        errors = truckErrors
+                        if (truckErrors.isEmpty()) {
                             if (!phoneIsVerified) {
                                 submitErrorMessage = if (language == AppLanguage.ARABIC) {
                                     "يجب توثيق رقم الهاتف برسالة SMS قبل نشر الإعلان أو تعديله."
@@ -1047,7 +1051,8 @@ fun PublishScreen(
                                     contactName,
                                     companyName,
                                     normalizeMoroccanPhoneNumber(phoneNumber) ?: phoneNumber,
-                                    if (truckType == TruckType.OTHER) customTruckTypeText else ""
+                                    if (truckType == TruckType.OTHER) customTruckTypeText else "",
+                                    if (CargoType.OTHER in acceptedCargoTypes) customAcceptedCargoTypeText else ""
                                 )
                                 isSubmitting = false
                                 res.onSuccess {
@@ -1063,6 +1068,7 @@ fun PublishScreen(
                                         additionalInfoText = ""
                                         priceOrBudgetText = ""
                                         customTruckTypeText = ""
+                                        customAcceptedCargoTypeText = ""
                                     }
                                 }.onFailure { err ->
                                     submitErrorMessage = friendlyFirestoreErrorMessage(err, strings)
