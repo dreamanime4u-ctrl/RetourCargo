@@ -78,8 +78,9 @@ fun PhoneVerificationSection(
     onVerified: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val auth = Firebase.auth
-    val user = auth.currentUser
+    // Robolectric previews/tests may not initialize Firebase; keep the UI renderable.
+    val auth = remember { runCatching { Firebase.auth }.getOrNull() }
+    val user = auth?.currentUser
     val normalizedPhone = normalizeMoroccanPhoneNumber(phoneNumber)
     val currentVerifiedPhone = normalizeMoroccanPhoneNumber(user?.phoneNumber.orEmpty())
     val alreadyVerified = normalizedPhone != null && normalizedPhone == currentVerifiedPhone
@@ -96,7 +97,7 @@ fun PhoneVerificationSection(
     val isArabic = language == AppLanguage.ARABIC
 
     suspend fun attachVerifiedCredential(credential: PhoneAuthCredential) {
-        val currentUser = auth.currentUser ?: throw IllegalStateException(
+        val currentUser = auth?.currentUser ?: throw IllegalStateException(
             if (isArabic) "انتهت جلسة الدخول. أعد تسجيل الدخول ثم حاول مجدداً." else "Your session ended. Sign in again and retry."
         )
         if (currentUser.phoneNumber.isNullOrBlank()) {
@@ -154,6 +155,8 @@ fun PhoneVerificationSection(
                             val phone = normalizedPhone
                             if (phone == null) {
                                 message = if (isArabic) "أدخل رقماً مغربياً صحيحاً مثل 06XXXXXXXX." else "Enter a valid Moroccan number, e.g. 06XXXXXXXX."
+                            } else if (auth == null) {
+                                message = if (isArabic) "خدمة التحقق غير مهيأة. حاول لاحقاً." else "Phone verification is not configured. Try again later."
                             } else if (activity == null) {
                                 message = if (isArabic) "تعذر فتح خدمة الرسائل. أعد فتح التطبيق." else "SMS verification is unavailable. Reopen the app."
                             } else if (cooldown == 0 && !isSending) {
