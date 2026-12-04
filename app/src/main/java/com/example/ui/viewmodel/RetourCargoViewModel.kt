@@ -708,7 +708,8 @@ class RetourCargoViewModel(
         companyName: String?,
         phoneNumber: String,
         customTruckType: String = "",
-        customAcceptedCargoType: String = ""
+        customAcceptedCargoType: String = "",
+        departureTime: String = ""
     ): Result<Unit> {
         val uid = ensureReadyForWrite().getOrElse { return Result.failure(it) }
         val existing = _editingTruck.value
@@ -746,7 +747,8 @@ class RetourCargoViewModel(
             status = existing?.status ?: ListingStatus.ACTIVE,
             createdAtMillis = existing?.createdAtMillis ?: System.currentTimeMillis(),
             customTruckType = cleanCustomTruckType,
-            customAcceptedCargoType = cleanCustomAcceptedCargoType
+            customAcceptedCargoType = cleanCustomAcceptedCargoType,
+            departureTime = InputSanitizer.sanitizeSingleLine(departureTime, 20)
         )
         return repository.publishOrUpdateTruckListing(listing, isEdit = isEdit).also {
             if (it.isSuccess) clearEditingState()
