@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -162,7 +163,7 @@ fun <T> DownwardDropdownPopup(
     menuTestTag: String,
     modifier: Modifier = Modifier,
     horizontalAlignment: DropdownHorizontalAlignment = DropdownHorizontalAlignment.AnchorStart,
-    maxPreferredHeight: Dp = 300.dp,
+    maxPreferredHeight: Dp = 420.dp,
     itemTextStyle: TextStyle? = null
 ) {
     if (!expanded) return
@@ -233,6 +234,7 @@ fun <T> DownwardDropdownPopup(
             shadowElevation = 10.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
             modifier = modifier
+                .widthIn(max = 300.dp)
                 .heightIn(max = effectiveMaxHeight)
                 .testTag(menuTestTag)
         ) {
