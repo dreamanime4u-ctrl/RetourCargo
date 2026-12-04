@@ -6,6 +6,8 @@ import { getMessaging } from "firebase-admin/messaging";
 import * as logger from "firebase-functions/logger";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { Timestamp } from "firebase-admin/firestore";
 
 initializeApp();
 
@@ -278,6 +280,102 @@ async function deleteMatchingDocuments(
     if (snapshot.size < 400) return;
   }
 }
+
+
+function listingExpiryDate(data: ListingData, collectionName: string): Date | null {
+  const raw = collectionName === "truck_listings"
+    ? data.travelDateIso
+    : (data.preferredDeliveryDateIso || data.preferredPickupDateIso);
+  if (typeof raw !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) return null;
+  const [year, month, day] = raw.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  // Keep the listing available throughout its selected date; expire after midnight UTC.
+  return new Date(date.getTime() + 86_400_000);
+}
+
+function isListingDateExpired(data: ListingData, collectionName: string, now = new Date()): boolean {
+  const expiry = listingExpiryDate(data, collectionName);
+  return expiry !== null && expiry.getTime() <= now.getTime();
+}
+
+async function expireAndCleanListings(collectionName: "truck_listings" | "cargo_requests"): Promise<{ expired: number; deleted: number; held: number }> {
+  const collection = db.collection(collectionName);
+  const now = new Date();
+  let expired = 0;
+  let deleted = 0;
+  let held = 0;
+
+  // Mark date-expired active listings first. Cursor pagination avoids loading the collection at once.
+  let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+  while (true) {
+    let query = collection.where("status", "==", "active").orderBy("__name__").limit(400);
+    if (cursor) query = query.startAfter(cursor) as typeof query;
+    const page = await query.get();
+    if (page.empty) break;
+    const batch = db.batch();
+    let writes = 0;
+    for (const doc of page.docs) {
+      if (isListingDateExpired(doc.data(), collectionName, now)) {
+        batch.update(doc.ref, {
+          status: "expired",
+          expiredAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        writes++;
+        expired++;
+      }
+    }
+    if (writes) await batch.commit();
+    cursor = page.docs[page.docs.length - 1];
+    if (page.size < 400) break;
+  }
+
+  // Delete only after 30 days, and retain listings with unresolved moderation reports.
+  const cutoff = Timestamp.fromDate(new Date(now.getTime() - 30 * 86_400_000));
+  let deleteCursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+  while (true) {
+    let query = collection.where("status", "==", "expired")
+      .where("expiredAt", "<=", cutoff).orderBy("expiredAt").limit(200);
+    if (deleteCursor) query = query.startAfter(deleteCursor) as typeof query;
+    const page = await query.get();
+    if (page.empty) break;
+    const batch = db.batch();
+    let writes = 0;
+    for (const doc of page.docs) {
+      const reports = await db.collection("reports").where("listingId", "==", doc.id).get();
+      const hasOpenReport = reports.docs.some((report) =>
+        ["pending", "reviewed"].includes(String(report.get("status") ?? "pending").toLowerCase())
+      );
+      if (hasOpenReport) {
+        held++;
+        continue;
+      }
+      batch.delete(doc.ref);
+      writes++;
+      deleted++;
+    }
+    if (writes) await batch.commit();
+    deleteCursor = page.docs[page.docs.length - 1];
+    if (page.size < 200) break;
+  }
+  return { expired, deleted, held };
+}
+
+export const expireAndDeleteOldListings = onSchedule(
+  { schedule: "15 2 * * *", timeZone: "Africa/Casablanca", timeoutSeconds: 540, memory: "512MiB" },
+  async () => {
+    for (const collectionName of ["truck_listings", "cargo_requests"] as const) {
+      try {
+        const result = await expireAndCleanListings(collectionName);
+        logger.info("KORSSA listing expiry cleanup completed", { collectionName, ...result });
+      } catch (error) {
+        logger.error("KORSSA listing expiry cleanup failed", { collectionName, error: String(error) });
+        throw error;
+      }
+    }
+  }
+);
 
 export const deleteUserAccountCascade = onCall(
   { timeoutSeconds: 540, memory: "512MiB" },
