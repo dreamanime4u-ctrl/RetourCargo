@@ -40,17 +40,17 @@ val NavyPrimaryNight = Color(0xFF8FB8F6)
 val OrangeAccentNight = NavyPrimaryNight
 
 // 3D Tactile Surface Stops & Shadows
+val NavyGradientTop = Color(0xFF214E8A)
+val NavyGradientMid = Color(0xFF102F58)
+val NavyGradientBottom = Color(0xFF0A1E3B)
+val NavyBevelDark = Color(0xFF061327)
+val NavyShadowTint = Color(0xFF07172F)
 val OrangeGradientTop = NavyGradientTop
 val OrangeGradientMid = NavyGradientMid
 val OrangeGradientBottom = NavyGradientBottom
 val OrangeBevelDark = NavyBevelDark
 val OrangeShadowTint = NavyShadowTint
 
-val NavyGradientTop = Color(0xFF214E8A)
-val NavyGradientMid = Color(0xFF102F58)
-val NavyGradientBottom = Color(0xFF0A1E3B)
-val NavyBevelDark = Color(0xFF061327)
-val NavyShadowTint = Color(0xFF07172F)
 
 val GreenGradientTop = Color(0xFF2DBF76)
 val GreenGradientMid = Color(0xFF20A464)
