@@ -267,7 +267,18 @@ fun PublishScreen(
         mutableStateOf(editingTruck?.companyName ?: editingCargo?.companyName ?: activeUser.companyName)
     }
     var phoneNumber by remember(editingTruck, editingCargo) {
-        mutableStateOf(editingTruck?.phoneNumber ?: editingCargo?.phoneNumber ?: activeUser.phoneNumber)
+        mutableStateOf(
+            (editingTruck?.phoneNumber ?: editingCargo?.phoneNumber ?: activeUser.phoneNumber)
+                .let { saved ->
+                    val digits = saved.filter(Char::isDigit)
+                    when {
+                        digits.startsWith("00212") && digits.length == 14 -> "0${digits.drop(5)}"
+                        digits.startsWith("212") && digits.length == 12 -> "0${digits.drop(3)}"
+                        digits.length == 10 && digits.startsWith("0") -> digits
+                        else -> digits.take(10)
+                    }
+                }
+        )
     }
     val signedInPhone = remember { runCatching { Firebase.auth.currentUser?.phoneNumber }.getOrNull().orEmpty() }
     var verifiedPhoneNumber by remember { mutableStateOf(signedInPhone) }
@@ -916,11 +927,11 @@ fun PublishScreen(
                     OutlinedTextField(
                         value = phoneNumber,
                         onValueChange = {
-                            phoneNumber = it
+                            phoneNumber = it.filter(Char::isDigit).take(10)
                             errors = errors - "phone"
                         },
-                        label = { Text(strings.phoneNumberLabel) },
-                        placeholder = { Text(strings.phonePlaceholder) },
+                        label = { Text(if (language == AppLanguage.ARABIC) "رقم الهاتف المغربي" else "Moroccan phone number") },
+                        placeholder = { Text("06XXXXXXXX أو 07XXXXXXXX") },
                         isError = errors["phone"] != null,
                         supportingText = errors["phone"]?.let { { Text(strings.validationMessage(it) ?: "") } },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -935,7 +946,6 @@ fun PublishScreen(
                         language = language,
                         onVerified = { verified ->
                             verifiedPhoneNumber = verified
-                            phoneNumber = verified
                         },
                         modifier = Modifier.testTag("publish_phone_verification")
                     )
@@ -995,7 +1005,7 @@ fun PublishScreen(
                                     additionalInfoText,
                                     contactName,
                                     companyName,
-                                    phoneNumber,
+                                    normalizeMoroccanPhoneNumber(phoneNumber) ?: phoneNumber,
                                     if (truckType == TruckType.OTHER) customTruckTypeText else ""
                                 )
                                 isSubmitting = false
@@ -1061,7 +1071,7 @@ fun PublishScreen(
                                     isNegotiable,
                                     contactName,
                                     companyName,
-                                    phoneNumber,
+                                    normalizeMoroccanPhoneNumber(phoneNumber) ?: phoneNumber,
                                     if (cargoType == CargoType.OTHER) customCargoTypeText else ""
                                 )
                                 isSubmitting = false
