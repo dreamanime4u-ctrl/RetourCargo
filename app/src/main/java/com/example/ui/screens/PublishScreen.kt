@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -392,7 +393,7 @@ fun PublishScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -471,7 +472,7 @@ fun PublishScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     PublishSectionHeading(
-                        title = if (language == AppLanguage.ARABIC) "١. المسار والموعد" else "1. Route & date"
+                        title = if (language == AppLanguage.ARABIC) "1. المسار والموعد" else "1. Route & date"
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -539,10 +540,10 @@ fun PublishScreen(
                             },
                             icon = Icons.Rounded.SwapVert,
                             contentDescription = strings.swapCitiesDesc,
-                            gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
-                            shadowColor = OrangeShadowTint,
-                            iconTint = Color.White,
-                            borderColor = Color.White.copy(alpha = 0.25f),
+                            gradientColors = listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface),
+                            shadowColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
                             size = 48.dp,
                             modifier = Modifier.testTag("publish_swap_cities_button")
                         )
@@ -589,7 +590,7 @@ fun PublishScreen(
                 ) {
                     PublishSectionHeading(
                         title = if (language == AppLanguage.ARABIC) {
-                            "٢. الشاحنة والبضائع"
+                            "2. الشاحنة والبضائع"
                         } else {
                             "2. Truck & cargo"
                         }
@@ -818,7 +819,7 @@ fun PublishScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     PublishSectionHeading(
-                        title = if (language == AppLanguage.ARABIC) "٣. السعر والملاحظات" else "3. Price & notes"
+                        title = if (language == AppLanguage.ARABIC) "3. السعر والملاحظات" else "3. Price & notes"
                     )
                     // Optional notes / loading conditions
                     if (mode == PublishMode.DRIVER_TRUCK) {
@@ -889,7 +890,7 @@ fun PublishScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     PublishSectionHeading(
-                        title = if (language == AppLanguage.ARABIC) "٤. معلومات التواصل" else "4. Contact information"
+                        title = if (language == AppLanguage.ARABIC) "4. معلومات التواصل" else "4. Contact information"
                     )
                     Text(
                         text = strings.contactLabel,
@@ -952,6 +953,26 @@ fun PublishScreen(
                 }
             }
 
+        }
+
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 3.dp,
+            shadowElevation = 8.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = if (language == AppLanguage.ARABIC) "اختر المسار · اليوم" else "Choose route · Today",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.End
+                )
             val btnLabel = when {
                 mode == PublishMode.DRIVER_TRUCK && editingTruck != null -> strings.updateTruckButton
                 mode == PublishMode.DRIVER_TRUCK -> strings.publishTruckButton
@@ -1101,8 +1122,7 @@ fun PublishScreen(
                     .fillMaxWidth()
                     .testTag("publish_submit_button")
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
+            }
         }
     }
 }
