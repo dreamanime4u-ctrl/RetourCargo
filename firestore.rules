@@ -87,9 +87,6 @@ service cloud.firestore {
         (!('homeCity' in data) || isValidCityMap(data.homeCity)) &&
         (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 512)) &&
         (!('verifiedPhones' in data) || (data.verifiedPhones is list && data.verifiedPhones.size() <= 20)) &&
-        (!('verified' in data) || data.verified is bool) &&
-        (!('reportCount' in data) || (data.reportCount is int && data.reportCount >= 0)) &&
-        (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 128)) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
     }
@@ -122,6 +119,9 @@ service cloud.firestore {
         (!('companyName' in data) || (data.companyName is string && data.companyName.size() <= 120)) &&
         data.phoneNumber is string && data.phoneNumber.size() >= 9 && data.phoneNumber.size() <= 25 &&
         data.status in ['active', 'completed', 'expired', 'cancelled', 'hidden'] &&
+        (!('verified' in data) || data.verified is bool) &&
+        (!('reportCount' in data) || (data.reportCount is int && data.reportCount >= 0)) &&
+        (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 128)) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
     }
@@ -148,7 +148,10 @@ service cloud.firestore {
         data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
         (!('companyName' in data) || (data.companyName is string && data.companyName.size() <= 120)) &&
         data.phoneNumber is string && data.phoneNumber.size() >= 9 && data.phoneNumber.size() <= 25 &&
-        data.status in ['active', 'completed', 'expired', 'cancelled'] &&
+        data.status in ['active', 'completed', 'expired', 'cancelled', 'hidden'] &&
+        (!('verified' in data) || data.verified is bool) &&
+        (!('reportCount' in data) || (data.reportCount is int && data.reportCount >= 0)) &&
+        (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 128)) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
     }
@@ -759,7 +762,7 @@ service cloud.firestore {
         incoming().reporterId == request.auth.uid &&
         incoming().status == 'pending' &&
         incoming().keys().hasAll(['listingId', 'category', 'reporterId', 'reason', 'notes', 'status', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['listingId', 'category', 'reporterId', 'reason', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['listingId', 'category', 'reporterId', 'deviceId', 'reason', 'notes', 'status', 'createdAt', 'updatedAt']) &&
         isValidReport(incoming()) &&
         isAccountNotSuspended() &&
         (
