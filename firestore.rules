@@ -230,7 +230,7 @@ service cloud.firestore {
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
         incoming().status == existing().status &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'fcmToken', 'updatedAt']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'fcmToken', 'verifiedPhones', 'updatedAt']) &&
         (!incoming().diff(existing()).affectedKeys().hasAny(['phoneNumber']) || (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)));
 
       allow delete: if isOwner(userId) && isValidId(userId);
