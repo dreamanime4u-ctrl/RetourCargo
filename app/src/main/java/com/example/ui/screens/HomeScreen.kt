@@ -279,11 +279,10 @@ fun HomeScreen(
                     ) {
                         Hero3DActionCard(
                             title = if (language == AppLanguage.ARABIC) "عندي شاحنة" else "I have a truck",
-                            subtitle = if (language == AppLanguage.ARABIC) "أريد نشر شاحنتي" else "Publish my available truck",
-                            gradientColors = listOf(Color(0xFFF7F8FA), Color(0xFFE9EDF2), Color(0xFFDCE3EB)),
-                            bevelColor = NavyPrimary,
+                            subtitle = if (language == AppLanguage.ARABIC) "ابحث عن بضاعة لنقلها" else "Find cargo to transport",
+                            gradientColors = listOf(Color(0xFF4F91DF), Color(0xFF2678D8), Color(0xFF12345B)),
+                            bevelColor = Color(0xFF0B2546),
                             shadowColor = NavyShadowTint,
-                            contentColor = NavyPrimary,
                             testTag = "home_find_truck_3d_button",
                             onClick = onNavigateToPublishTruck,
                             art = { SearchTruckHeroArt() },
@@ -291,10 +290,11 @@ fun HomeScreen(
                         )
                         Hero3DActionCard(
                             title = if (language == AppLanguage.ARABIC) "عندي بضاعة" else "I have cargo",
-                            subtitle = if (language == AppLanguage.ARABIC) "أريد نقل بضاعتي" else "Find transport for my cargo",
-                            gradientColors = listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom),
-                            bevelColor = NavyBevelDark,
+                            subtitle = if (language == AppLanguage.ARABIC) "أريد شاحنة لنقلها" else "I need a truck to transport it",
+                            gradientColors = listOf(Color(0xFFF7FBFF), Color(0xFFE5EFFF), Color(0xFFCFE2FA)),
+                            bevelColor = Color(0xFF9ABDEB),
                             shadowColor = NavyShadowTint,
+                            contentColor = NavyPrimaryDark,
                             testTag = "home_offer_truck_action",
                             onClick = onNavigateToPublishCargo,
                             art = { CargoListingThumbnailArt() },
@@ -310,11 +310,10 @@ fun HomeScreen(
                     ) {
                         Hero3DActionCard(
                             title = if (language == AppLanguage.ARABIC) "عندي شاحنة" else "I have a truck",
-                            subtitle = if (language == AppLanguage.ARABIC) "أريد نشر شاحنتي" else "Publish my available truck",
-                            gradientColors = listOf(Color(0xFFF7F8FA), Color(0xFFE9EDF2), Color(0xFFDCE3EB)),
-                            bevelColor = NavyPrimary,
+                            subtitle = if (language == AppLanguage.ARABIC) "ابحث عن بضاعة لنقلها" else "Find cargo to transport",
+                            gradientColors = listOf(Color(0xFF4F91DF), Color(0xFF2678D8), Color(0xFF12345B)),
+                            bevelColor = Color(0xFF0B2546),
                             shadowColor = NavyShadowTint,
-                            contentColor = NavyPrimary,
                             testTag = "home_find_truck_3d_button",
                             onClick = onNavigateToPublishTruck,
                             art = { SearchTruckHeroArt() },
@@ -324,10 +323,11 @@ fun HomeScreen(
                         )
                         Hero3DActionCard(
                             title = if (language == AppLanguage.ARABIC) "عندي بضاعة" else "I have cargo",
-                            subtitle = if (language == AppLanguage.ARABIC) "أريد نقل بضاعتي" else "Find transport for my cargo",
-                            gradientColors = listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom),
-                            bevelColor = NavyBevelDark,
+                            subtitle = if (language == AppLanguage.ARABIC) "أريد شاحنة لنقلها" else "I need a truck to transport it",
+                            gradientColors = listOf(Color(0xFFF7FBFF), Color(0xFFE5EFFF), Color(0xFFCFE2FA)),
+                            bevelColor = Color(0xFF9ABDEB),
                             shadowColor = NavyShadowTint,
+                            contentColor = NavyPrimaryDark,
                             testTag = "home_offer_truck_action",
                             onClick = onNavigateToPublishCargo,
                             art = { CargoListingThumbnailArt() },
@@ -794,7 +794,7 @@ private fun HomeCurvedBrandHeader(
             }
             drawPath(
                 path = navyPath,
-                brush = Brush.verticalGradient(listOf(NavyPrimaryDark, NavyPrimary, NavyPrimaryLight))
+                brush = Brush.verticalGradient(listOf(Color(0xFF2E68A8), Color(0xFF397FC0), Color(0xFF5B96CB)))
             )
 
             // Subtle decorative diagonal route sheen
@@ -1046,7 +1046,7 @@ private fun Hero3DActionCard(
         contentColor = contentColor,
         cornerRadius = 20.dp,
         restingElevation = 8.dp,
-        minHeight = 146.dp,
+        minHeight = 134.dp,
         topHighlightAlpha = 0.45f,
         borderColor = Color.White.copy(alpha = 0.28f),
         modifier = modifier.testTag(testTag)
@@ -1054,9 +1054,9 @@ private fun Hero3DActionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 10.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             art()
 
