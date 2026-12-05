@@ -69,7 +69,8 @@ enum class ListingStatus(val key: String) {
     ACTIVE("active"),
     COMPLETED("completed"),
     EXPIRED("expired"),
-    CANCELLED("cancelled");
+    CANCELLED("cancelled"),
+    HIDDEN("hidden");
 
     companion object {
         fun fromKey(key: String?): ListingStatus =
@@ -163,7 +164,10 @@ data class TruckListing(
     val createdAtMillis: Long = System.currentTimeMillis(),
     val customTruckType: String = "",
     val customAcceptedCargoType: String = "",
-    val departureTime: String = ""
+    val departureTime: String = "",
+    val verified: Boolean = false,
+    val reportCount: Int = 0,
+    val deviceId: String = ""
 ) {
     fun additionalInfo(language: AppLanguage): String = when (language) {
         AppLanguage.ARABIC -> additionalInfoAr
@@ -192,7 +196,10 @@ data class CargoRequest(
     val isSample: Boolean = true,
     val status: ListingStatus = ListingStatus.ACTIVE,
     val createdAtMillis: Long = System.currentTimeMillis(),
-    val customCargoType: String = ""
+    val customCargoType: String = "",
+    val verified: Boolean = false,
+    val reportCount: Int = 0,
+    val deviceId: String = ""
 ) {
     val weightInTons: Double
         get() = when (weightUnit) {
@@ -218,7 +225,8 @@ data class UserAccount(
     val isLoggedIn: Boolean = false,
     val isAnonymous: Boolean = false,
     val isPhoneVerified: Boolean = false,
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val verifiedPhones: List<String> = emptyList()
 )
 
 data class AppPreferences(
@@ -312,7 +320,8 @@ data class ListingReport(
     val reporterId: String,
     val reason: ReportReason,
     val notes: String,
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val deviceId: String = ""
 )
 
 data class TransportReview(
