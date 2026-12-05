@@ -366,7 +366,8 @@ fun FindScreen(
                                             if (filter.destinationCity != null && !sameAsDest) {
                                                 routeValidationAttempted = false
                                             }
-                                        }
+                                        },
+                                        modifier = Modifier.weight(1f)
                                     )
                                     CityDropdownField(
                                         label = strings.destinationCityLabel,
