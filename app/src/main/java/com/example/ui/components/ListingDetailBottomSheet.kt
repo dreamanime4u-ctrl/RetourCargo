@@ -240,7 +240,7 @@ fun TruckDetailBottomSheet(
                 text = if (language == AppLanguage.ARABIC) {
                     "بيانات الاتصال مقدّمة من صاحب الإعلان."
                 } else {
-                    "Contact details are provided by the poster."
+                    "Les coordonnées sont fournies par l’auteur de l’annonce."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -566,7 +566,7 @@ fun CargoDetailBottomSheet(
                 text = if (language == AppLanguage.ARABIC) {
                     "بيانات الاتصال مقدّمة من صاحب الإعلان."
                 } else {
-                    "Contact details are provided by the poster."
+                    "Les coordonnées sont fournies par l’auteur de l’annonce."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
