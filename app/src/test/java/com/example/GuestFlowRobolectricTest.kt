@@ -3,6 +3,7 @@ package com.example
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -140,8 +141,7 @@ class GuestFlowRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Atlas Fret • +212612345678", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsDisplayed()
+            .assertDoesNotExist()
         composeRule.onNodeWithTag("call_truck_t_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
@@ -150,8 +150,7 @@ class GuestFlowRobolectricTest {
             .performClick()
 
         composeRule.onNodeWithText("+212700112233", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsDisplayed()
+            .assertDoesNotExist()
         composeRule.onNodeWithTag("call_cargo_c_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
@@ -167,7 +166,7 @@ class GuestFlowRobolectricTest {
     }
 
     @Test
-    fun truckDetailBottomSheetDisplaysPhoneAndCallsWhatsAppHandlers() {
+    fun truckDetailBottomSheetHidesPhoneUntilContactActionAndCallsWhatsAppHandlers() {
         val truck = SampleListingsData.initialTruckListings().first()
         var calledPhone: String? = null
         var whatsAppPhone: String? = null
@@ -194,7 +193,7 @@ class GuestFlowRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(truck.phoneNumber).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(truck.phoneNumber).assertDoesNotExist()
         composeRule.onNodeWithTag("detail_call_button").performScrollTo().performClick()
         composeRule.onNodeWithTag("detail_whatsapp_button").performScrollTo().performClick()
         composeRule.waitForIdle()
@@ -260,7 +259,7 @@ class GuestFlowRobolectricTest {
     }
 
     @Test
-    fun publishScreenBlocksGuestUntilPhoneIsVerifiedBySms() {
+    fun publishScreenAllowsGuestPublishingWithoutPhoneOtpWhenFeatureFlagIsOff() {
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val agadir = MoroccanCitiesData.findById("agadir")!!
         val guestUser = UserAccount(
@@ -308,16 +307,14 @@ class GuestFlowRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("publish_name_input").performScrollTo().performTextInput("Karim Mansouri")
-        composeRule.onNodeWithTag("publish_phone_input").performScrollTo().performTextInput("0612345678")
+        composeRule.onNodeWithTag("publish_phone_input").performScrollTo().performTextInput("0612345679")
         composeRule.onNodeWithTag("publish_submit_button").performClick()
         composeRule.waitForIdle()
 
-        assertNull(submittedName)
-        assertNull(submittedPhone)
-        composeRule.onNodeWithText("Verify this phone number by SMS before publishing or editing.")
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeRule.onNodeWithTag("send_phone_otp_button").performScrollTo().assertIsDisplayed()
+        assertEquals("Karim Mansouri", submittedName)
+        assertEquals("0612345679", submittedPhone)
+        composeRule.onNodeWithTag("publish_phone_verification").assertDoesNotExist()
+        composeRule.onNodeWithTag("send_phone_otp_button").assertDoesNotExist()
     }
 
     @Test
