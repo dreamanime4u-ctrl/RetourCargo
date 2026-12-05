@@ -337,6 +337,7 @@ service cloud.firestore {
         existing().ownerId == request.auth.uid &&
         existing().status != 'completed' &&
         existing().status != 'cancelled' &&
+        existing().status != 'hidden' &&
         isAccountNotSuspended() &&
         incoming().diff(existing()).affectedKeys().hasOnly(['pickupCity', 'destinationCity', 'cargoType', 'cargoDescriptionAr', 'cargoDescriptionFr', 'weightValue', 'weightUnit', 'dimensionsOrVolume', 'preferredPickupDateIso', 'preferredDeliveryDateIso', 'budgetMad', 'priceNegotiable', 'ownerName', 'companyName', 'phoneNumber', 'status', 'updatedAt']);
 
