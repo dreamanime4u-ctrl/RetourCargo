@@ -98,6 +98,7 @@ object FrenchStrings : AppStrings {
     override val statusCompleted = "Terminée"
     override val statusExpired = "Expirée"
     override val statusCancelled = "Annulée"
+    override val statusHidden = "Masquée pour examen"
     override val callButton = "Appeler"
     override val whatsappButton = "WhatsApp"
     override val whatsappShortButton = "WhatsApp"
