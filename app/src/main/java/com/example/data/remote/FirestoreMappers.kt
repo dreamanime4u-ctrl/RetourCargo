@@ -131,7 +131,6 @@ object FirestoreMappers {
             "fullName" to InputSanitizer.sanitizeSingleLine(account.fullName, 100),
             "companyName" to InputSanitizer.sanitizeSingleLine(account.companyName, 120),
             "phoneNumber" to InputSanitizer.sanitizePhone(account.phoneNumber, 25),
-            "verifiedPhones" to account.verifiedPhones.distinct().take(20),
             "email" to InputSanitizer.sanitizeEmail(account.email, 160),
             "homeCity" to account.homeCity?.let { cityToMap(it) },
             "role" to account.role.name,
