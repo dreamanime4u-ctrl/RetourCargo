@@ -54,7 +54,7 @@ object ListingValidator {
         if (!Regex("^0[5-7]\\d{8}$").matches(phone)) return false
         val subscriber = phone.substring(2)
         if (subscriber.all { it == subscriber.first() }) return false
-        val ascending = "01234567"
+        val ascending = "12345678"
         val descending = "87654321"
         if (subscriber == ascending || subscriber == descending) return false
         return true
