@@ -181,10 +181,8 @@ object ListingValidator {
         ) {
             errors["customCargoType"] = ValidationError.REQUIRED_CUSTOM_CARGO_TYPE
         }
-        val cleanDesc = InputSanitizer.sanitizeMultiline(cargoDescription, MAX_DESCRIPTION_LEN)
-        if (cleanDesc.isBlank()) {
-            errors["description"] = ValidationError.REQUIRED_CARGO_DESCRIPTION
-        }
+        // Cargo description is optional; an empty description must not block publishing.
+        InputSanitizer.sanitizeMultiline(cargoDescription, MAX_DESCRIPTION_LEN)
         val weight = weightText.replace(",", ".").toDoubleOrNull()
         val maxLimit = if (weightUnit == WeightUnit.TONS) 80.0 else 80_000.0
         if (weight == null || weight <= 0.0 || weight > maxLimit) {
