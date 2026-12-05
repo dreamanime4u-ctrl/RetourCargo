@@ -269,23 +269,17 @@ fun ProfileScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
-                                imageVector = if (activeUser.isAnonymous) {
-                                    Icons.Rounded.AccountCircle
-                                } else {
-                                    Icons.Rounded.VerifiedUser
-                                },
+                                imageVector = Icons.Rounded.AccountCircle,
                                 contentDescription = null,
-                                tint = if (activeUser.isAnonymous) {
-                                    MaterialTheme.colorScheme.secondary
-                                } else {
-                                    SuccessGreen
-                                }
+                                tint = MaterialTheme.colorScheme.secondary
                             )
                             Text(
                                 text = if (activeUser.isAnonymous) {
                                     strings.guestSessionBadge
+                                } else if (language == AppLanguage.ARABIC) {
+                                    "حساب Google"
                                 } else {
-                                    strings.verifiedGoogleBadge
+                                    "Google account"
                                 },
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.primary,
@@ -305,11 +299,6 @@ fun ProfileScreen(
                         Text(
                             text = strings.guestSessionSubtitle,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = strings.phoneVerificationOptionalNote,
-                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Secondary3DButton(
