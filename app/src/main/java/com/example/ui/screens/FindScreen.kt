@@ -231,61 +231,33 @@ fun FindScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Tactile3DChip(
+                        text = strings.modeTrucks,
                         selected = filter.mode == SearchMode.TRUCKS,
+                        leadingIcon = Icons.Rounded.LocalShipping,
                         onClick = { onModeChange(SearchMode.TRUCKS) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = MaterialTheme.colorScheme.primary,
-                            activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                            inactiveContainerColor = MaterialTheme.colorScheme.surface,
-                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            activeBorderColor = MaterialTheme.colorScheme.primary,
-                            inactiveBorderColor = MaterialTheme.colorScheme.outline
-                        ),
-                        icon = {
-                            Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
-                        },
-                        modifier = Modifier.testTag("search_mode_trucks")
-                    ) {
-                        Text(
-                            text = strings.modeTrucks,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    SegmentedButton(
+                        modifier = Modifier.weight(1f).testTag("search_mode_trucks")
+                    )
+                    Tactile3DChip(
+                        text = strings.modeCargoRequests,
                         selected = filter.mode == SearchMode.CARGO_REQUESTS,
+                        leadingIcon = Icons.Rounded.Inventory2,
                         onClick = { onModeChange(SearchMode.CARGO_REQUESTS) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            activeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            inactiveContainerColor = MaterialTheme.colorScheme.surface,
-                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            activeBorderColor = MaterialTheme.colorScheme.secondary,
-                            inactiveBorderColor = MaterialTheme.colorScheme.outline
-                        ),
-                        icon = {
-                            Icon(Icons.Rounded.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
-                        },
-                        modifier = Modifier.testTag("search_mode_cargo")
-                    ) {
-                        Text(
-                            text = strings.modeCargoRequests,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                        modifier = Modifier.weight(1f).testTag("search_mode_cargo")
+                    )
                 }
             }
         }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (!isOnline) {
                 item {
@@ -356,14 +328,9 @@ fun FindScreen(
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
                                     CityDropdownField(
                                         label = strings.departureCityLabel,
                                         selectedCity = filter.departureCity,
@@ -396,6 +363,23 @@ fun FindScreen(
                                             }
                                         }
                                     )
+                                    Tactile3DIconButton(
+                                        onClick = {
+                                            swapCount += 1
+                                            destinationResetWarning = false
+                                            onSwapCities()
+                                        },
+                                        icon = Icons.Rounded.SwapVert,
+                                        contentDescription = strings.swapCitiesDesc,
+                                        gradientColors = listOf(Color(0xFFEAF2FF), Color(0xFFD7E6FF), Color(0xFFC5D9F7)),
+                                        shadowColor = NavyShadowTint,
+                                        iconTint = NavyPrimary,
+                                        borderColor = Color.White.copy(alpha = 0.8f),
+                                        size = 44.dp,
+                                        iconModifier = Modifier.rotate(swapRotation),
+                                        modifier = Modifier.testTag("find_swap_cities_button")
+                                    )
+
                                     CityDropdownField(
                                         label = strings.destinationCityLabel,
                                         selectedCity = filter.destinationCity,
@@ -428,23 +412,6 @@ fun FindScreen(
                                         }
                                     )
                                 }
-                                Tactile3DIconButton(
-                                    onClick = {
-                                        swapCount += 1
-                                        destinationResetWarning = false
-                                        onSwapCities()
-                                    },
-                                    icon = Icons.Rounded.SwapVert,
-                                    contentDescription = strings.swapCitiesDesc,
-                                    gradientColors = listOf(Color(0xFFF3F5F8), Color(0xFFE5E9EF), Color(0xFFD8DEE7)),
-                                    shadowColor = NavyShadowTint,
-                                    iconTint = NavyPrimary,
-                                    borderColor = Color.White.copy(alpha = 0.25f),
-                                    size = 48.dp,
-                                    iconModifier = Modifier.rotate(swapRotation),
-                                    modifier = Modifier.testTag("find_swap_cities_button")
-                                )
-                            }
 
                             Spacer(modifier = Modifier.height(10.dp))
 
@@ -481,7 +448,8 @@ fun FindScreen(
                                     text = strings.includeReverseReturnLabel,
                                     selected = filter.includeReverseReturn,
                                     accentOrange = false,
-                                    onClick = onToggleReverseReturn
+                                    onClick = onToggleReverseReturn,
+                                    modifier = Modifier.testTag("filter_reverse_return")
                                 )
                                 Tactile3DChip(
                                     text = strings.favoritesOnlyLabel,
@@ -732,27 +700,31 @@ fun FindScreen(
                 is UiState.Success -> {
                     val resultCount = if (filter.mode == SearchMode.TRUCKS) filteredTrucks.size else filteredCargo.size
                     item {
+                        Text(
+                            text = "${strings.resultsCountFormat} ${if (filter.mode == SearchMode.TRUCKS) filteredTrucks.size else filteredCargo.size}",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                        )
+                    }
+
+                    item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "${strings.resultsCountFormat} $resultCount",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                            Tactile3DChip(
+                                text = if (language == AppLanguage.ARABIC) "الأنسب" else "Recommended",
+                                selected = !sortByLowestPrice,
+                                onClick = { sortByLowestPrice = false },
+                                modifier = Modifier.weight(1f).testTag("find_sort_recommended_button")
                             )
-                            TactileSecondaryButton(
-                                text = if (sortByLowestPrice) {
-                                    if (language == AppLanguage.ARABIC) "الأقل سعراً" else "Lowest price"
-                                } else {
-                                    if (language == AppLanguage.ARABIC) "الأنسب" else "Recommended"
-                                },
-                                onClick = { sortByLowestPrice = !sortByLowestPrice },
-                                minHeight = 38.dp,
-                                cornerRadius = 10.dp,
-                                modifier = Modifier.testTag("find_sort_results_button")
+                            Tactile3DChip(
+                                text = if (language == AppLanguage.ARABIC) "الأقل سعراً" else "Lowest price",
+                                selected = sortByLowestPrice,
+                                onClick = { sortByLowestPrice = true },
+                                modifier = Modifier.weight(1f).testTag("find_sort_lowest_price_button")
                             )
                         }
                     }
