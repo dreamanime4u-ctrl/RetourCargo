@@ -238,14 +238,16 @@ fun FindScreen(
                         selected = filter.mode == SearchMode.TRUCKS,
                         leadingIcon = Icons.Rounded.LocalShipping,
                         onClick = { onModeChange(SearchMode.TRUCKS) },
-                        modifier = Modifier.weight(1f).testTag("search_mode_trucks")
+                        modifier = Modifier.weight(1f).testTag("search_mode_trucks"),
+                        expandContent = true
                     )
                     Tactile3DChip(
                         text = strings.modeCargoRequests,
                         selected = filter.mode == SearchMode.CARGO_REQUESTS,
                         leadingIcon = Icons.Rounded.Inventory2,
                         onClick = { onModeChange(SearchMode.CARGO_REQUESTS) },
-                        modifier = Modifier.weight(1f).testTag("search_mode_cargo")
+                        modifier = Modifier.weight(1f).testTag("search_mode_cargo"),
+                        expandContent = true
                     )
                 }
             }
@@ -714,13 +716,15 @@ fun FindScreen(
                                 text = if (language == AppLanguage.ARABIC) "الأنسب" else "Recommended",
                                 selected = !sortByLowestPrice,
                                 onClick = { sortByLowestPrice = false },
-                                modifier = Modifier.weight(1f).testTag("find_sort_recommended_button")
+                                modifier = Modifier.weight(1f).testTag("find_sort_recommended_button"),
+                                expandContent = true
                             )
                             Tactile3DChip(
                                 text = if (language == AppLanguage.ARABIC) "الأقل سعراً" else "Lowest price",
                                 selected = sortByLowestPrice,
                                 onClick = { sortByLowestPrice = true },
-                                modifier = Modifier.weight(1f).testTag("find_sort_lowest_price_button")
+                                modifier = Modifier.weight(1f).testTag("find_sort_lowest_price_button"),
+                                expandContent = true
                             )
                         }
                     }
