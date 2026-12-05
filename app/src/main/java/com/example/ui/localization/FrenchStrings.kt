@@ -324,10 +324,10 @@ object FrenchStrings : AppStrings {
         CargoType.OTHER to "Autre marchandise"
     )
     override val reportReasonLabels = mapOf(
-        ReportReason.MISLEADING to "Informations inexactes ou trompeuses",
-        ReportReason.SPAM to "Doublon ou spam",
-        ReportReason.SUSPICIOUS_CONTACT to "Numéro ou comportement suspect",
-        ReportReason.INAPPROPRIATE to "Contenu inapproprié"
+        ReportReason.FAKE_NUMBER to "Faux numéro",
+        ReportReason.WRONG_INFO to "Informations incorrectes",
+        ReportReason.SCAM to "Arnaque",
+        ReportReason.OTHER to "Autre"
     )
 
     override fun cargoDescriptionExample(type: CargoType): String = when (type) {
