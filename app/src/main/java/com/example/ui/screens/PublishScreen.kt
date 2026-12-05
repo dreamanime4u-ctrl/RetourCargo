@@ -703,10 +703,17 @@ fun PublishScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     PublishSectionHeading(
-                        title = if (language == AppLanguage.ARABIC) {
-                            "2. الشاحنة والبضائع"
-                        } else {
-                            "2. Truck & cargo"
+                        title = when (language) {
+                            AppLanguage.ARABIC -> if (mode == PublishMode.DRIVER_TRUCK) {
+                                "2. معلومات حول الشاحنة"
+                            } else {
+                                "2. معلومات حول البضاعة"
+                            }
+                            else -> if (mode == PublishMode.DRIVER_TRUCK) {
+                                "2. Truck information"
+                            } else {
+                                "2. Cargo information"
+                            }
                         }
                     )
                     if (mode == PublishMode.DRIVER_TRUCK) {
