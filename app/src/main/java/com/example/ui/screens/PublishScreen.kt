@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.config.AppFeatureFlags
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
 import com.example.data.model.CargoType
@@ -1100,6 +1101,7 @@ fun PublishScreen(
                             .fillMaxWidth()
                             .testTag("publish_phone_input")
                     )
+                    if (AppFeatureFlags.REQUIRE_PHONE_VERIFICATION) {
                     PhoneVerificationSection(
                         phoneNumber = phoneNumber,
                         language = language,
@@ -1108,6 +1110,7 @@ fun PublishScreen(
                         },
                         modifier = Modifier.testTag("publish_phone_verification")
                     )
+                    }
                 }
             }
 
@@ -1165,7 +1168,7 @@ fun PublishScreen(
                         }
                         errors = truckErrors
                         if (truckErrors.isEmpty()) {
-                            if (!phoneIsVerified) {
+                            if (AppFeatureFlags.REQUIRE_PHONE_VERIFICATION && !phoneIsVerified) {
                                 submitErrorMessage = if (language == AppLanguage.ARABIC) {
                                     "يجب توثيق رقم الهاتف برسالة SMS قبل نشر الإعلان أو تعديله."
                                 } else {
