@@ -230,25 +230,36 @@ export const onReportCreatedEscalate = onDocumentCreated(
     const existingReports = await db
       .collection("reports")
       .where("listingId", "==", listingId)
-      .limit(5)
       .get();
 
-    if (existingReports.size >= 3) {
-      const category = String(data?.category ?? "truck").toLowerCase();
-      const targetCol = category === "cargo" ? "cargo_requests" : "truck_listings";
-      await db
-        .collection(targetCol)
-        .doc(listingId)
-        .set(
-          {
-            moderationFlagged: true,
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
-      logger.warn("Listing flagged after multiple user reports", {
+    // Prefer the locally persisted device ID; fall back to reporter UID for older reports.
+    const distinctDevices = new Set(
+      existingReports.docs
+        .map((report) => String(report.get("deviceId") || report.get("reporterId") || ""))
+        .filter((deviceId) => deviceId.length > 0)
+    );
+    const distinctReportCount = distinctDevices.size;
+    const category = String(data?.category ?? "truck").toLowerCase();
+    const targetCol = category === "cargo" ? "cargo_requests" : "truck_listings";
+    const listingRef = db.collection(targetCol).doc(listingId);
+    await listingRef.set(
+      { reportCount: distinctReportCount, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true }
+    );
+
+    if (distinctReportCount >= 3) {
+      await listingRef.set(
+        {
+          moderationFlagged: true,
+          status: "hidden",
+          reviewQueuedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+      logger.warn("Listing hidden and queued for review after reports from distinct devices", {
         listingId,
-        reportCount: existingReports.size,
+        reportCount: distinctReportCount,
       });
     }
   }
