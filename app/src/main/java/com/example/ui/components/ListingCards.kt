@@ -274,7 +274,7 @@ fun TruckListingCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = listOfNotNull(listing.companyName, listing.phoneNumber).joinToString(" • "),
+                        text = listing.companyName.orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -493,7 +493,7 @@ fun CargoRequestCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = listOfNotNull(request.companyName, request.phoneNumber).joinToString(" • "),
+                        text = request.companyName.orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
