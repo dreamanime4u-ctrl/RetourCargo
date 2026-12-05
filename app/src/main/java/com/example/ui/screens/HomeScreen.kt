@@ -154,7 +154,6 @@ import com.example.ui.viewmodel.ListingsBundle
 import com.example.ads.AdMobBannerCard
 import com.example.data.model.ListingCategory
 import com.example.ui.components.AuthSessionErrorBanner
-import com.example.ui.components.DemoListingsBannerWithToggle
 import com.example.ui.components.OfflineStatusBanner
 import com.example.ui.components.SyncErrorBanner
 
@@ -391,7 +390,7 @@ fun HomeScreen(
                     }
 
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val stackCities = maxWidth < 285.dp
+                        val stackCities = maxWidth < 240.dp
                         if (stackCities) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -723,17 +722,6 @@ fun HomeScreen(
                     }
                 }
 
-                // Demo Preview Toggle & Disclaimer
-                item {
-                    DemoListingsBannerWithToggle(
-                        bannerText = strings.sampleDataBanner,
-                        toggleLabel = strings.demoPreviewToggleLabel,
-                        showDemoListings = showDemoListings,
-                        onToggle = onToggleDemoListings,
-                        modifier = Modifier.padding(horizontal = 14.dp)
-                    )
-                }
-
                 item {
                     AdMobBannerCard(
                         disclosureLabel = strings.adDisclosureLabel,
@@ -1038,7 +1026,7 @@ private fun Hero3DActionCard(
         contentColor = Color.White,
         cornerRadius = 20.dp,
         restingElevation = 8.dp,
-        minHeight = 146.dp,
+        minHeight = 124.dp
         topHighlightAlpha = 0.45f,
         borderColor = Color.White.copy(alpha = 0.28f),
         modifier = modifier.testTag(testTag)
@@ -1046,9 +1034,9 @@ private fun Hero3DActionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             art()
 
