@@ -307,10 +307,10 @@ data class AppNotificationItem(
 }
 
 enum class ReportReason(val key: String) {
-    MISLEADING("misleading"),
-    SPAM("spam"),
-    SUSPICIOUS_CONTACT("suspicious_contact"),
-    INAPPROPRIATE("inappropriate")
+    FAKE_NUMBER("fake_number"),
+    WRONG_INFO("wrong_info"),
+    SCAM("scam"),
+    OTHER("other")
 }
 
 data class ListingReport(
