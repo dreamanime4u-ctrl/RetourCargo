@@ -8,10 +8,202 @@ import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { Timestamp } from "firebase-admin/firestore";
+import { createHash } from "node:crypto";
 
 initializeApp();
 
 const db = getFirestore();
+
+
+function antiAbuseHash(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function timestampMillis(value: unknown): number {
+  return value instanceof Timestamp ? value.toMillis() : 0;
+}
+
+function isObviouslyFakeMoroccanPhone(phone: string): boolean {
+  if (!/^\\+212[5-7]\\d{8}$/.test(phone)) return true;
+  const local = "0" + phone.slice(4);
+  const subscriber = local.slice(2);
+  return /^(\\d)\\1{7}$/.test(subscriber) ||
+    subscriber === "12345678" ||
+    subscriber === "87654321";
+}
+
+/**
+ * All public ad creation goes through this callable. The phone/device counters
+ * are server-owned and updated in the same transaction as the listing.
+ */
+export const publishListingWithAntiAbuse = onCall(
+  { timeoutSeconds: 30, memory: "256MiB" },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError("unauthenticated", "يجب بدء جلسة ضيف قبل النشر.");
+
+    const category = String(request.data?.category ?? "").toLowerCase();
+    const listingId = String(request.data?.listingId ?? "");
+    const listingData = request.data?.listingData as Record<string, unknown> | undefined;
+    if (!["truck", "cargo"].includes(category) ||
+        !/^[a-zA-Z0-9_-]{1,128}$/.test(listingId) ||
+        !listingData || typeof listingData !== "object" || Array.isArray(listingData)) {
+      throw new HttpsError("invalid-argument", "بيانات الإعلان غير صالحة.");
+    }
+
+    const phone = String(listingData.phoneNumber ?? "");
+    const deviceId = String(listingData.deviceId ?? "");
+    if (!/^\\+212[5-7]\\d{8}$/.test(phone) || isObviouslyFakeMoroccanPhone(phone)) {
+      throw new HttpsError("invalid-argument", "يرجى إدخال رقم هاتف مغربي صحيح.");
+    }
+    if (deviceId.length < 8 || deviceId.length > 128) {
+      throw new HttpsError("invalid-argument", "تعذر التحقق من معرّف الجهاز. أعد المحاولة.");
+    }
+
+    const phoneHash = antiAbuseHash(phone);
+    const deviceHash = antiAbuseHash(deviceId);
+    const phoneLimitRef = db.collection("publish_limits").doc("phone_" + phoneHash);
+    const deviceLimitRef = db.collection("publish_limits").doc("device_" + deviceHash);
+    const blockedPhoneRef = db.collection("blocked_phone_numbers").doc(phoneHash);
+    const targetCollection = category === "truck" ? "truck_listings" : "cargo_requests";
+    const listingRef = db.collection(targetCollection).doc(listingId);
+    const truckPhoneQuery = db.collection("truck_listings").where("phoneNumber", "==", phone);
+    const cargoPhoneQuery = db.collection("cargo_requests").where("phoneNumber", "==", phone);
+    const truckDeviceQuery = db.collection("truck_listings").where("deviceId", "==", deviceId);
+    const cargoDeviceQuery = db.collection("cargo_requests").where("deviceId", "==", deviceId);
+
+    const now = Timestamp.now();
+    const cutoffMillis = now.toMillis() - 24 * 60 * 60 * 1000;
+    const routeStart = category === "truck"
+      ? String((listingData.departureCity as Record<string, unknown> | undefined)?.id ?? "")
+      : String((listingData.pickupCity as Record<string, unknown> | undefined)?.id ?? "");
+    const routeEnd = String((listingData.destinationCity as Record<string, unknown> | undefined)?.id ?? "");
+    const routeDate = category === "truck"
+      ? String(listingData.travelDateIso ?? "")
+      : String(listingData.preferredPickupDateIso ?? "");
+    if (!routeStart || !routeEnd || routeStart === routeEnd || !/^\\d{4}-\\d{2}-\\d{2}$/.test(routeDate)) {
+      throw new HttpsError("invalid-argument", "يرجى مراجعة مسار الإعلان وتاريخه.");
+    }
+
+    await db.runTransaction(async (transaction) => {
+      const [
+        phoneLimitSnap, deviceLimitSnap, blockedSnap,
+        truckPhoneSnap, cargoPhoneSnap, truckDeviceSnap, cargoDeviceSnap
+      ] = await Promise.all([
+        transaction.get(phoneLimitRef),
+        transaction.get(deviceLimitRef),
+        transaction.get(blockedPhoneRef),
+        transaction.get(truckPhoneQuery),
+        transaction.get(cargoPhoneQuery),
+        transaction.get(truckDeviceQuery),
+        transaction.get(cargoDeviceQuery)
+      ]);
+
+      if (blockedSnap.exists) {
+        throw new HttpsError("permission-denied", "لا يمكن نشر إعلان بهذا الرقم. يرجى التواصل مع الدعم.");
+      }
+
+      const phoneDocs = [...truckPhoneSnap.docs, ...cargoPhoneSnap.docs];
+      const deviceDocs = [...truckDeviceSnap.docs, ...cargoDeviceSnap.docs];
+      const readEntries = (snapshot: FirebaseFirestore.DocumentSnapshot) => {
+        const entries = snapshot.get("entries");
+        return Array.isArray(entries)
+          ? entries.filter((entry): entry is { listingId: string; createdAt: Timestamp } =>
+              !!entry && typeof entry.listingId === "string" &&
+              entry.createdAt instanceof Timestamp &&
+              entry.createdAt.toMillis() >= cutoffMillis)
+          : [];
+      };
+      const phoneEntries = readEntries(phoneLimitSnap);
+      const deviceEntries = readEntries(deviceLimitSnap);
+      const phoneIds = new Set(phoneEntries.map((entry) => entry.listingId));
+      const deviceIds = new Set(deviceEntries.map((entry) => entry.listingId));
+
+      for (const doc of phoneDocs) {
+        if (timestampMillis(doc.get("createdAt")) >= cutoffMillis) phoneIds.add(doc.id);
+      }
+      for (const doc of deviceDocs) {
+        if (timestampMillis(doc.get("createdAt")) >= cutoffMillis) deviceIds.add(doc.id);
+      }
+
+      const duplicate = phoneDocs.some((doc) => {
+        const data = doc.data();
+        if (!data || data.status !== "active") return false;
+        const start = category === "truck"
+          ? String((data.departureCity as Record<string, unknown> | undefined)?.id ?? "")
+          : String((data.pickupCity as Record<string, unknown> | undefined)?.id ?? "");
+        const end = String((data.destinationCity as Record<string, unknown> | undefined)?.id ?? "");
+        const date = category === "truck"
+          ? String(data.travelDateIso ?? "")
+          : String(data.preferredPickupDateIso ?? "");
+        return start === routeStart && end === routeEnd && date === routeDate;
+      });
+      if (duplicate) {
+        throw new HttpsError("already-exists", "يوجد إعلان نشط مطابق لهذا الرقم والمسار والتاريخ.");
+      }
+      if (phoneIds.size >= 3) {
+        throw new HttpsError("resource-exhausted", "يمكن نشر 3 إعلانات فقط لكل رقم هاتف خلال 24 ساعة.");
+      }
+      if (deviceIds.size >= 5) {
+        throw new HttpsError("resource-exhausted", "تم بلوغ الحد اليومي: 5 إعلانات لكل جهاز خلال 24 ساعة.");
+      }
+
+      const newPhoneEntries = [
+        ...phoneEntries.filter((entry) => entry.listingId !== listingId),
+        { listingId, createdAt: now }
+      ];
+      const newDeviceEntries = [
+        ...deviceEntries.filter((entry) => entry.listingId !== listingId),
+        { listingId, createdAt: now }
+      ];
+      transaction.create(listingRef, {
+        ...listingData,
+        ownerId: uid,
+        phoneNumber: phone,
+        deviceId,
+        verified: false,
+        reportCount: 0,
+        status: "active",
+        createdAt: now,
+        updatedAt: now
+      });
+      transaction.set(phoneLimitRef, { entries: newPhoneEntries, updatedAt: now });
+      transaction.set(deviceLimitRef, { entries: newDeviceEntries, updatedAt: now });
+    });
+
+    return { success: true, listingId };
+  }
+);
+
+export const adminBlockPhoneNumber = onCall(async (request) => {
+  await requireAdminCaller(request);
+  const rawPhone = String(request.data?.phoneNumber ?? "").replace(/[\\s().-]/g, "");
+  const phone = rawPhone.startsWith("06") || rawPhone.startsWith("07") || rawPhone.startsWith("05")
+    ? "+212" + rawPhone.slice(1)
+    : rawPhone.startsWith("00212") ? "+212" + rawPhone.slice(5) : rawPhone;
+  if (!/^\\+212[5-7]\\d{8}$/.test(phone)) {
+    throw new HttpsError("invalid-argument", "رقم الهاتف المغربي غير صالح.");
+  }
+  const phoneHash = antiAbuseHash(phone);
+  const phoneRef = db.collection("blocked_phone_numbers").doc(phoneHash);
+  const shouldBlock = request.data?.blocked !== false;
+  if (!shouldBlock) {
+    await phoneRef.delete();
+    return { success: true, blocked: false };
+  }
+  await phoneRef.set({ phoneNumber: phone, blockedAt: FieldValue.serverTimestamp(), blockedBy: request.auth?.uid ?? "" });
+  for (const collectionName of ["truck_listings", "cargo_requests"] as const) {
+    const matches = await db.collection(collectionName).where("phoneNumber", "==", phone).get();
+    for (let offset = 0; offset < matches.docs.length; offset += 400) {
+      const batch = db.batch();
+      matches.docs.slice(offset, offset + 400).forEach((doc) => {
+        batch.update(doc.ref, { status: "hidden", moderationFlagged: true, updatedAt: FieldValue.serverTimestamp() });
+      });
+      await batch.commit();
+    }
+  }
+  return { success: true, blocked: true };
+});
 
 async function sendFcmToUser(
   uid: string,
