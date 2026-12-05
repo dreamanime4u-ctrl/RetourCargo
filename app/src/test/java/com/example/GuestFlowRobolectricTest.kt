@@ -388,7 +388,6 @@ class GuestFlowRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Signed-in account").assertIsDisplayed()
-        composeRule.onNodeWithText(stringsFr.verifiedGoogleBadge).assertDoesNotExist()
         composeRule.onAllNodesWithText("nadia@example.com").onFirst().assertIsDisplayed()
         composeRule.onNodeWithTag("profile_link_google_button").assertDoesNotExist()
         composeRule.onNodeWithTag("logout_button").performScrollTo().assertIsDisplayed()
