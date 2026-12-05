@@ -110,6 +110,7 @@ interface AppStrings {
     val statusCompleted: String
     val statusExpired: String
     val statusCancelled: String
+    val statusHidden: String
     val callButton: String
     val whatsappButton: String
     val whatsappShortButton: String
@@ -343,6 +344,7 @@ interface AppStrings {
         ListingStatus.COMPLETED -> statusCompleted
         ListingStatus.EXPIRED -> statusExpired
         ListingStatus.CANCELLED -> statusCancelled
+        ListingStatus.HIDDEN -> statusHidden
     }
 
     fun matchQualityLabel(quality: MatchQuality): String? = when (quality) {
