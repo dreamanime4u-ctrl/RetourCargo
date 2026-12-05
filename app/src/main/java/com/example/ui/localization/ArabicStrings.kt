@@ -324,10 +324,10 @@ object ArabicStrings : AppStrings {
         CargoType.OTHER to "بضائع أخرى"
     )
     override val reportReasonLabels = mapOf(
-        ReportReason.MISLEADING to "معلومات غير دقيقة أو مضللة",
-        ReportReason.SPAM to "إعلان مكرر أو مزعج",
-        ReportReason.SUSPICIOUS_CONTACT to "رقم هاتف أو سلوك مشبوه",
-        ReportReason.INAPPROPRIATE to "محتوى غير لائق"
+        ReportReason.FAKE_NUMBER to "رقم هاتف مزيف",
+        ReportReason.WRONG_INFO to "معلومات غير صحيحة",
+        ReportReason.SCAM to "احتيال",
+        ReportReason.OTHER to "سبب آخر"
     )
 
     override fun cargoDescriptionExample(type: CargoType): String = when (type) {
