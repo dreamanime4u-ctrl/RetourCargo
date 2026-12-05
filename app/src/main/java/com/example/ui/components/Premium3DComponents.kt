@@ -96,10 +96,10 @@ private fun Tactile3DButtonBase(
     cornerRadius: Dp = 16.dp,
     restingElevation: Dp = 8.dp,
     restingBevel: Dp = 2.5.dp,
-    minHeight: Dp = 52.dp,
+    minHeight: Dp = 48.dp,
     topHighlightAlpha: Float = 0.34f,
     borderColor: Color? = null,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit
 ) {
@@ -224,7 +224,7 @@ fun Primary3DButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    minHeight: Dp = 54.dp,
+    minHeight: Dp = 50.dp,
     cornerRadius: Dp = 16.dp
 ) {
     Tactile3DButtonBase(
@@ -331,7 +331,7 @@ fun Search3DButton(
         cornerRadius = 16.dp,
         restingElevation = 9.dp,
         restingBevel = 2.5.dp,
-        minHeight = 54.dp,
+        minHeight = 50.dp,
         topHighlightAlpha = 0.34f,
         borderColor = Color.White.copy(alpha = 0.18f),
         modifier = modifier
@@ -414,7 +414,7 @@ fun WhatsApp3DButton(
     enabled: Boolean = true,
     minHeight: Dp = 48.dp,
     cornerRadius: Dp = 13.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+    contentPadding: PaddingValues(horizontal = 11.dp, vertical = 8.dp)
 ) {
     Tactile3DButtonBase(
         onClick = onClick,
