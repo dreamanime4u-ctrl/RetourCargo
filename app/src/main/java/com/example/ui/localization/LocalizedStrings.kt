@@ -196,7 +196,6 @@ interface AppStrings {
     val phoneNumberLabel: String
     val phonePlaceholder: String
     val mandatoryContactHint: String
-    val phoneVerificationOptionalNote: String
     val publishTruckButton: String
     val updateTruckButton: String
     val publishCargoButton: String
@@ -268,7 +267,6 @@ interface AppStrings {
     val googleSignInButton: String
     val googleSignInInProgress: String
     val googleSignInFailedPrefix: String
-    val verifiedGoogleBadge: String
     val guestSessionBadge: String
     val guestSessionSubtitle: String
     val linkGoogleAccountButton: String
