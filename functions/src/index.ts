@@ -27,10 +27,10 @@ function timestampMillis(value: unknown): number {
 }
 
 function isObviouslyFakeMoroccanPhone(phone: string): boolean {
-  if (!/^\\+212[5-7]\\d{8}$/.test(phone)) return true;
+  if (!/^\+212[5-7]\d{8}$/.test(phone)) return true;
   const local = "0" + phone.slice(4);
   const subscriber = local.slice(2);
-  return /^(\\d)\\1{7}$/.test(subscriber) ||
+  return /^(\d)\1{7}$/.test(subscriber) ||
     subscriber === "12345678" ||
     subscriber === "87654321";
 }
@@ -56,7 +56,7 @@ export const publishListingWithAntiAbuse = onCall(
 
     const phone = String(listingData.phoneNumber ?? "");
     const deviceId = String(listingData.deviceId ?? "");
-    if (!/^\\+212[5-7]\\d{8}$/.test(phone) || isObviouslyFakeMoroccanPhone(phone)) {
+    if (!/^\+212[5-7]\d{8}$/.test(phone) || isObviouslyFakeMoroccanPhone(phone)) {
       throw new HttpsError("invalid-argument", "يرجى إدخال رقم هاتف مغربي صحيح.");
     }
     if (REQUIRE_PHONE_VERIFICATION && request.auth?.token.phone_number !== phone) {
@@ -87,7 +87,7 @@ export const publishListingWithAntiAbuse = onCall(
     const routeDate = category === "truck"
       ? String(listingData.travelDateIso ?? "")
       : String(listingData.preferredPickupDateIso ?? "");
-    if (!routeStart || !routeEnd || routeStart === routeEnd || !/^\\d{4}-\\d{2}-\\d{2}$/.test(routeDate)) {
+    if (!routeStart || !routeEnd || routeStart === routeEnd || !/^\d{4}-\d{2}-\d{2}$/.test(routeDate)) {
       throw new HttpsError("invalid-argument", "يرجى مراجعة مسار الإعلان وتاريخه.");
     }
 
@@ -181,11 +181,11 @@ export const publishListingWithAntiAbuse = onCall(
 
 export const adminBlockPhoneNumber = onCall(async (request) => {
   await requireAdminCaller(request);
-  const rawPhone = String(request.data?.phoneNumber ?? "").replace(/[\\s().-]/g, "");
+  const rawPhone = String(request.data?.phoneNumber ?? "").replace(/[\s().-]/g, "");
   const phone = rawPhone.startsWith("06") || rawPhone.startsWith("07") || rawPhone.startsWith("05")
     ? "+212" + rawPhone.slice(1)
     : rawPhone.startsWith("00212") ? "+212" + rawPhone.slice(5) : rawPhone;
-  if (!/^\\+212[5-7]\\d{8}$/.test(phone)) {
+  if (!/^\+212[5-7]\d{8}$/.test(phone)) {
     throw new HttpsError("invalid-argument", "رقم الهاتف المغربي غير صالح.");
   }
   const phoneHash = antiAbuseHash(phone);
