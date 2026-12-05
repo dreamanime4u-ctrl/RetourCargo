@@ -984,7 +984,7 @@ private fun Hero3DActionCard(
         contentColor = Color.White,
         cornerRadius = 20.dp,
         restingElevation = 8.dp,
-        minHeight = 124.dp
+        minHeight = 124.dp,
         topHighlightAlpha = 0.45f,
         borderColor = Color.White.copy(alpha = 0.28f),
         modifier = modifier.testTag(testTag)
