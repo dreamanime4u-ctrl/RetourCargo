@@ -875,7 +875,7 @@ private fun ReportListingDialog(
     onSubmit: (ReportReason, String, Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedReason by remember { mutableStateOf(ReportReason.MISLEADING) }
+    var selectedReason by remember { mutableStateOf(ReportReason.WRONG_INFO) }
     var notes by remember { mutableStateOf("") }
     var alsoBlock by remember { mutableStateOf(true) }
 
