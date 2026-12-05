@@ -516,4 +516,17 @@ class RetourCargoDomainTest {
         assertEquals(ar.truckTypeName(TruckType.REFRIGERATED), truck.copy(truckType = TruckType.REFRIGERATED, customTruckType = "").displayTruckType(ar))
         assertEquals(fr.cargoTypeName(CargoType.PALLETS), cargo.copy(cargoType = CargoType.PALLETS, customCargoType = "").displayCargoType(fr))
     }
+
+    @Test
+    fun publishPhoneValidationAcceptsMoroccanMobileAndRejectsObviousFakeNumbers() {
+        assertTrue(ListingValidator.isValidPublishPhone("0612345679"))
+        assertTrue(ListingValidator.isValidPublishPhone("0712345679"))
+        assertTrue(ListingValidator.isValidPublishPhone("0512345679"))
+
+        assertFalse(ListingValidator.isValidPublishPhone("0600000000"))
+        assertFalse(ListingValidator.isValidPublishPhone("0666666666"))
+        assertFalse(ListingValidator.isValidPublishPhone("0612345678"))
+        assertFalse(ListingValidator.isValidPublishPhone("1234567890"))
+        assertFalse(ListingValidator.isValidPublishPhone("+212612345679"))
+    }
 }
