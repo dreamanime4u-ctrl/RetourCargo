@@ -397,7 +397,8 @@ fun FindScreen(
                                             if (filter.departureCity != null) {
                                                 routeValidationAttempted = false
                                             }
-                                        }
+                                        },
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                                 Tactile3DIconButton(
