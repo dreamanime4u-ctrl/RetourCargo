@@ -585,7 +585,7 @@ class FirestoreMarketplaceRepository(
                 check(snap.getString("ownerId") == uid) { "Only the owner can edit this listing." }
                 ref.update(FirestoreMappers.truckToUpdateMap(listing)).await()
             } else {
-                val createdListing = listing.copy(id = docId, ownerId = uid, isSample = false)
+                val createdListing = listing.copy(id = docId, ownerId = uid, isSample = false, deviceId = dataStore.getOrCreateDeviceId(), verified = false, reportCount = 0)
                 ref.set(FirestoreMappers.truckToCreateMap(createdListing, uid)).await()
                 notifyOwnerAboutImmediateCargoMatches(uid, createdListing)
             }
@@ -612,7 +612,7 @@ class FirestoreMarketplaceRepository(
                 check(snap.getString("ownerId") == uid) { "Only the owner can edit this request." }
                 ref.update(FirestoreMappers.cargoToUpdateMap(request)).await()
             } else {
-                val createdCargo = request.copy(id = docId, ownerId = uid, isSample = false)
+                val createdCargo = request.copy(id = docId, ownerId = uid, isSample = false, deviceId = dataStore.getOrCreateDeviceId(), verified = false, reportCount = 0)
                 ref.set(FirestoreMappers.cargoToCreateMap(createdCargo, uid)).await()
                 notifyOwnerAboutImmediateTruckMatches(uid, createdCargo)
             }
@@ -836,7 +836,8 @@ class FirestoreMarketplaceRepository(
                 category = category,
                 reporterId = uid,
                 reason = reason,
-                notes = InputSanitizer.sanitizeMultiline(notes, 600)
+                notes = InputSanitizer.sanitizeMultiline(notes, 600),
+                deviceId = dataStore.getOrCreateDeviceId()
             )
             ref.set(FirestoreMappers.reportToCreateMap(report, uid)).await()
             if (alsoBlock) {
