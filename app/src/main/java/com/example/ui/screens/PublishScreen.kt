@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -45,6 +47,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +57,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
 import com.example.data.model.CargoType
@@ -350,48 +356,108 @@ fun PublishScreen(
 
                 if (!isEditing) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = mode == PublishMode.DRIVER_TRUCK,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        val modeShape = RoundedCornerShape(16.dp)
+                        Surface(
                             onClick = {
                                 mode = PublishMode.DRIVER_TRUCK
                                 errors = emptyMap()
                                 successMessage = null
                             },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                            icon = {
-                                Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
-                            },
-                            modifier = Modifier.testTag("publish_mode_driver")
-                        ) {
-                            Text(
-                                text = strings.roleTruckOffer,
-                                style = MaterialTheme.typography.labelMedium,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(68.dp)
+                                .shadow(7.dp, modeShape)
+                                .clip(modeShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        if (mode == PublishMode.DRIVER_TRUCK)
+                                            listOf(Color(0xFF398BFA), Color(0xFF0756C9), Color(0xFF063D91))
+                                        else
+                                            listOf(Color(0xFFFFFFFF), Color(0xFFEAF2FF), Color(0xFFDCE9FC))
+                                    )
+                                )
+                                .testTag("publish_mode_driver"),
+                            shape = modeShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(
+                                1.dp,
+                                if (mode == PublishMode.DRIVER_TRUCK) Color(0xFF8FC2FF) else Color(0xFFCBD9EC)
                             )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Rounded.LocalShipping,
+                                    contentDescription = null,
+                                    tint = if (mode == PublishMode.DRIVER_TRUCK) Color.White else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    text = strings.roleTruckOffer,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = if (mode == PublishMode.DRIVER_TRUCK) Color.White else MaterialTheme.colorScheme.primary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                        SegmentedButton(
-                            selected = mode == PublishMode.CARGO_OWNER,
+                        Surface(
                             onClick = {
                                 mode = PublishMode.CARGO_OWNER
                                 errors = emptyMap()
                                 successMessage = null
                             },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                            icon = {
-                                Icon(Icons.Rounded.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
-                            },
-                            modifier = Modifier.testTag("publish_mode_cargo")
-                        ) {
-                            Text(
-                                text = strings.roleCargoRequest,
-                                style = MaterialTheme.typography.labelMedium,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(68.dp)
+                                .shadow(7.dp, modeShape)
+                                .clip(modeShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        if (mode == PublishMode.CARGO_OWNER)
+                                            listOf(Color(0xFF398BFA), Color(0xFF0756C9), Color(0xFF063D91))
+                                        else
+                                            listOf(Color(0xFFFFFFFF), Color(0xFFEAF2FF), Color(0xFFDCE9FC))
+                                    )
+                                )
+                                .testTag("publish_mode_cargo"),
+                            shape = modeShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(
+                                1.dp,
+                                if (mode == PublishMode.CARGO_OWNER) Color(0xFF8FC2FF) else Color(0xFFCBD9EC)
                             )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Inventory2,
+                                    contentDescription = null,
+                                    tint = if (mode == PublishMode.CARGO_OWNER) Color.White else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    text = strings.roleCargoRequest,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = if (mode == PublishMode.CARGO_OWNER) Color.White else MaterialTheme.colorScheme.primary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
@@ -495,8 +561,9 @@ fun PublishScreen(
                                 label = if (mode == PublishMode.DRIVER_TRUCK) strings.currentCityLabel else strings.pickupCityLabel,
                                 selectedCity = departureCity,
                                 cities = availableCities,
-                                placeholder = strings.selectCityHint,
+                                placeholder = if (language == AppLanguage.ARABIC) "اختر مدينة الانطلاق" else strings.selectCityHint,
                                 language = language,
+                                compact = true,
                                 dropdownTitle = if (mode == PublishMode.DRIVER_TRUCK) strings.chooseDepartureCityTitle else strings.pickupCityLabel,
                                 searchPlaceholder = strings.cityDropdownSearchPlaceholder,
                                 emptySearchText = strings.noCitiesFoundText,
@@ -535,8 +602,9 @@ fun PublishScreen(
                                 label = strings.destinationCityLabel,
                                 selectedCity = destinationCity,
                                 cities = destinationOptions,
-                                placeholder = strings.selectCityHint,
+                                placeholder = if (language == AppLanguage.ARABIC) "اختر مدينة الوصول" else strings.selectCityHint,
                                 language = language,
+                                compact = true,
                                 dropdownTitle = strings.chooseDestinationCityTitle,
                                 searchPlaceholder = strings.cityDropdownSearchPlaceholder,
                                 emptySearchText = strings.noCitiesFoundText,
@@ -1048,8 +1116,8 @@ fun PublishScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = if (language == AppLanguage.ARABIC) "اختر المسار · اليوم" else "Choose route · Today",
@@ -1211,6 +1279,8 @@ fun PublishScreen(
                         }
                     }
                 },
+                minHeight = 48.dp,
+                cornerRadius = 14.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("publish_submit_button")
