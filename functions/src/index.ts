@@ -493,7 +493,7 @@ function listingExpiryDate(data: ListingData, collectionName: string): Date | nu
   const raw = collectionName === "truck_listings"
     ? data.travelDateIso
     : (data.preferredDeliveryDateIso || data.preferredPickupDateIso);
-  if (typeof raw !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) return null;
+  if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
   const [year, month, day] = raw.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
