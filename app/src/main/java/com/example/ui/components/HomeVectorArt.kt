@@ -135,7 +135,7 @@ fun RetourCargoCurvedEmblem(
  */
 @Composable
 fun SearchTruckHeroArt(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(width = 122.dp, height = 56.dp)) {
+    Canvas(modifier = modifier.size(width = 104.dp, height = 48.dp)) {
         val w = size.width
         val h = size.height
 
@@ -219,7 +219,7 @@ fun SearchTruckHeroArt(modifier: Modifier = Modifier) {
  */
 @Composable
 fun OfferTruckHeroArt(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(width = 114.dp, height = 56.dp)) {
+    Canvas(modifier = modifier.size(width = 100.dp, height = 48.dp)) {
         val w = size.width
         val h = size.height
 
