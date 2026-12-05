@@ -132,8 +132,8 @@ service cloud.firestore {
         isValidCityMap(data.destinationCity) &&
         data.pickupCity.id != data.destinationCity.id &&
         data.cargoType in ['pallets', 'food', 'agricultural', 'construction', 'furniture', 'textiles', 'industrial', 'general'] &&
-        data.cargoDescriptionAr is string && data.cargoDescriptionAr.size() >= 1 && data.cargoDescriptionAr.size() <= 1000 &&
-        data.cargoDescriptionFr is string && data.cargoDescriptionFr.size() >= 1 && data.cargoDescriptionFr.size() <= 1000 &&
+        data.cargoDescriptionAr is string && data.cargoDescriptionAr.size() <= 1000 &&
+        data.cargoDescriptionFr is string && data.cargoDescriptionFr.size() <= 1000 &&
         data.weightValue is number &&
         data.weightValue > 0 &&
         data.weightValue <= 80000 &&
@@ -292,8 +292,21 @@ service cloud.firestore {
         resource.data.ownerId == request.auth.uid
       );
 
-      // Public ad creation is restricted to the server-side anti-abuse callable.
-      allow create: if false;
+      // Direct client publishing is allowed for signed-in users; phone is format-checked only.
+      allow create: if isSignedIn() &&
+        isValidId(listingId) &&
+        isValidTruckListing(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'active' &&
+        isValidMoroccanPhone(incoming().phoneNumber) &&
+        incoming().verified == false &&
+        incoming().reportCount == 0 &&
+        incoming().deviceId is string &&
+        incoming().deviceId.size() >= 8 &&
+        incoming().deviceId.size() <= 128 &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isAccountNotSuspended();
 
       allow update: if isSignedIn() &&
         isValidId(listingId) &&
@@ -324,8 +337,21 @@ service cloud.firestore {
         resource.data.ownerId == request.auth.uid
       );
 
-      // Public ad creation is restricted to the server-side anti-abuse callable.
-      allow create: if false;
+      // Direct client publishing is allowed for signed-in users; phone is format-checked only.
+      allow create: if isSignedIn() &&
+        isValidId(requestId) &&
+        isValidCargoRequest(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'active' &&
+        isValidMoroccanPhone(incoming().phoneNumber) &&
+        incoming().verified == false &&
+        incoming().reportCount == 0 &&
+        incoming().deviceId is string &&
+        incoming().deviceId.size() >= 8 &&
+        incoming().deviceId.size() <= 128 &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isAccountNotSuspended();
 
       allow update: if isSignedIn() &&
         isValidId(requestId) &&
