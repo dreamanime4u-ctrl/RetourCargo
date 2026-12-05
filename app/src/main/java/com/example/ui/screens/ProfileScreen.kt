@@ -277,9 +277,9 @@ fun ProfileScreen(
                                 text = if (activeUser.isAnonymous) {
                                     strings.guestSessionBadge
                                 } else if (language == AppLanguage.ARABIC) {
-                                    "حساب Google"
+                                    "حساب مسجل"
                                 } else {
-                                    "Google account"
+                                    "Signed-in account"
                                 },
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.primary,
