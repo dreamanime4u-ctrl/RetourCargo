@@ -366,7 +366,7 @@ fun CargoRequestCard(
                                 MatchQuality.REVERSE_ROUTE_MATCH -> MaterialTheme.colorScheme.secondary
                                 else -> MaterialTheme.colorScheme.primary
                             },
-                            icon = Icons.Rounded.Verified
+                            icon = Icons.Rounded.AutoAwesome
                         )
                     }
                     if (!request.isSample) {
