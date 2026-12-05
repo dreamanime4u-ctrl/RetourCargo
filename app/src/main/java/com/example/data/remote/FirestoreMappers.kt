@@ -131,6 +131,7 @@ object FirestoreMappers {
             "fullName" to InputSanitizer.sanitizeSingleLine(account.fullName, 100),
             "companyName" to InputSanitizer.sanitizeSingleLine(account.companyName, 120),
             "phoneNumber" to InputSanitizer.sanitizePhone(account.phoneNumber, 25),
+            "verifiedPhones" to account.verifiedPhones.distinct().take(20),
             "email" to InputSanitizer.sanitizeEmail(account.email, 160),
             "homeCity" to account.homeCity?.let { cityToMap(it) },
             "role" to account.role.name,
@@ -149,6 +150,7 @@ object FirestoreMappers {
             "companyName" to InputSanitizer.sanitizeSingleLine(account.companyName, 120),
             "phoneNumber" to InputSanitizer.sanitizePhone(account.phoneNumber, 25),
             "email" to InputSanitizer.sanitizeEmail(account.email, 160),
+            "verifiedPhones" to account.verifiedPhones.distinct().take(20),
             "role" to account.role.name,
             "updatedAt" to FieldValue.serverTimestamp()
         )
@@ -180,7 +182,8 @@ object FirestoreMappers {
             isLoggedIn = true,
             isAnonymous = isAnonymous,
             isPhoneVerified = isPhoneVerified,
-            createdAtMillis = createdMillis
+            createdAtMillis = createdMillis,
+            verifiedPhones = (data["verifiedPhones"] as? List<*>)?.filterIsInstance<String>().orEmpty()
         )
     }
 
@@ -213,6 +216,9 @@ object FirestoreMappers {
             "driverName" to InputSanitizer.sanitizeSingleLine(listing.driverName, 100),
             "companyName" to listing.companyName?.let { InputSanitizer.sanitizeSingleLine(it, 120) }?.takeIf { it.isNotBlank() },
             "phoneNumber" to ListingValidator.normalizeMoroccanPhoneToE164(listing.phoneNumber),
+            "verified" to listing.verified,
+            "reportCount" to listing.reportCount.coerceAtLeast(0),
+            "deviceId" to listing.deviceId,
             "status" to ListingStatus.ACTIVE.key,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
@@ -297,7 +303,10 @@ object FirestoreMappers {
             isSample = false,
             status = ListingStatus.fromKey(data["status"] as? String),
             createdAtMillis = createdMillis,
-            customTruckType = customTruckType
+            customTruckType = customTruckType,
+            verified = data["verified"] as? Boolean ?: false,
+            reportCount = (data["reportCount"] as? Number)?.toInt() ?: 0,
+            deviceId = data["deviceId"] as? String ?: ""
         )
     }
 
@@ -334,6 +343,9 @@ object FirestoreMappers {
             "ownerName" to InputSanitizer.sanitizeSingleLine(request.ownerName, 100),
             "companyName" to request.companyName?.let { InputSanitizer.sanitizeSingleLine(it, 120) }?.takeIf { it.isNotBlank() },
             "phoneNumber" to ListingValidator.normalizeMoroccanPhoneToE164(request.phoneNumber),
+            "verified" to request.verified,
+            "reportCount" to request.reportCount.coerceAtLeast(0),
+            "deviceId" to request.deviceId,
             "status" to ListingStatus.ACTIVE.key,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
@@ -421,7 +433,10 @@ object FirestoreMappers {
             isSample = false,
             status = ListingStatus.fromKey(data["status"] as? String),
             createdAtMillis = createdMillis,
-            customCargoType = resolvedCustomType
+            customCargoType = resolvedCustomType,
+            verified = data["verified"] as? Boolean ?: false,
+            reportCount = (data["reportCount"] as? Number)?.toInt() ?: 0,
+            deviceId = data["deviceId"] as? String ?: ""
         )
     }
 
@@ -470,6 +485,7 @@ object FirestoreMappers {
             "listingId" to report.listingId,
             "category" to report.category.key,
             "reporterId" to uid,
+            "deviceId" to report.deviceId,
             "reason" to report.reason.key,
             "notes" to InputSanitizer.sanitizeMultiline(report.notes, 600),
             "status" to "pending",
@@ -493,7 +509,8 @@ object FirestoreMappers {
             reporterId = data["reporterId"] as? String ?: "",
             reason = reason,
             notes = data["notes"] as? String ?: "",
-            createdAtMillis = createdMillis
+            createdAtMillis = createdMillis,
+            deviceId = data["deviceId"] as? String ?: ""
         )
     }
 
