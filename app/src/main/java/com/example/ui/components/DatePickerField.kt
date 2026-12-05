@@ -185,7 +185,7 @@ fun CityDropdownField(
 
     val fieldWidthDp = with(density) { fieldWidthPx.toDp() }
     // Keep the city picker narrower than the previous wide dialog while giving the list more vertical room.
-    val popupWidth = if (fieldWidthDp >= 270.dp) fieldWidthDp else 270.dp
+    val popupWidth = fieldWidthDp.coerceIn(220.dp, 260.dp)
 
     Column(modifier = modifier) {
         Box(
@@ -242,6 +242,7 @@ fun CityDropdownField(
                         ) {
                             Text(
                                 text = label,
+                                textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.5.sp,
@@ -265,6 +266,7 @@ fun CityDropdownField(
                                 )
                                 Text(
                                     text = selectedCity?.displayName(language) ?: placeholder,
+                                    textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontWeight = if (selectedCity != null) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 14.5.sp
@@ -314,6 +316,7 @@ fun CityDropdownField(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = label,
+                                    textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 2
@@ -321,6 +324,7 @@ fun CityDropdownField(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = selectedCity?.displayName(language) ?: placeholder,
+                                    textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
                                     style = MaterialTheme.typography.bodyLarge.copy(
                                         fontWeight = if (selectedCity != null) FontWeight.Bold else FontWeight.Medium
                                     ),
@@ -454,6 +458,7 @@ fun CityDropdownField(
                                     )
                                     Text(
                                         text = dropdownTitle,
+                                        textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
@@ -524,7 +529,9 @@ fun CityDropdownField(
                                     keyboardActions = KeyboardActions(
                                         onSearch = { keyboardController?.hide() }
                                     ),
-                                    textStyle = MaterialTheme.typography.bodyMedium,
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                        textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start
+                                    ),
                                     shape = RoundedCornerShape(12.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -602,7 +609,7 @@ fun CityDropdownField(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f, fill = false)
-                                            .heightIn(max = 320.dp)
+                                            .heightIn(max = 420.dp)
                                     ) {
                                         items(filteredCities, key = { it.id }) { city ->
                                             val isSelected = selectedCity?.id == city.id
