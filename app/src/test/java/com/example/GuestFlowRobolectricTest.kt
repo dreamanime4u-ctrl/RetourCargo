@@ -3,10 +3,10 @@ package com.example
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -140,8 +140,7 @@ class GuestFlowRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Atlas Fret • +212612345678", useUnmergedTree = true)
-            .assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithText("Atlas Fret • +212612345678", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("call_truck_t_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
@@ -149,8 +148,7 @@ class GuestFlowRobolectricTest {
             .performScrollTo()
             .performClick()
 
-        composeRule.onNodeWithText("+212700112233", useUnmergedTree = true)
-            .assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithText("+212700112233", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("call_cargo_c_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
@@ -193,7 +191,7 @@ class GuestFlowRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(truck.phoneNumber).assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithText(truck.phoneNumber).fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("detail_call_button").performScrollTo().performClick()
         composeRule.onNodeWithTag("detail_whatsapp_button").performScrollTo().performClick()
         composeRule.waitForIdle()
@@ -313,8 +311,8 @@ class GuestFlowRobolectricTest {
 
         assertEquals("Karim Mansouri", submittedName)
         assertEquals("0612345679", submittedPhone)
-        composeRule.onNodeWithTag("publish_phone_verification").assertDoesNotExist()
-        composeRule.onNodeWithTag("send_phone_otp_button").assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithTag("publish_phone_verification").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("send_phone_otp_button").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -349,7 +347,7 @@ class GuestFlowRobolectricTest {
 
         composeRule.onNodeWithText(stringsFr.guestSessionBadge).assertIsDisplayed()
         composeRule.onNodeWithTag("profile_link_google_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("logout_button").assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithTag("logout_button").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -386,7 +384,7 @@ class GuestFlowRobolectricTest {
 
         composeRule.onNodeWithText("Signed-in account").assertIsDisplayed()
         composeRule.onAllNodesWithText("nadia@example.com").onFirst().assertIsDisplayed()
-        composeRule.onNodeWithTag("profile_link_google_button").assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithTag("profile_link_google_button").fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("logout_button").performScrollTo().assertIsDisplayed()
     }
 
