@@ -586,7 +586,14 @@ class FirestoreMarketplaceRepository(
                 ref.update(FirestoreMappers.truckToUpdateMap(listing)).await()
             } else {
                 val createdListing = listing.copy(id = docId, ownerId = uid, isSample = false, deviceId = dataStore.getOrCreateDeviceId(), verified = false, reportCount = 0)
-                ref.set(FirestoreMappers.truckToCreateMap(createdListing, uid)).await()
+                val payload = FirestoreMappers.truckToCreateMap(createdListing, uid).toMutableMap().apply {
+                    remove("createdAt")
+                    remove("updatedAt")
+                }
+                FirebaseFunctions.getInstance()
+                    .getHttpsCallable("publishListingWithAntiAbuse")
+                    .call(mapOf("category" to "truck", "listingId" to docId, "listingData" to payload))
+                    .await()
                 notifyOwnerAboutImmediateCargoMatches(uid, createdListing)
             }
             Result.success(Unit)
@@ -613,7 +620,14 @@ class FirestoreMarketplaceRepository(
                 ref.update(FirestoreMappers.cargoToUpdateMap(request)).await()
             } else {
                 val createdCargo = request.copy(id = docId, ownerId = uid, isSample = false, deviceId = dataStore.getOrCreateDeviceId(), verified = false, reportCount = 0)
-                ref.set(FirestoreMappers.cargoToCreateMap(createdCargo, uid)).await()
+                val payload = FirestoreMappers.cargoToCreateMap(createdCargo, uid).toMutableMap().apply {
+                    remove("createdAt")
+                    remove("updatedAt")
+                }
+                FirebaseFunctions.getInstance()
+                    .getHttpsCallable("publishListingWithAntiAbuse")
+                    .call(mapOf("category" to "cargo", "listingId" to docId, "listingData" to payload))
+                    .await()
                 notifyOwnerAboutImmediateTruckMatches(uid, createdCargo)
             }
             Result.success(Unit)
