@@ -98,6 +98,7 @@ object ArabicStrings : AppStrings {
     override val statusCompleted = "مكتمل"
     override val statusExpired = "منتهي الصلاحية"
     override val statusCancelled = "ملغى"
+    override val statusHidden = "مخفي للمراجعة"
     override val callButton = "اتصال مباشر"
     override val whatsappButton = "واتساب"
     override val whatsappShortButton = "واتساب"
