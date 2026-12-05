@@ -88,6 +88,7 @@ import com.example.ui.localization.AppStrings
 import com.example.ui.theme.OrangeGradientBottom
 import com.example.ui.theme.OrangeGradientMid
 import com.example.ui.theme.OrangeGradientTop
+import com.example.ui.theme.BrandOrange
 import com.example.ui.theme.OrangeShadowTint
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.SuccessGreenContainer
@@ -120,7 +121,7 @@ private fun PublishSectionHeading(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-        color = MaterialTheme.colorScheme.primary,
+        color = BrandOrange,
         modifier = Modifier.fillMaxWidth()
     )
 }
