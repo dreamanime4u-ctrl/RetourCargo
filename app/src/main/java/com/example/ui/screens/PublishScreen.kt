@@ -1244,11 +1244,11 @@ fun PublishScreen(
                         }
                         errors = cargoErrors
                         if (cargoErrors.isEmpty()) {
-                            if (!phoneIsVerified) {
+                            if (AppFeatureFlags.REQUIRE_PHONE_VERIFICATION && !phoneIsVerified) {
                                 submitErrorMessage = if (language == AppLanguage.ARABIC) {
-                                    "يجب توثيق رقم الهاتف برسالة SMS قبل نشر الإعلان أو تعديله."
+                                    "يجب توثيق رقم الهاتف قبل نشر الإعلان أو تعديله."
                                 } else {
-                                    "Verify this phone number by SMS before publishing or editing."
+                                    "Verify this phone number before publishing or editing."
                                 }
                             } else {
                             isSubmitting = true
