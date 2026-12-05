@@ -237,7 +237,7 @@ class GuestFlowRobolectricTest {
                     strings = stringsFr,
                     onAddCustomCity = {},
                     onCancelEdit = {},
-                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _ ->
+                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _, _, _ ->
                         submittedName = driverName
                         submittedPhone = phone
                         Result.success(Unit)
@@ -252,15 +252,15 @@ class GuestFlowRobolectricTest {
         composeRule.waitForIdle()
 
         // Try submitting with blank name and invalid phone -> blocked with inline errors
-        composeRule.onNodeWithTag("publish_submit_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("publish_submit_button").performClick()
         composeRule.waitForIdle()
         assertNull(submittedPhone)
-        composeRule.onNodeWithText(stringsFr.errRequiredName).assertIsDisplayed()
-        composeRule.onNodeWithText(stringsFr.errInvalidPhone).assertIsDisplayed()
+        composeRule.onNodeWithText(stringsFr.errRequiredName).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(stringsFr.errInvalidPhone).performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun publishScreenSubmitsWhenGuestEntersValidNameAndMoroccanPhone() {
+    fun publishScreenBlocksGuestUntilPhoneIsVerifiedBySms() {
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val agadir = MoroccanCitiesData.findById("agadir")!!
         val guestUser = UserAccount(
@@ -293,7 +293,7 @@ class GuestFlowRobolectricTest {
                     strings = stringsFr,
                     onAddCustomCity = {},
                     onCancelEdit = {},
-                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _ ->
+                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _, _, _ ->
                         submittedName = driverName
                         submittedPhone = phone
                         Result.success(Unit)
@@ -308,12 +308,16 @@ class GuestFlowRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("publish_name_input").performScrollTo().performTextInput("Karim Mansouri")
-        composeRule.onNodeWithTag("publish_phone_input").performScrollTo().performTextInput("+212612345678")
-        composeRule.onNodeWithTag("publish_submit_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("publish_phone_input").performScrollTo().performTextInput("0612345678")
+        composeRule.onNodeWithTag("publish_submit_button").performClick()
         composeRule.waitForIdle()
 
-        assertEquals("Karim Mansouri", submittedName)
-        assertEquals("+212612345678", submittedPhone)
+        assertNull(submittedName)
+        assertNull(submittedPhone)
+        composeRule.onNodeWithText("Verify this phone number by SMS before publishing or editing.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag("send_phone_otp_button").performScrollTo().assertIsDisplayed()
     }
 
     @Test

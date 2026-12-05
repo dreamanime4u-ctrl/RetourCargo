@@ -33,9 +33,6 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,6 +78,8 @@ import com.example.ui.components.TactileSecondaryButton
 import com.example.ui.components.TruckListingCard
 import com.example.ui.components.formatFreightDate
 import com.example.ui.localization.AppStrings
+import com.example.ui.theme.NavyPrimary
+import com.example.ui.theme.NavyShadowTint
 import com.example.ui.theme.OrangeGradientBottom
 import com.example.ui.theme.OrangeGradientMid
 import com.example.ui.theme.OrangeGradientTop
@@ -145,6 +144,7 @@ fun FindScreen(
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
+    var sortByLowestPrice by remember { mutableStateOf(false) }
     var filtersExpanded by remember { mutableStateOf(true) }
     var routeValidationAttempted by remember { mutableStateOf(false) }
     var destinationResetWarning by remember { mutableStateOf(false) }
@@ -167,6 +167,13 @@ fun FindScreen(
     }
     var minPriceInput by remember { mutableStateOf(filter.minPriceMad?.toString() ?: "") }
     var maxPriceInput by remember { mutableStateOf(filter.maxPriceMad?.toString() ?: "") }
+
+    val visibleTrucks = remember(filteredTrucks, sortByLowestPrice) {
+        if (sortByLowestPrice) filteredTrucks.sortedBy { it.listing.askingPriceMad ?: Int.MAX_VALUE } else filteredTrucks
+    }
+    val visibleCargo = remember(filteredCargo, sortByLowestPrice) {
+        if (sortByLowestPrice) filteredCargo.sortedBy { it.request.budgetMad ?: Int.MAX_VALUE } else filteredCargo
+    }
 
     val hasAnyFilter = filter.departureCity != null ||
         filter.destinationCity != null ||
@@ -221,45 +228,35 @@ fun FindScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Tactile3DChip(
+                        text = strings.modeTrucks,
                         selected = filter.mode == SearchMode.TRUCKS,
+                        leadingIcon = Icons.Rounded.LocalShipping,
                         onClick = { onModeChange(SearchMode.TRUCKS) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        icon = {
-                            Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
-                        },
-                        modifier = Modifier.testTag("search_mode_trucks")
-                    ) {
-                        Text(
-                            text = strings.modeTrucks,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    SegmentedButton(
+                        modifier = Modifier.weight(1f).testTag("search_mode_trucks"),
+                        expandContent = true
+                    )
+                    Tactile3DChip(
+                        text = strings.modeCargoRequests,
                         selected = filter.mode == SearchMode.CARGO_REQUESTS,
+                        leadingIcon = Icons.Rounded.Inventory2,
                         onClick = { onModeChange(SearchMode.CARGO_REQUESTS) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        icon = {
-                            Icon(Icons.Rounded.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
-                        },
-                        modifier = Modifier.testTag("search_mode_cargo")
-                    ) {
-                        Text(
-                            text = strings.modeCargoRequests,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                        modifier = Modifier.weight(1f).testTag("search_mode_cargo"),
+                        expandContent = true
+                    )
                 }
             }
         }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (!isOnline) {
                 item {
@@ -330,13 +327,9 @@ fun FindScreen(
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
                                     CityDropdownField(
                                         label = strings.departureCityLabel,
                                         selectedCity = filter.departureCity,
@@ -358,6 +351,8 @@ fun FindScreen(
                                             onDepartureChange(null)
                                         },
                                         testTag = "find_departure_city",
+                                        compact = true,
+                                        modifier = Modifier.weight(1f),
                                         onCitySelected = { chosen ->
                                             val sameAsDest = MoroccanCitiesData.isSameCity(chosen, filter.destinationCity)
                                             onDepartureChange(chosen)
@@ -367,6 +362,23 @@ fun FindScreen(
                                             }
                                         }
                                     )
+                                    Tactile3DIconButton(
+                                        onClick = {
+                                            swapCount += 1
+                                            destinationResetWarning = false
+                                            onSwapCities()
+                                        },
+                                        icon = Icons.Rounded.SwapVert,
+                                        contentDescription = strings.swapCitiesDesc,
+                                        gradientColors = listOf(Color(0xFFEAF2FF), Color(0xFFD7E6FF), Color(0xFFC5D9F7)),
+                                        shadowColor = NavyShadowTint,
+                                        iconTint = NavyPrimary,
+                                        borderColor = Color.White.copy(alpha = 0.8f),
+                                        size = 44.dp,
+                                        iconModifier = Modifier.rotate(swapRotation),
+                                        modifier = Modifier.testTag("find_swap_cities_button")
+                                    )
+
                                     CityDropdownField(
                                         label = strings.destinationCityLabel,
                                         selectedCity = filter.destinationCity,
@@ -388,6 +400,8 @@ fun FindScreen(
                                             onDestinationChange(null)
                                         },
                                         testTag = "find_destination_city",
+                                        compact = true,
+                                        modifier = Modifier.weight(1f),
                                         onCitySelected = { chosen ->
                                             destinationResetWarning = false
                                             onDestinationChange(chosen)
@@ -397,23 +411,6 @@ fun FindScreen(
                                         }
                                     )
                                 }
-                                Tactile3DIconButton(
-                                    onClick = {
-                                        swapCount += 1
-                                        destinationResetWarning = false
-                                        onSwapCities()
-                                    },
-                                    icon = Icons.Rounded.SwapVert,
-                                    contentDescription = strings.swapCitiesDesc,
-                                    gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
-                                    shadowColor = OrangeShadowTint,
-                                    iconTint = Color.White,
-                                    borderColor = Color.White.copy(alpha = 0.25f),
-                                    size = 48.dp,
-                                    iconModifier = Modifier.rotate(swapRotation),
-                                    modifier = Modifier.testTag("find_swap_cities_button")
-                                )
-                            }
 
                             Spacer(modifier = Modifier.height(10.dp))
 
@@ -450,13 +447,14 @@ fun FindScreen(
                                     text = strings.includeReverseReturnLabel,
                                     selected = filter.includeReverseReturn,
                                     accentOrange = true,
-                                    onClick = onToggleReverseReturn
+                                    onClick = onToggleReverseReturn,
+                                    modifier = Modifier.testTag("filter_reverse_return")
                                 )
                                 Tactile3DChip(
                                     text = strings.favoritesOnlyLabel,
                                     selected = filter.favoritesOnly,
                                     leadingIcon = Icons.Rounded.Bookmark,
-                                    accentOrange = true,
+                                    accentOrange = false,
                                     onClick = onToggleFavoritesOnly,
                                     modifier = Modifier.testTag("filter_favorites_only")
                                 )
@@ -699,18 +697,40 @@ fun FindScreen(
                     }
                 }
                 is UiState.Success -> {
-                    val resultCount = if (filter.mode == SearchMode.TRUCKS) filteredTrucks.size else filteredCargo.size
                     item {
                         Text(
-                            text = "${strings.resultsCountFormat} $resultCount",
+                            text = "${strings.resultsCountFormat} ${if (filter.mode == SearchMode.TRUCKS) filteredTrucks.size else filteredCargo.size}",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 4.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
                         )
                     }
 
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Tactile3DChip(
+                                text = if (language == AppLanguage.ARABIC) "الأنسب" else "Recommended",
+                                selected = !sortByLowestPrice,
+                                onClick = { sortByLowestPrice = false },
+                                modifier = Modifier.weight(1f).testTag("find_sort_recommended_button"),
+                                expandContent = true
+                            )
+                            Tactile3DChip(
+                                text = if (language == AppLanguage.ARABIC) "الأقل سعراً" else "Lowest price",
+                                selected = sortByLowestPrice,
+                                onClick = { sortByLowestPrice = true },
+                                modifier = Modifier.weight(1f).testTag("find_sort_lowest_price_button"),
+                                expandContent = true
+                            )
+                        }
+                    }
+
                     if (filter.mode == SearchMode.TRUCKS) {
-                        if (filteredTrucks.isEmpty()) {
+                        if (visibleTrucks.isEmpty()) {
                             item {
                                 EmptyStateView(
                                     title = strings.emptySearchTitle,
@@ -725,7 +745,7 @@ fun FindScreen(
                                 )
                             }
                         } else {
-                            items(filteredTrucks, key = { it.listing.id }) { scored ->
+                            items(visibleTrucks, key = { it.listing.id }) { scored ->
                                 TruckListingCard(
                                     listing = scored.listing,
                                     language = language,
@@ -749,7 +769,7 @@ fun FindScreen(
                             }
                         }
                     } else {
-                        if (filteredCargo.isEmpty()) {
+                        if (visibleCargo.isEmpty()) {
                             item {
                                 EmptyStateView(
                                     title = strings.emptySearchTitle,
@@ -764,7 +784,7 @@ fun FindScreen(
                                 )
                             }
                         } else {
-                            items(filteredCargo, key = { it.request.id }) { scored ->
+                            items(visibleCargo, key = { it.request.id }) { scored ->
                                 CargoRequestCard(
                                     request = scored.request,
                                     language = language,

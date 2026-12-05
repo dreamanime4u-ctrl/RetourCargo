@@ -127,6 +127,7 @@ import com.example.ui.components.formatFreightDate
 import com.example.ui.components.formatTons
 import com.example.ui.components.formatWeight
 import com.example.ui.localization.AppStrings
+import com.example.ui.theme.BrandOrange
 import com.example.ui.theme.NavyBevelDark
 import com.example.ui.theme.NavyContainer
 import com.example.ui.theme.NavyGradientBottom
@@ -277,25 +278,26 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Hero3DActionCard(
-                            title = strings.homeFindTruckButton,
-                            subtitle = strings.homeFindTruckSubtitle,
-                            gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
-                            bevelColor = OrangeBevelDark,
-                            shadowColor = OrangeShadowTint,
+                            title = if (language == AppLanguage.ARABIC) "عندي شاحنة" else "I have a truck",
+                            subtitle = if (language == AppLanguage.ARABIC) "ابحث عن بضاعة لنقلها" else "Find cargo to transport",
+                            gradientColors = listOf(Color(0xFF4F91DF), Color(0xFF2678D8), Color(0xFF12345B)),
+                            bevelColor = Color(0xFF0B2546),
+                            shadowColor = NavyShadowTint,
                             testTag = "home_find_truck_3d_button",
-                            onClick = { onNavigateToFind(null, null, SearchMode.TRUCKS) },
+                            onClick = onNavigateToPublishTruck,
                             art = { SearchTruckHeroArt() },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Hero3DActionCard(
-                            title = strings.actionOfferTruckTitle,
-                            subtitle = strings.actionOfferTruckSubtitle,
-                            gradientColors = listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom),
-                            bevelColor = NavyBevelDark,
+                            title = if (language == AppLanguage.ARABIC) "عندي بضاعة" else "I have cargo",
+                            subtitle = if (language == AppLanguage.ARABIC) "أريد شاحنة لنقلها" else "I need a truck to transport it",
+                            gradientColors = listOf(Color(0xFFF7FBFF), Color(0xFFE5EFFF), Color(0xFFCFE2FA)),
+                            bevelColor = Color(0xFF9ABDEB),
                             shadowColor = NavyShadowTint,
+                            contentColor = NavyPrimaryDark,
                             testTag = "home_offer_truck_action",
-                            onClick = onNavigateToPublishTruck,
-                            art = { OfferTruckHeroArt() },
+                            onClick = onNavigateToPublishCargo,
+                            art = { CargoListingThumbnailArt() },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -307,27 +309,28 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Hero3DActionCard(
-                            title = strings.homeFindTruckButton,
-                            subtitle = strings.homeFindTruckSubtitle,
-                            gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
-                            bevelColor = OrangeBevelDark,
-                            shadowColor = OrangeShadowTint,
+                            title = if (language == AppLanguage.ARABIC) "عندي شاحنة" else "I have a truck",
+                            subtitle = if (language == AppLanguage.ARABIC) "ابحث عن بضاعة لنقلها" else "Find cargo to transport",
+                            gradientColors = listOf(Color(0xFF4F91DF), Color(0xFF2678D8), Color(0xFF12345B)),
+                            bevelColor = Color(0xFF0B2546),
+                            shadowColor = NavyShadowTint,
                             testTag = "home_find_truck_3d_button",
-                            onClick = { onNavigateToFind(null, null, SearchMode.TRUCKS) },
+                            onClick = onNavigateToPublishTruck,
                             art = { SearchTruckHeroArt() },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
                         )
                         Hero3DActionCard(
-                            title = strings.actionOfferTruckTitle,
-                            subtitle = strings.actionOfferTruckSubtitle,
-                            gradientColors = listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom),
-                            bevelColor = NavyBevelDark,
+                            title = if (language == AppLanguage.ARABIC) "عندي بضاعة" else "I have cargo",
+                            subtitle = if (language == AppLanguage.ARABIC) "أريد شاحنة لنقلها" else "I need a truck to transport it",
+                            gradientColors = listOf(Color(0xFFF7FBFF), Color(0xFFE5EFFF), Color(0xFFCFE2FA)),
+                            bevelColor = Color(0xFF9ABDEB),
                             shadowColor = NavyShadowTint,
+                            contentColor = NavyPrimaryDark,
                             testTag = "home_offer_truck_action",
-                            onClick = onNavigateToPublishTruck,
-                            art = { OfferTruckHeroArt() },
+                            onClick = onNavigateToPublishCargo,
+                            art = { CargoListingThumbnailArt() },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -383,9 +386,13 @@ fun HomeScreen(
                         }
                     }
                     val onDestinationPicked: (MoroccanCity) -> Unit = { chosen ->
-                        destinationCity = chosen
-                        destinationResetWarning = false
-                        if (departureCity != null) {
+                        if (MoroccanCitiesData.isSameCity(chosen, departureCity)) {
+                            destinationCity = null
+                            destinationResetWarning = true
+                            routeValidationAttempted = true
+                        } else {
+                            destinationCity = chosen
+                            destinationResetWarning = false
                             routeValidationAttempted = false
                         }
                     }
@@ -774,7 +781,7 @@ private fun HomeCurvedBrandHeader(
                 quadraticTo(w * 0.5f, h + curveDip * 0.7f, 0f, h - curveDip)
                 close()
             }
-            drawPath(path = orangeArcPath, color = OrangeAccent)
+            drawPath(path = orangeArcPath, color = BrandOrange)
 
             // Main navy curved backdrop slightly higher so orange rim shows cleanly at bottom
             val navyRimOffset = 4.5.dp.toPx()
@@ -787,7 +794,7 @@ private fun HomeCurvedBrandHeader(
             }
             drawPath(
                 path = navyPath,
-                brush = Brush.verticalGradient(listOf(NavyPrimaryDark, NavyPrimary, NavyPrimaryLight))
+                brush = Brush.verticalGradient(listOf(Color(0xFF2E68A8), Color(0xFF397FC0), Color(0xFF5B96CB)))
             )
 
             // Subtle decorative diagonal route sheen
@@ -831,7 +838,7 @@ private fun HomeCurvedBrandHeader(
                                         text = "K",
                                         style = (if (isNarrowHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
                                             .copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
-                                        color = OrangeAccent,
+                                        color = BrandOrange,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -857,7 +864,7 @@ private fun HomeCurvedBrandHeader(
                                 }
                                 drawPath(
                                     path = underline,
-                                    color = OrangeAccent,
+                                    color = BrandOrange,
                                     style = Stroke(width = size.height * 0.65f, cap = StrokeCap.Round)
                                 )
                             }
@@ -1003,7 +1010,7 @@ private fun HomeCurvedBrandHeader(
                 Text(
                     text = "Toutes les marchandises. Toutes les routes.",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = OrangeAccent,
+                    color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1028,17 +1035,18 @@ private fun Hero3DActionCard(
     testTag: String,
     onClick: () -> Unit,
     art: @Composable () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentColor: Color = Color.White
 ) {
     ElevatedActionCard(
         onClick = onClick,
         gradientColors = gradientColors,
         bevelColor = bevelColor,
         shadowColor = shadowColor,
-        contentColor = Color.White,
+        contentColor = contentColor,
         cornerRadius = 20.dp,
         restingElevation = 8.dp,
-        minHeight = 146.dp,
+        minHeight = 134.dp,
         topHighlightAlpha = 0.45f,
         borderColor = Color.White.copy(alpha = 0.28f),
         modifier = modifier.testTag(testTag)
@@ -1046,23 +1054,23 @@ private fun Hero3DActionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 10.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             art()
 
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
+                color = contentColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
             HorizontalDivider(
-                color = Color.White.copy(alpha = 0.26f),
+                color = contentColor.copy(alpha = 0.26f),
                 thickness = 1.dp,
                 modifier = Modifier.padding(horizontal = 6.dp)
             )
@@ -1075,7 +1083,7 @@ private fun Hero3DActionCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    color = Color.White.copy(alpha = 0.96f),
+                    color = contentColor.copy(alpha = 0.90f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
@@ -1233,12 +1241,12 @@ private fun QuickOpportunityPillTab(
     )
     val shape = RoundedCornerShape(50)
     val gradient = if (selected) {
-        listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom)
+        listOf(Color(0xFFF3F5F8), Color(0xFFE5E9EF), Color(0xFFD8DEE7))
     } else {
-        listOf(Color(0xFFF6F9FF), Color(0xFFE7EFFC))
+        listOf(Color(0xFFF6F7F9), Color(0xFFE9EDF2))
     }
-    val contentColor = if (selected) Color.White else NavyPrimaryDark
-    val shadowColor = if (selected) OrangeShadowTint else NavyShadowTint
+    val contentColor = NavyPrimaryDark
+    val shadowColor = NavyShadowTint
 
     Box(
         modifier = modifier
@@ -1252,7 +1260,7 @@ private fun QuickOpportunityPillTab(
                 spotColor = shadowColor.copy(alpha = if (selected) 0.46f else 0.22f)
             )
             .clip(shape)
-            .background(if (selected) OrangeBevelDark else SurfaceBevelEdge, shape)
+            .background(if (selected) Color(0xFFCDD5E0) else SurfaceBevelEdge, shape)
             .padding(bottom = if (isPressed) 0.5.dp else 2.dp)
     ) {
         Surface(

@@ -26,18 +26,20 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -161,7 +163,7 @@ fun <T> DownwardDropdownPopup(
     menuTestTag: String,
     modifier: Modifier = Modifier,
     horizontalAlignment: DropdownHorizontalAlignment = DropdownHorizontalAlignment.AnchorStart,
-    maxPreferredHeight: Dp = 300.dp,
+    maxPreferredHeight: Dp = 420.dp,
     itemTextStyle: TextStyle? = null
 ) {
     if (!expanded) return
@@ -232,6 +234,7 @@ fun <T> DownwardDropdownPopup(
             shadowElevation = 10.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
             modifier = modifier
+                .widthIn(max = 300.dp)
                 .heightIn(max = effectiveMaxHeight)
                 .testTag(menuTestTag)
         ) {
@@ -283,14 +286,17 @@ fun <T> DownwardDropdownPopup(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(18.dp)
+                        RadioButton(
+                            selected = isSelected,
+                            onClick = {
+                                onDismissRequest()
+                                onOptionSelected(option.value)
+                            },
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = MaterialTheme.colorScheme.primary,
+                                unselectedColor = MaterialTheme.colorScheme.outline
                             )
-                        }
+                        )
                     }
                     if (index < options.lastIndex) {
                         HorizontalDivider(

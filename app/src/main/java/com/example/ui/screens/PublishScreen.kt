@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.config.AppFeatureFlags
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
 import com.example.data.model.CargoType
@@ -66,6 +71,10 @@ import com.example.data.sample.SampleListingsData
 import com.example.domain.ListingValidator
 import com.example.domain.ValidationError
 import com.example.ui.components.AuthSessionErrorBanner
+import com.example.ui.components.PhoneVerificationSection
+import com.example.ui.components.normalizeMoroccanPhoneNumber
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.example.ui.components.CityDropdownField
 import com.example.ui.components.DropdownOption
 import com.example.ui.components.Elevated3DCard
@@ -84,7 +93,37 @@ import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.SuccessGreenContainer
 import kotlinx.coroutines.launch
 
+private fun normalizeAcceptedCargoTypes(types: Set<CargoType>): Set<CargoType> =
+    when {
+        CargoType.PALLETS in types -> setOf(CargoType.PALLETS) + (types - CargoType.GENERAL)
+        CargoType.GENERAL in types -> types - CargoType.PALLETS
+        else -> types
+    }
+
+private fun updateAcceptedCargoTypes(
+    current: Set<CargoType>,
+    selectedType: CargoType,
+    wasSelected: Boolean
+): Set<CargoType> {
+    val updated = if (wasSelected) current - selectedType else current + selectedType
+    return when {
+        !wasSelected && selectedType == CargoType.PALLETS -> updated - CargoType.GENERAL
+        !wasSelected && selectedType == CargoType.GENERAL -> updated - CargoType.PALLETS
+        else -> updated
+    }
+}
+
 private enum class PublishMode { DRIVER_TRUCK, CARGO_OWNER }
+
+@Composable
+private fun PublishSectionHeading(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -113,7 +152,9 @@ fun PublishScreen(
         driverName: String,
         companyName: String?,
         phoneNumber: String,
-        customTruckType: String
+        customTruckType: String,
+        customAcceptedCargoType: String,
+        departureTime: String
     ) -> Result<Unit>,
     onPublishOrUpdateCargo: suspend (
         existingId: String?,
@@ -190,7 +231,13 @@ fun PublishScreen(
         mutableStateOf(editingTruck?.availableCapacityTons?.toString() ?: "")
     }
     var acceptedCargoTypes by remember(editingTruck) {
-        mutableStateOf(editingTruck?.acceptedCargoTypes ?: setOf(CargoType.PALLETS, CargoType.GENERAL))
+        mutableStateOf(editingTruck?.acceptedCargoTypes?.let(::normalizeAcceptedCargoTypes) ?: setOf(CargoType.PALLETS))
+    }
+    var customAcceptedCargoTypeText by remember(editingTruck) {
+        mutableStateOf(editingTruck?.customAcceptedCargoType ?: "")
+    }
+    var departureTimeText by remember(editingTruck) {
+        mutableStateOf(editingTruck?.departureTime ?: "")
     }
     var availableSpaceText by remember(editingTruck) {
         mutableStateOf(editingTruck?.availableSpaceDescription ?: "")
@@ -233,8 +280,23 @@ fun PublishScreen(
         mutableStateOf(editingTruck?.companyName ?: editingCargo?.companyName ?: activeUser.companyName)
     }
     var phoneNumber by remember(editingTruck, editingCargo) {
-        mutableStateOf(editingTruck?.phoneNumber ?: editingCargo?.phoneNumber ?: activeUser.phoneNumber)
+        mutableStateOf(
+            (editingTruck?.phoneNumber ?: editingCargo?.phoneNumber ?: activeUser.phoneNumber)
+                .let { saved ->
+                    val digits = saved.filter(Char::isDigit)
+                    when {
+                        digits.startsWith("00212") && digits.length == 14 -> "0${digits.drop(5)}"
+                        digits.startsWith("212") && digits.length == 12 -> "0${digits.drop(3)}"
+                        digits.length == 10 && digits.startsWith("0") -> digits
+                        else -> digits.take(10)
+                    }
+                }
+        )
     }
+    val signedInPhone = remember { runCatching { Firebase.auth.currentUser?.phoneNumber }.getOrNull().orEmpty() }
+    var verifiedPhoneNumber by remember { mutableStateOf(signedInPhone) }
+    val phoneIsVerified = normalizeMoroccanPhoneNumber(phoneNumber) != null &&
+        normalizeMoroccanPhoneNumber(phoneNumber) == normalizeMoroccanPhoneNumber(verifiedPhoneNumber)
 
     LaunchedEffect(activeUser) {
         if (!isEditing) {
@@ -293,48 +355,108 @@ fun PublishScreen(
 
                 if (!isEditing) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = mode == PublishMode.CARGO_OWNER,
-                            onClick = {
-                                mode = PublishMode.CARGO_OWNER
-                                errors = emptyMap()
-                                successMessage = null
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                            icon = {
-                                Icon(Icons.Rounded.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
-                            },
-                            modifier = Modifier.testTag("publish_mode_cargo")
-                        ) {
-                            Text(
-                                text = strings.roleCargoRequest,
-                                style = MaterialTheme.typography.labelMedium,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        SegmentedButton(
-                            selected = mode == PublishMode.DRIVER_TRUCK,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        val modeShape = RoundedCornerShape(16.dp)
+                        Surface(
                             onClick = {
                                 mode = PublishMode.DRIVER_TRUCK
                                 errors = emptyMap()
                                 successMessage = null
                             },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                            icon = {
-                                Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
-                            },
-                            modifier = Modifier.testTag("publish_mode_driver")
-                        ) {
-                            Text(
-                                text = strings.roleTruckOffer,
-                                style = MaterialTheme.typography.labelMedium,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(68.dp)
+                                .shadow(7.dp, modeShape)
+                                .clip(modeShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        if (mode == PublishMode.DRIVER_TRUCK)
+                                            listOf(Color(0xFF398BFA), Color(0xFF0756C9), Color(0xFF063D91))
+                                        else
+                                            listOf(Color(0xFFFFFFFF), Color(0xFFEAF2FF), Color(0xFFDCE9FC))
+                                    )
+                                )
+                                .testTag("publish_mode_driver"),
+                            shape = modeShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(
+                                1.dp,
+                                if (mode == PublishMode.DRIVER_TRUCK) Color(0xFF8FC2FF) else Color(0xFFCBD9EC)
                             )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Rounded.LocalShipping,
+                                    contentDescription = null,
+                                    tint = if (mode == PublishMode.DRIVER_TRUCK) Color.White else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    text = strings.roleTruckOffer,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = if (mode == PublishMode.DRIVER_TRUCK) Color.White else MaterialTheme.colorScheme.primary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Surface(
+                            onClick = {
+                                mode = PublishMode.CARGO_OWNER
+                                errors = emptyMap()
+                                successMessage = null
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(68.dp)
+                                .shadow(7.dp, modeShape)
+                                .clip(modeShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        if (mode == PublishMode.CARGO_OWNER)
+                                            listOf(Color(0xFF398BFA), Color(0xFF0756C9), Color(0xFF063D91))
+                                        else
+                                            listOf(Color(0xFFFFFFFF), Color(0xFFEAF2FF), Color(0xFFDCE9FC))
+                                    )
+                                )
+                                .testTag("publish_mode_cargo"),
+                            shape = modeShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(
+                                1.dp,
+                                if (mode == PublishMode.CARGO_OWNER) Color(0xFF8FC2FF) else Color(0xFFCBD9EC)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Inventory2,
+                                    contentDescription = null,
+                                    tint = if (mode == PublishMode.CARGO_OWNER) Color.White else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    text = strings.roleCargoRequest,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = if (mode == PublishMode.CARGO_OWNER) Color.White else MaterialTheme.colorScheme.primary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
@@ -343,7 +465,7 @@ fun PublishScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -421,26 +543,32 @@ fun PublishScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    PublishSectionHeading(
+                        title = if (language == AppLanguage.ARABIC) "1. المسار والموعد" else "1. Route & date"
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             CityDropdownField(
                                 label = if (mode == PublishMode.DRIVER_TRUCK) strings.currentCityLabel else strings.pickupCityLabel,
                                 selectedCity = departureCity,
                                 cities = availableCities,
-                                placeholder = strings.selectCityHint,
+                                placeholder = if (language == AppLanguage.ARABIC) "اختر مدينة الانطلاق" else strings.selectCityHint,
                                 language = language,
+                                compact = true,
                                 dropdownTitle = if (mode == PublishMode.DRIVER_TRUCK) strings.chooseDepartureCityTitle else strings.pickupCityLabel,
                                 searchPlaceholder = strings.cityDropdownSearchPlaceholder,
                                 emptySearchText = strings.noCitiesFoundText,
                                 errorText = strings.validationMessage(errors["departure"]),
                                 testTag = "publish_departure_city",
+                                modifier = Modifier.weight(1f),
                                 onCitySelected = { chosen ->
                                     val sameAsDest = MoroccanCitiesData.isSameCity(chosen, destinationCity)
                                     departureCity = chosen
@@ -453,12 +581,29 @@ fun PublishScreen(
                                     errors = errors - "departure"
                                 }
                             )
+                            Tactile3DIconButton(
+                                onClick = {
+                                    val temp = departureCity
+                                    departureCity = destinationCity
+                                    destinationCity = temp
+                                    destinationResetWarning = false
+                                },
+                                icon = Icons.Rounded.SwapVert,
+                                contentDescription = strings.swapCitiesDesc,
+                                gradientColors = listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface),
+                                shadowColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                                iconTint = MaterialTheme.colorScheme.primary,
+                                borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                size = 36.dp,
+                                modifier = Modifier.testTag("publish_swap_cities_button")
+                            )
                             CityDropdownField(
                                 label = strings.destinationCityLabel,
                                 selectedCity = destinationCity,
                                 cities = destinationOptions,
-                                placeholder = strings.selectCityHint,
+                                placeholder = if (language == AppLanguage.ARABIC) "اختر مدينة الوصول" else strings.selectCityHint,
                                 language = language,
+                                compact = true,
                                 dropdownTitle = strings.chooseDestinationCityTitle,
                                 searchPlaceholder = strings.cityDropdownSearchPlaceholder,
                                 emptySearchText = strings.noCitiesFoundText,
@@ -468,6 +613,7 @@ fun PublishScreen(
                                     strings.validationMessage(errors["destination"])
                                 },
                                 testTag = "publish_destination_city",
+                                modifier = Modifier.weight(1f),
                                 onCitySelected = { chosen ->
                                     destinationCity = chosen
                                     destinationResetWarning = false
@@ -475,26 +621,39 @@ fun PublishScreen(
                                 }
                             )
                         }
-                        Tactile3DIconButton(
+                    }
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val todayIso = SampleListingsData.dateOffsetIso(0)
+                        val tomorrowIso = SampleListingsData.dateOffsetIso(1)
+                        Tactile3DChip(
+                            text = if (language == AppLanguage.ARABIC) "اليوم" else "Today",
+                            selected = travelOrPickupDateIso == todayIso,
                             onClick = {
-                                val temp = departureCity
-                                departureCity = destinationCity
-                                destinationCity = temp
-                                destinationResetWarning = false
-                            },
-                            icon = Icons.Rounded.SwapVert,
-                            contentDescription = strings.swapCitiesDesc,
-                            gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
-                            shadowColor = OrangeShadowTint,
-                            iconTint = Color.White,
-                            borderColor = Color.White.copy(alpha = 0.25f),
-                            size = 48.dp,
-                            modifier = Modifier.testTag("publish_swap_cities_button")
+                                travelOrPickupDateIso = todayIso
+                                errors = errors - "date" - "pickupDate"
+                            }
+                        )
+                        Tactile3DChip(
+                            text = if (language == AppLanguage.ARABIC) "غداً" else "Tomorrow",
+                            selected = travelOrPickupDateIso == tomorrowIso,
+                            onClick = {
+                                travelOrPickupDateIso = tomorrowIso
+                                errors = errors - "date" - "pickupDate"
+                            }
                         )
                     }
 
                     FreightDatePickerField(
-                        label = if (mode == PublishMode.DRIVER_TRUCK) strings.travelDateLabel else strings.pickupDateLabel,
+                        label = if (travelOrPickupDateIso == SampleListingsData.dateOffsetIso(0) || travelOrPickupDateIso == SampleListingsData.dateOffsetIso(1)) {
+                            if (mode == PublishMode.DRIVER_TRUCK) strings.travelDateLabel else strings.pickupDateLabel
+                        } else {
+                            if (language == AppLanguage.ARABIC) "تاريخ آخر" else "Another date"
+                        },
                         selectedDateIso = travelOrPickupDateIso,
                         language = language,
                         strings = strings,
@@ -505,6 +664,18 @@ fun PublishScreen(
                             errors = errors - "date" - "pickupDate"
                         }
                     )
+
+                    if (mode == PublishMode.DRIVER_TRUCK) {
+                        OutlinedTextField(
+                            value = departureTimeText,
+                            onValueChange = { departureTimeText = it.filter { ch -> ch.isDigit() || ch == ':' }.take(5) },
+                            label = { Text(if (language == AppLanguage.ARABIC) "وقت الانطلاق (اختياري)" else "Departure time (optional)") },
+                            placeholder = { Text("08:30") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().testTag("publish_departure_time_input")
+                        )
+                    }
 
                     if (mode == PublishMode.CARGO_OWNER) {
                         FreightDatePickerField(
@@ -532,6 +703,20 @@ fun PublishScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    PublishSectionHeading(
+                        title = when (language) {
+                            AppLanguage.ARABIC -> if (mode == PublishMode.DRIVER_TRUCK) {
+                                "2. معلومات حول الشاحنة"
+                            } else {
+                                "2. معلومات حول البضاعة"
+                            }
+                            else -> if (mode == PublishMode.DRIVER_TRUCK) {
+                                "2. Truck information"
+                            } else {
+                                "2. Cargo information"
+                            }
+                        }
+                    )
                     if (mode == PublishMode.DRIVER_TRUCK) {
                         val truckOptions = remember(language, strings) {
                             TruckType.entries.map { DropdownOption(it, strings.truckTypeName(it)) }
@@ -567,6 +752,26 @@ fun PublishScreen(
                             )
                         }
 
+                        Text(
+                            text = if (language == AppLanguage.ARABIC) "سعة الشاحنة (طن)" else "Truck capacity (tons)",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("5", "10", "12", "20", "30").forEach { tons ->
+                                Tactile3DChip(
+                                    text = tons,
+                                    selected = capacityText.replace(",", ".").toDoubleOrNull() == tons.toDouble(),
+                                    onClick = {
+                                        capacityText = tons
+                                        errors = errors - "capacity"
+                                    }
+                                )
+                            }
+                        }
                         OutlinedTextField(
                             value = capacityText,
                             onValueChange = {
@@ -600,15 +805,32 @@ fun PublishScreen(
                                     text = strings.cargoTypeName(cType),
                                     selected = selected,
                                     onClick = {
-                                        acceptedCargoTypes = if (selected) {
-                                            acceptedCargoTypes - cType
-                                        } else {
-                                            acceptedCargoTypes + cType
-                                        }
+                                        acceptedCargoTypes = updateAcceptedCargoTypes(
+                                            current = acceptedCargoTypes,
+                                            selectedType = cType,
+                                            wasSelected = selected
+                                        )
                                         errors = errors - "acceptedCargo"
                                     }
                                 )
                             }
+                        }
+                        AnimatedVisibility(visible = CargoType.OTHER in acceptedCargoTypes) {
+                            OutlinedTextField(
+                                value = customAcceptedCargoTypeText,
+                                onValueChange = {
+                                    customAcceptedCargoTypeText = it
+                                    errors = errors - "customAcceptedCargoType"
+                                },
+                                label = { Text(if (language == AppLanguage.ARABIC) "نوع البضاعة الأخرى ووصفها" else "Other accepted cargo and description") },
+                                placeholder = { Text(if (language == AppLanguage.ARABIC) "اكتب نوع البضاعة التي تقبل نقلها مع وصف مختصر" else "Describe the other cargo you can carry") },
+                                isError = errors["customAcceptedCargoType"] != null,
+                                supportingText = errors["customAcceptedCargoType"]?.let { { Text(strings.validationMessage(it) ?: if (language == AppLanguage.ARABIC) "هذا الحقل مطلوب" else "This field is required") } },
+                                minLines = 2,
+                                maxLines = 4,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().testTag("publish_custom_accepted_cargo_input")
+                            )
                         }
                         errors["acceptedCargo"]?.let { err ->
                             Text(
@@ -624,7 +846,7 @@ fun PublishScreen(
                                 availableSpaceText = it
                                 errors = errors - "space"
                             },
-                            label = { Text(strings.availableSpaceInputLabel) },
+                            label = { Text(if (language == AppLanguage.ARABIC) "المساحة المتاحة (اختياري)" else "Available space (optional)") },
                             placeholder = { Text(strings.availableSpacePlaceholder) },
                             isError = errors["space"] != null,
                             supportingText = errors["space"]?.let { { Text(strings.validationMessage(it) ?: "") } },
@@ -635,15 +857,6 @@ fun PublishScreen(
                                 .testTag("publish_space_input")
                         )
 
-                        OutlinedTextField(
-                            value = additionalInfoText,
-                            onValueChange = { additionalInfoText = it },
-                            label = { Text(strings.additionalInfoInputLabel) },
-                            placeholder = { Text(strings.additionalInfoPlaceholder) },
-                            maxLines = 3,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     } else {
                         val cargoOptions = remember(language, strings) {
                             CargoType.entries.map { DropdownOption(it, strings.cargoTypeName(it)) }
@@ -752,6 +965,34 @@ fun PublishScreen(
                         )
                     }
 
+                }
+            }
+
+            // Price & Notes Card
+            Elevated3DCard(
+                cornerRadius = 20.dp,
+                restingElevation = 5.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    PublishSectionHeading(
+                        title = if (language == AppLanguage.ARABIC) "3. السعر والملاحظات" else "3. Price & notes"
+                    )
+                    // Optional notes / loading conditions
+                    if (mode == PublishMode.DRIVER_TRUCK) {
+                        OutlinedTextField(
+                            value = additionalInfoText,
+                            onValueChange = { additionalInfoText = it },
+                            label = { Text(strings.additionalInfoInputLabel) },
+                            placeholder = { Text(strings.additionalInfoPlaceholder) },
+                            maxLines = 3,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
                     // Price / Budget + Negotiable Switch
                     OutlinedTextField(
                         value = priceOrBudgetText,
@@ -807,6 +1048,9 @@ fun PublishScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    PublishSectionHeading(
+                        title = if (language == AppLanguage.ARABIC) "4. معلومات التواصل" else "4. Contact information"
+                    )
                     Text(
                         text = strings.contactLabel,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -843,11 +1087,11 @@ fun PublishScreen(
                     OutlinedTextField(
                         value = phoneNumber,
                         onValueChange = {
-                            phoneNumber = it
+                            phoneNumber = it.filter(Char::isDigit).take(10)
                             errors = errors - "phone"
                         },
-                        label = { Text(strings.phoneNumberLabel) },
-                        placeholder = { Text(strings.phonePlaceholder) },
+                        label = { Text(if (language == AppLanguage.ARABIC) "رقم الهاتف المغربي" else "Moroccan phone number") },
+                        placeholder = { Text("06XXXXXXXX أو 07XXXXXXXX") },
                         isError = errors["phone"] != null,
                         supportingText = errors["phone"]?.let { { Text(strings.validationMessage(it) ?: "") } },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -857,14 +1101,39 @@ fun PublishScreen(
                             .fillMaxWidth()
                             .testTag("publish_phone_input")
                     )
-                    Text(
-                        text = strings.phoneVerificationOptionalNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    if (AppFeatureFlags.REQUIRE_PHONE_VERIFICATION) {
+                    PhoneVerificationSection(
+                        phoneNumber = phoneNumber,
+                        language = language,
+                        onVerified = { verified ->
+                            verifiedPhoneNumber = verified
+                        },
+                        modifier = Modifier.testTag("publish_phone_verification")
                     )
+                    }
                 }
             }
 
+        }
+
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 3.dp,
+            shadowElevation = 8.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = if (language == AppLanguage.ARABIC) "اختر المسار · اليوم" else "Choose route · Today",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.End
+                )
             val btnLabel = when {
                 mode == PublishMode.DRIVER_TRUCK && editingTruck != null -> strings.updateTruckButton
                 mode == PublishMode.DRIVER_TRUCK -> strings.publishTruckButton
@@ -893,8 +1162,22 @@ fun PublishScreen(
                             truckType = truckType,
                             customTruckType = customTruckTypeText
                         )
-                        errors = validation
-                        if (validation.isEmpty()) {
+                        val truckErrors = validation.toMutableMap()
+                        if (!ListingValidator.isValidPublishPhone(phoneNumber)) {
+                            truckErrors["phone"] = ValidationError.INVALID_PHONE
+                        }
+                        if (CargoType.OTHER in acceptedCargoTypes && customAcceptedCargoTypeText.isBlank()) {
+                            truckErrors["customAcceptedCargoType"] = ValidationError.REQUIRED_CUSTOM_CARGO_TYPE
+                        }
+                        errors = truckErrors
+                        if (truckErrors.isEmpty()) {
+                            if (AppFeatureFlags.REQUIRE_PHONE_VERIFICATION && !phoneIsVerified) {
+                                submitErrorMessage = if (language == AppLanguage.ARABIC) {
+                                    "يجب توثيق رقم الهاتف برسالة SMS قبل نشر الإعلان أو تعديله."
+                                } else {
+                                    "Verify this phone number by SMS before publishing or editing."
+                                }
+                            } else {
                             isSubmitting = true
                             coroutineScope.launch {
                                 val res = onPublishOrUpdateTruck(
@@ -911,8 +1194,10 @@ fun PublishScreen(
                                     additionalInfoText,
                                     contactName,
                                     companyName,
-                                    phoneNumber,
-                                    if (truckType == TruckType.OTHER) customTruckTypeText else ""
+                                    normalizeMoroccanPhoneNumber(phoneNumber) ?: phoneNumber,
+                                    if (truckType == TruckType.OTHER) customTruckTypeText else "",
+                                    if (CargoType.OTHER in acceptedCargoTypes) customAcceptedCargoTypeText else "",
+                                    departureTimeText
                                 )
                                 isSubmitting = false
                                 res.onSuccess {
@@ -928,10 +1213,13 @@ fun PublishScreen(
                                         additionalInfoText = ""
                                         priceOrBudgetText = ""
                                         customTruckTypeText = ""
+                                        customAcceptedCargoTypeText = ""
+                                        departureTimeText = ""
                                     }
                                 }.onFailure { err ->
                                     submitErrorMessage = friendlyFirestoreErrorMessage(err, strings)
                                 }
+                            }
                             }
                         }
                     } else {
@@ -950,8 +1238,19 @@ fun PublishScreen(
                             cargoType = cargoType,
                             customCargoType = customCargoTypeText
                         )
-                        errors = validation
-                        if (validation.isEmpty()) {
+                        val cargoErrors = validation.toMutableMap()
+                        if (!ListingValidator.isValidPublishPhone(phoneNumber)) {
+                            cargoErrors["phone"] = ValidationError.INVALID_PHONE
+                        }
+                        errors = cargoErrors
+                        if (cargoErrors.isEmpty()) {
+                            if (!phoneIsVerified) {
+                                submitErrorMessage = if (language == AppLanguage.ARABIC) {
+                                    "يجب توثيق رقم الهاتف برسالة SMS قبل نشر الإعلان أو تعديله."
+                                } else {
+                                    "Verify this phone number by SMS before publishing or editing."
+                                }
+                            } else {
                             isSubmitting = true
                             coroutineScope.launch {
                                 val res = onPublishOrUpdateCargo(
@@ -969,7 +1268,7 @@ fun PublishScreen(
                                     isNegotiable,
                                     contactName,
                                     companyName,
-                                    phoneNumber,
+                                    normalizeMoroccanPhoneNumber(phoneNumber) ?: phoneNumber,
                                     if (cargoType == CargoType.OTHER) customCargoTypeText else ""
                                 )
                                 isSubmitting = false
@@ -991,15 +1290,17 @@ fun PublishScreen(
                                     submitErrorMessage = friendlyFirestoreErrorMessage(err, strings)
                                 }
                             }
+                            }
                         }
                     }
                 },
+                minHeight = 48.dp,
+                cornerRadius = 14.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("publish_submit_button")
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
+            }
         }
     }
 }

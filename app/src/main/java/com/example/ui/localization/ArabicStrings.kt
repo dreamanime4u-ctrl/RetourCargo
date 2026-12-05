@@ -161,7 +161,7 @@ object ArabicStrings : AppStrings {
     override val weightUnitLabel = "وحدة الوزن"
     override val cargoWeightInputLabel = "الوزن"
     override val dimensionsOptionalLabel = "الأبعاد أو الحجم (اختياري)"
-    override val dimensionsPlaceholder = "مثال: 10 طبليات أو 4م × 2م × 2م"
+    override val dimensionsPlaceholder = "مثال: 10 طلبيات أو 4م × 2م × 2م"
     override val availableCapacityInputLabel = "السعة المتاحة (بالطن)"
     override val acceptedCargoTypesLabel = "أنواع البضائع المقبولة"
     override val availableSpaceInputLabel = "المساحة المتاحة"
@@ -313,7 +313,7 @@ object ArabicStrings : AppStrings {
         TruckType.OTHER to "نوع شاحنة آخر"
     )
     override val cargoTypeLabels = mapOf(
-        CargoType.PALLETS to "بضائع على طبليات",
+        CargoType.PALLETS to "بضائع على طلبيات",
         CargoType.FOOD_PRODUCTS to "مواد غذائية",
         CargoType.AGRICULTURAL to "منتجات فلاحية",
         CargoType.CONSTRUCTION to "مواد بناء",
@@ -331,13 +331,13 @@ object ArabicStrings : AppStrings {
     )
 
     override fun cargoDescriptionExample(type: CargoType): String = when (type) {
-        CargoType.PALLETS -> "مثال: 12 طبلية من البضائع المعبأة والمغلفة بإحكام"
+        CargoType.PALLETS -> "مثال: 12 طلبية من البضائع المعبأة والمغلفة بإحكام"
         CargoType.FOOD_PRODUCTS -> "مثال: 200 صندوق من المواد الغذائية المعلبة جاهزة للشحن"
         CargoType.AGRICULTURAL -> "مثال: 3 أطنان من البطاطس معبأة في أكياس"
         CargoType.CONSTRUCTION -> "مثال: 5 أطنان من الإسمنت والحديد المسلح"
         CargoType.FURNITURE -> "مثال: أثاث منزلي كامل مغلف بالكرتون لحماية إضافية"
         CargoType.TEXTILES -> "مثال: 40 حزمة من الأقمشة والملابس الجاهزة"
-        CargoType.INDUSTRIAL -> "مثال: آلات وقطع غيار صناعية مثبتة على طبليات"
+        CargoType.INDUSTRIAL -> "مثال: آلات وقطع غيار صناعية مثبتة على قواعد نقل"
         CargoType.GENERAL -> "مثال: طرود وصناديق تجارية متنوعة جاهزة للنقل"
         CargoType.OTHER -> "مثال: معدات أو طرود خاصة تتطلب عناية محددة"
     }

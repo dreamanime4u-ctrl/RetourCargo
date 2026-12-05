@@ -829,7 +829,8 @@ fun Tactile3DChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
-    accentOrange: Boolean = false
+    accentOrange: Boolean = false,
+    expandContent: Boolean = false
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -851,7 +852,7 @@ fun Tactile3DChip(
     )
 
     val gradient = when {
-        selected && accentOrange -> listOf(OrangeGradientTop, OrangeGradientBottom)
+        selected && accentOrange -> listOf(Color(0xFF6AAEF2), Color(0xFF347FD2), Color(0xFF174F91))
         selected -> listOf(NavyGradientTop, NavyGradientMid)
         else -> listOf(SurfaceGradientTop, SurfaceGradientBottom)
     }
@@ -862,7 +863,7 @@ fun Tactile3DChip(
         BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     }
     val shadowColor = when {
-        selected && accentOrange -> OrangeShadowTint
+        selected && accentOrange -> Color(0xFF174F91)
         selected -> NavyShadowTint
         else -> CardShadowTint
     }
@@ -885,14 +886,16 @@ fun Tactile3DChip(
             interactionSource = interactionSource,
             shape = shape,
             color = Color.Transparent,
-            border = border
+            border = border,
+            modifier = if (expandContent) Modifier.fillMaxWidth() else Modifier
         ) {
             Row(
                 modifier = Modifier
+                    .then(if (expandContent) Modifier.fillMaxWidth() else Modifier)
                     .background(Brush.verticalGradient(gradient))
                     .padding(horizontal = 13.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = if (expandContent) Arrangement.Center else Arrangement.spacedBy(6.dp)
             ) {
                 if (leadingIcon != null) {
                     Icon(

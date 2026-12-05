@@ -2,29 +2,30 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// RetourCargo Official Brand Palette
-val NavyPrimary = Color(0xFF102F58)
-val NavyPrimaryDark = Color(0xFF0A1F3C)
-val NavyPrimaryLight = Color(0xFF1D477D)
-val NavyContainer = Color(0xFFE3ECF8)
-val OnNavyContainer = Color(0xFF0A1F3C)
+// KORSSA official palette: navy, white, cool gray and green only
+val NavyPrimary = Color(0xFF0756C9)
+val NavyPrimaryDark = Color(0xFF12345B)
+val NavyPrimaryLight = Color(0xFF2678E8)
+val NavyContainer = Color(0xFFE5EFFF)
+val BrandOrange = Color(0xFFF39A24)
+val OnNavyContainer = Color(0xFF172B45)
 
-val OrangeAccent = Color(0xFFF28A18)
-val OrangeAccentDark = Color(0xFFD1720B)
-val OrangeContainer = Color(0xFFFFF1E0)
-val OnOrangeContainer = Color(0xFF5A2D00)
+val OrangeAccent = NavyPrimary
+val OrangeAccentDark = NavyPrimaryDark
+val OrangeContainer = NavyContainer
+val OnOrangeContainer = OnNavyContainer
 
 val SuccessGreen = Color(0xFF20A464)
 val SuccessGreenContainer = Color(0xFFE6F7EE)
 val OnSuccessGreenContainer = Color(0xFF0A4A2B)
 
-val BackgroundLight = Color(0xFFF5F7FB)
+val BackgroundLight = Color(0xFFF4F7FC)
 val SurfaceWhite = Color(0xFFFFFFFF)
-val SurfaceVariantLight = Color(0xFFECEFF6)
-val OutlineSubtle = Color(0xFFD5DCE8)
+val SurfaceVariantLight = Color(0xFFF0F4FA)
+val OutlineSubtle = Color(0xFFDCE4EF)
 
-val TextPrimary = Color(0xFF0A1F3C)
-val TextSecondary = Color(0xFF2B4263)
+val TextPrimary = Color(0xFF172B45)
+val TextSecondary = Color(0xFF344B68)
 
 val ErrorRed = Color(0xFFC62828)
 val ErrorContainerLight = Color(0xFFFFEBEE)
@@ -37,20 +38,20 @@ val DarkSurface = Color(0xFF112038)
 val DarkSurfaceVariant = Color(0xFF1A2E4D)
 val DarkOutline = Color(0xFF2E4466)
 val NavyPrimaryNight = Color(0xFF8FB8F6)
-val OrangeAccentNight = Color(0xFFFFAA4C)
+val OrangeAccentNight = NavyPrimaryNight
 
 // 3D Tactile Surface Stops & Shadows
-val OrangeGradientTop = Color(0xFFFFA63D)
-val OrangeGradientMid = Color(0xFFF28A18)
-val OrangeGradientBottom = Color(0xFFD66E06)
-val OrangeBevelDark = Color(0xFFB35600)
-val OrangeShadowTint = Color(0xFF9E4B00)
+val NavyGradientTop = Color(0xFF2678E8)
+val NavyGradientMid = Color(0xFF0756C9)
+val NavyGradientBottom = Color(0xFF12345B)
+val NavyBevelDark = Color(0xFF0B2546)
+val NavyShadowTint = Color(0xFF0B2546)
+val OrangeGradientTop = NavyGradientTop
+val OrangeGradientMid = NavyGradientMid
+val OrangeGradientBottom = NavyGradientBottom
+val OrangeBevelDark = NavyBevelDark
+val OrangeShadowTint = NavyShadowTint
 
-val NavyGradientTop = Color(0xFF214E8A)
-val NavyGradientMid = Color(0xFF102F58)
-val NavyGradientBottom = Color(0xFF0A1E3B)
-val NavyBevelDark = Color(0xFF061327)
-val NavyShadowTint = Color(0xFF07172F)
 
 val GreenGradientTop = Color(0xFF2DBF76)
 val GreenGradientMid = Color(0xFF20A464)
@@ -59,8 +60,8 @@ val GreenBevelDark = Color(0xFF0E6038)
 val GreenShadowTint = Color(0xFF0B4D2D)
 
 val SurfaceGradientTop = Color(0xFFFFFFFF)
-val SurfaceGradientBottom = Color(0xFFF3F6FC)
-val SurfaceBevelEdge = Color(0xFFD7E0EE)
+val SurfaceGradientBottom = Color(0xFFF4F7FC)
+val SurfaceBevelEdge = Color(0xFFDCE4EF)
 val CardShadowTint = Color(0xFF102F58)
 
 // WhatsApp Brand Tactile Tokens

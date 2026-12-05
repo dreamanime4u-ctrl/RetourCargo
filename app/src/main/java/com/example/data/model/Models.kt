@@ -161,7 +161,9 @@ data class TruckListing(
     val isSample: Boolean = true,
     val status: ListingStatus = ListingStatus.ACTIVE,
     val createdAtMillis: Long = System.currentTimeMillis(),
-    val customTruckType: String = ""
+    val customTruckType: String = "",
+    val customAcceptedCargoType: String = "",
+    val departureTime: String = ""
 ) {
     fun additionalInfo(language: AppLanguage): String = when (language) {
         AppLanguage.ARABIC -> additionalInfoAr
