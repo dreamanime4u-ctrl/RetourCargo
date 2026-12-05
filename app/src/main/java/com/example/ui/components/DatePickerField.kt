@@ -181,7 +181,7 @@ fun CityDropdownField(
         label = "city_dropdown_arrow"
     )
     val shape = RoundedCornerShape(14.dp)
-    val minHeight = if (compact) 76.dp else 78.dp
+    val minHeight = if (compact) 98.dp else 78.dp
 
     val fieldWidthDp = with(density) { fieldWidthPx.toDp() }
     // Keep the city picker narrower than the previous wide dialog while giving the list more vertical room.
@@ -269,15 +269,17 @@ fun CityDropdownField(
                                     textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontWeight = if (selectedCity != null) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 14.5.sp
+                                        fontSize = 13.5.sp,
+                                        lineHeight = 17.sp
                                     ),
                                     color = if (selectedCity != null) {
                                         MaterialTheme.colorScheme.onSurface
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    maxLines = 3,
+                                    softWrap = true,
+                                    overflow = TextOverflow.Clip,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Icon(
