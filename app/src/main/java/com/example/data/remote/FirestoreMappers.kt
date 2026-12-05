@@ -499,7 +499,7 @@ object FirestoreMappers {
         val cat = ListingCategory.entries.firstOrNull { it.key == data["category"] as? String }
             ?: ListingCategory.TRUCK
         val reason = ReportReason.entries.firstOrNull { it.key == data["reason"] as? String }
-            ?: ReportReason.MISLEADING
+            ?: ReportReason.OTHER
         val createdMillis = (data["createdAt"] as? Timestamp)?.toDate()?.time
             ?: System.currentTimeMillis()
         return ListingReport(
