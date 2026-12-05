@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.AppLanguage
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -20,6 +21,7 @@ class UserPreferencesDataStore(private val context: Context) {
     private object Keys {
         val LANGUAGE = stringPreferencesKey("language_code")
         val SHOW_DEMO_LISTINGS = booleanPreferencesKey("show_demo_listings_pref")
+        val DEVICE_ID = stringPreferencesKey("anti_abuse_device_id")
     }
 
     val languageFlow: Flow<AppLanguage> = context.retourCargoDataStore.data.map { prefs ->
@@ -34,6 +36,18 @@ class UserPreferencesDataStore(private val context: Context) {
         context.retourCargoDataStore.edit { prefs ->
             prefs[Keys.LANGUAGE] = language.code
         }
+    }
+
+    suspend fun getOrCreateDeviceId(): String {
+        var result = ""
+        context.retourCargoDataStore.edit { prefs ->
+            result = prefs[Keys.DEVICE_ID].orEmpty()
+            if (result.isBlank()) {
+                result = UUID.randomUUID().toString()
+                prefs[Keys.DEVICE_ID] = result
+            }
+        }
+        return result
     }
 
     suspend fun setShowDemoListings(enabled: Boolean) {
