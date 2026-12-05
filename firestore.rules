@@ -187,7 +187,7 @@ service cloud.firestore {
         data.category in ['truck', 'cargo'] &&
         data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
         data.reason in ['misleading', 'spam', 'suspicious_contact', 'inappropriate', 'fake_number', 'wrong_info', 'scam', 'other'] &&
-        (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128)) &&
+        data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128 &&
         data.notes is string && data.notes.size() <= 600 &&
         data.status in ['pending', 'reviewed', 'resolved', 'dismissed'] &&
         isValidTimestamp(data.createdAt) &&
@@ -221,7 +221,7 @@ service cloud.firestore {
         incoming().userId == request.auth.uid &&
         incoming().status == 'ACTIVE' &&
         incoming().keys().hasAll(['userId', 'fullName', 'companyName', 'phoneNumber', 'email', 'role', 'status', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['userId', 'fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'status', 'fcmToken', 'verifiedPhones', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'status', 'fcmToken', 'createdAt', 'updatedAt']) &&
         isValidUserProfile(incoming());
 
       allow update: if isOwner(userId) &&
@@ -230,7 +230,7 @@ service cloud.firestore {
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
         incoming().status == existing().status &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'fcmToken', 'verifiedPhones', 'updatedAt']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'fcmToken', 'updatedAt']) &&
         (!incoming().diff(existing()).affectedKeys().hasAny(['phoneNumber']) || (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)));
 
       allow delete: if isOwner(userId) && isValidId(userId);
@@ -292,16 +292,8 @@ service cloud.firestore {
         resource.data.ownerId == request.auth.uid
       );
 
-      allow create: if isSignedIn() &&
-        isValidId(listingId) &&
-        incoming().ownerId == request.auth.uid &&
-        incoming().status == 'active' &&
-        incoming().keys().hasAll(['ownerId', 'departureCity', 'destinationCity', 'travelDateIso', 'truckType', 'availableCapacityTons', 'acceptedCargoTypes', 'availableSpaceDescription', 'priceNegotiable', 'driverName', 'phoneNumber', 'verified', 'reportCount', 'deviceId', 'status', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['ownerId', 'departureCity', 'destinationCity', 'travelDateIso', 'truckType', 'availableCapacityTons', 'acceptedCargoTypes', 'availableSpaceDescription', 'askingPriceMad', 'priceNegotiable', 'additionalInfoAr', 'additionalInfoFr', 'customAcceptedCargoType', 'departureTime', 'driverName', 'companyName', 'phoneNumber', 'verified', 'reportCount', 'deviceId', 'status', 'createdAt', 'updatedAt']) &&
-        isValidTruckListing(incoming()) &&
-        isValidMoroccanPhone(incoming().phoneNumber) &&
-        (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)) &&
-        isAccountNotSuspended();
+      // Public ad creation is restricted to the server-side anti-abuse callable.
+      allow create: if false;
 
       allow update: if isSignedIn() &&
         isValidId(listingId) &&
@@ -331,16 +323,8 @@ service cloud.firestore {
         resource.data.ownerId == request.auth.uid
       );
 
-      allow create: if isSignedIn() &&
-        isValidId(requestId) &&
-        incoming().ownerId == request.auth.uid &&
-        incoming().status == 'active' &&
-        incoming().keys().hasAll(['ownerId', 'pickupCity', 'destinationCity', 'cargoType', 'cargoDescriptionAr', 'cargoDescriptionFr', 'weightValue', 'weightUnit', 'dimensionsOrVolume', 'preferredPickupDateIso', 'preferredDeliveryDateIso', 'priceNegotiable', 'ownerName', 'phoneNumber', 'verified', 'reportCount', 'deviceId', 'status', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['ownerId', 'pickupCity', 'destinationCity', 'cargoType', 'cargoDescriptionAr', 'cargoDescriptionFr', 'weightValue', 'weightUnit', 'dimensionsOrVolume', 'preferredPickupDateIso', 'preferredDeliveryDateIso', 'budgetMad', 'priceNegotiable', 'ownerName', 'companyName', 'phoneNumber', 'verified', 'reportCount', 'deviceId', 'status', 'createdAt', 'updatedAt']) &&
-        isValidCargoRequest(incoming()) &&
-        isValidMoroccanPhone(incoming().phoneNumber) &&
-        (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)) &&
-        isAccountNotSuspended();
+      // Public ad creation is restricted to the server-side anti-abuse callable.
+      allow create: if false;
 
       allow update: if isSignedIn() &&
         isValidId(requestId) &&
@@ -422,7 +406,7 @@ service cloud.firestore {
         isValidId(reportId) &&
         incoming().reporterId == request.auth.uid &&
         incoming().status == 'pending' &&
-        incoming().keys().hasAll(['listingId', 'category', 'reporterId', 'reason', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasAll(['listingId', 'category', 'reporterId', 'deviceId', 'reason', 'notes', 'status', 'createdAt', 'updatedAt']) &&
         incoming().keys().hasOnly(['listingId', 'category', 'reporterId', 'deviceId', 'reason', 'notes', 'status', 'createdAt', 'updatedAt']) &&
         isValidReport(incoming()) &&
         isAccountNotSuspended() &&
