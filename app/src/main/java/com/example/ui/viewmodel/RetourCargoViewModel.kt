@@ -502,19 +502,24 @@ class RetourCargoViewModel(
         if (current != null) {
             if (_profileReadyUid.value != current.uid) {
                 val profileRes = repository.ensureUserProfile()
-                if (profileRes.isSuccess) {
-                    _profileReadyUid.value = current.uid
-                }
+                profileRes.fold(
+                    onSuccess = { _profileReadyUid.value = current.uid },
+                    onFailure = { return Result.failure(it) }
+                )
             }
             return Result.success(current.uid)
         }
+
         val sessionRes = ensureSession()
         val session = sessionRes.getOrElse { return Result.failure(it) }
         _authTrigger.value += 1
+
         val profileRes = repository.ensureUserProfile()
-        if (profileRes.isSuccess) {
-            _profileReadyUid.value = session.uid
-        }
+        profileRes.fold(
+            onSuccess = { _profileReadyUid.value = session.uid },
+            onFailure = { return Result.failure(it) }
+        )
+
         return Result.success(session.uid)
     }
 
