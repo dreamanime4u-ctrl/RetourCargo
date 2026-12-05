@@ -14,6 +14,9 @@ initializeApp();
 
 const db = getFirestore();
 
+// Keep synchronized with AppFeatureFlags.REQUIRE_PHONE_VERIFICATION in Android.
+const REQUIRE_PHONE_VERIFICATION = false;
+
 
 function antiAbuseHash(value: string): string {
   return createHash("sha256").update(value).digest("hex");
@@ -55,6 +58,9 @@ export const publishListingWithAntiAbuse = onCall(
     const deviceId = String(listingData.deviceId ?? "");
     if (!/^\\+212[5-7]\\d{8}$/.test(phone) || isObviouslyFakeMoroccanPhone(phone)) {
       throw new HttpsError("invalid-argument", "يرجى إدخال رقم هاتف مغربي صحيح.");
+    }
+    if (REQUIRE_PHONE_VERIFICATION && request.auth?.token.phone_number !== phone) {
+      throw new HttpsError("failed-precondition", "يجب توثيق ملكية رقم الهاتف قبل نشر الإعلان.");
     }
     if (deviceId.length < 8 || deviceId.length > 128) {
       throw new HttpsError("invalid-argument", "تعذر التحقق من معرّف الجهاز. أعد المحاولة.");
