@@ -1,7 +1,7 @@
 
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore, type Query } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, type Query, type DocumentSnapshot } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import * as logger from "firebase-functions/logger";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
@@ -105,7 +105,7 @@ export const publishListingWithAntiAbuse = onCall(
 
       const phoneDocs = [...truckPhoneSnap.docs, ...cargoPhoneSnap.docs];
       const deviceDocs = [...truckDeviceSnap.docs, ...cargoDeviceSnap.docs];
-      const readEntries = (snapshot: FirebaseFirestore.DocumentSnapshot) => {
+      const readEntries = (snapshot: DocumentSnapshot) => {
         const entries = snapshot.get("entries");
         return Array.isArray(entries)
           ? entries.filter((entry): entry is { listingId: string; createdAt: Timestamp } =>
@@ -129,13 +129,11 @@ export const publishListingWithAntiAbuse = onCall(
       const duplicate = phoneDocs.some((doc) => {
         const data = doc.data();
         if (!data || data.status !== "active") return false;
-        const start = category === "truck"
-          ? String((data.departureCity as Record<string, unknown> | undefined)?.id ?? "")
-          : String((data.pickupCity as Record<string, unknown> | undefined)?.id ?? "");
+        const start = String(
+          ((data.departureCity ?? data.pickupCity) as Record<string, unknown> | undefined)?.id ?? ""
+        );
         const end = String((data.destinationCity as Record<string, unknown> | undefined)?.id ?? "");
-        const date = category === "truck"
-          ? String(data.travelDateIso ?? "")
-          : String(data.preferredPickupDateIso ?? "");
+        const date = String(data.travelDateIso ?? data.preferredPickupDateIso ?? "");
         return start === routeStart && end === routeEnd && date === routeDate;
       });
       if (duplicate) {
