@@ -453,7 +453,8 @@ fun PublishScreen(
                                         destinationResetWarning = false
                                     }
                                     errors = errors - "departure"
-                                }
+                                },
+                                modifier = Modifier.weight(1f)
                             )
                             CityDropdownField(
                                 label = strings.destinationCityLabel,
@@ -475,7 +476,8 @@ fun PublishScreen(
                                     destinationCity = chosen
                                     destinationResetWarning = false
                                     errors = errors - "destination"
-                                }
+                                },
+                                modifier = Modifier.weight(1f)
                             )
                         }
                         Tactile3DIconButton(
