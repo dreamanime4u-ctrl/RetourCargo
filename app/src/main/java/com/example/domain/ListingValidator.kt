@@ -48,6 +48,18 @@ object ListingValidator {
 
     fun isValidMoroccanOrIntlPhone(raw: String): Boolean = isValidMoroccanPhone(raw)
 
+    /** Strict local-format validation used by the current no-OTP publishing flow. */
+    fun isValidPublishPhone(raw: String): Boolean {
+        val phone = raw.trim()
+        if (!Regex("^0[5-7]\\d{8}$").matches(phone)) return false
+        val subscriber = phone.substring(2)
+        if (subscriber.all { it == subscriber.first() }) return false
+        val ascending = "01234567"
+        val descending = "87654321"
+        if (subscriber == ascending || subscriber == descending) return false
+        return true
+    }
+
     fun normalizeMoroccanPhoneToE164(raw: String): String {
         val compacted = compactPhone(raw)
         val e164 = when {
