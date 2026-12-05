@@ -426,9 +426,10 @@ fun PublishScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(
+                        Row(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             CityDropdownField(
                                 label = if (mode == PublishMode.DRIVER_TRUCK) strings.currentCityLabel else strings.pickupCityLabel,
@@ -436,6 +437,7 @@ fun PublishScreen(
                                 cities = availableCities,
                                 placeholder = strings.selectCityHint,
                                 language = language,
+                                compact = true,
                                 dropdownTitle = if (mode == PublishMode.DRIVER_TRUCK) strings.chooseDepartureCityTitle else strings.pickupCityLabel,
                                 searchPlaceholder = strings.cityDropdownSearchPlaceholder,
                                 emptySearchText = strings.noCitiesFoundText,
@@ -459,6 +461,7 @@ fun PublishScreen(
                                 cities = destinationOptions,
                                 placeholder = strings.selectCityHint,
                                 language = language,
+                                compact = true,
                                 dropdownTitle = strings.chooseDestinationCityTitle,
                                 searchPlaceholder = strings.cityDropdownSearchPlaceholder,
                                 emptySearchText = strings.noCitiesFoundText,
