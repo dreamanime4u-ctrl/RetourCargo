@@ -310,7 +310,7 @@ class GuestFlowRobolectricTest {
         composeRule.waitForIdle()
 
         assertEquals("Karim Mansouri", submittedName)
-        assertEquals("0612345679", submittedPhone)
+        assertEquals("+212612345679", submittedPhone)
         assertTrue(composeRule.onAllNodesWithTag("publish_phone_verification").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag("send_phone_otp_button").fetchSemanticsNodes().isEmpty())
     }
