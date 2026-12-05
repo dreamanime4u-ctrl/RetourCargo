@@ -1,0 +1,36 @@
+name: Firestore Rules Review
+
+on:
+  push:
+    branches:
+      - review/firestore-rules-candidate
+    paths:
+      - "firestore.rules.review"
+      - "firestore.test.js"
+      - "firebase.json"
+      - ".github/workflows/firestore-rules-review.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout review branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install temporary test tools
+        run: npm install --no-save @firebase/rules-unit-testing firebase firebase-tools
+
+      - name: Select review rules without changing the repository
+        run: cp firestore.rules.review firestore.rules
+
+      - name: Run Firestore Emulator security tests
+        run: npx firebase-tools emulators:exec --only firestore --project demo-no-project "node --test firestore.test.js"
