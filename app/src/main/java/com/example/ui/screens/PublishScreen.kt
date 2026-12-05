@@ -899,7 +899,15 @@ fun PublishScreen(
                                 cargoDescriptionText = it
                                 errors = errors - "description"
                             },
-                            label = { Text(strings.cargoDescriptionInputLabel) },
+                            label = {
+                                Text(
+                                    when (language) {
+                                        AppLanguage.ARABIC -> "وصف البضاعة (اختياري)"
+                                        AppLanguage.FRENCH -> "Description de la marchandise (facultatif)"
+                                        else -> "Cargo description (optional)"
+                                    }
+                                )
+                            },
                             placeholder = { Text(strings.cargoDescriptionExample(cargoType)) },
                             isError = errors["description"] != null,
                             supportingText = errors["description"]?.let { { Text(strings.validationMessage(it) ?: "") } },
