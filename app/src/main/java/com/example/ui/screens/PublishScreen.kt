@@ -1163,6 +1163,9 @@ fun PublishScreen(
                             customTruckType = customTruckTypeText
                         )
                         val truckErrors = validation.toMutableMap()
+                        if (!ListingValidator.isValidPublishPhone(phoneNumber)) {
+                            truckErrors["phone"] = ValidationError.INVALID_PHONE
+                        }
                         if (CargoType.OTHER in acceptedCargoTypes && customAcceptedCargoTypeText.isBlank()) {
                             truckErrors["customAcceptedCargoType"] = ValidationError.REQUIRED_CUSTOM_CARGO_TYPE
                         }
@@ -1235,8 +1238,12 @@ fun PublishScreen(
                             cargoType = cargoType,
                             customCargoType = customCargoTypeText
                         )
-                        errors = validation
-                        if (validation.isEmpty()) {
+                        val cargoErrors = validation.toMutableMap()
+                        if (!ListingValidator.isValidPublishPhone(phoneNumber)) {
+                            cargoErrors["phone"] = ValidationError.INVALID_PHONE
+                        }
+                        errors = cargoErrors
+                        if (cargoErrors.isEmpty()) {
                             if (!phoneIsVerified) {
                                 submitErrorMessage = if (language == AppLanguage.ARABIC) {
                                     "يجب توثيق رقم الهاتف برسالة SMS قبل نشر الإعلان أو تعديله."
