@@ -30,7 +30,8 @@ import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Scale
-import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -147,7 +148,7 @@ fun TruckListingCard(
                                 MatchQuality.REVERSE_ROUTE_MATCH -> MaterialTheme.colorScheme.secondary
                                 else -> MaterialTheme.colorScheme.primary
                             },
-                            icon = Icons.Rounded.Verified
+                            icon = Icons.Rounded.AutoAwesome
                         )
                     }
                     if (!listing.isSample) {
@@ -213,6 +214,9 @@ fun TruckListingCard(
                     icon = Icons.Rounded.CalendarToday,
                     text = formatFreightDate(listing.travelDateIso, language, strings)
                 )
+                if (listing.departureTime.isNotBlank()) {
+                    SpecChip(icon = Icons.Rounded.Schedule, text = listing.departureTime)
+                }
                 if (listing.availableSpaceDescription.isNotBlank()) {
                     SpecChip(
                         icon = Icons.Rounded.AspectRatio,
@@ -221,9 +225,12 @@ fun TruckListingCard(
                 }
             }
 
-            val acceptedLabel = listing.acceptedCargoTypes
-                .take(3)
-                .joinToString(" • ") { strings.cargoTypeName(it) }
+            val acceptedLabel = buildList {
+                addAll(listing.acceptedCargoTypes.take(3).map { strings.cargoTypeName(it) })
+                if (CargoType.OTHER in listing.acceptedCargoTypes && listing.customAcceptedCargoType.isNotBlank()) {
+                    add(listing.customAcceptedCargoType)
+                }
+            }.joinToString(" • ")
             if (acceptedLabel.isNotBlank()) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
@@ -267,7 +274,7 @@ fun TruckListingCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = listOfNotNull(listing.companyName, listing.phoneNumber).joinToString(" • "),
+                        text = listing.companyName.orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -359,7 +366,7 @@ fun CargoRequestCard(
                                 MatchQuality.REVERSE_ROUTE_MATCH -> MaterialTheme.colorScheme.secondary
                                 else -> MaterialTheme.colorScheme.primary
                             },
-                            icon = Icons.Rounded.Verified
+                            icon = Icons.Rounded.AutoAwesome
                         )
                     }
                     if (!request.isSample) {
@@ -486,7 +493,7 @@ fun CargoRequestCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = listOfNotNull(request.companyName, request.phoneNumber).joinToString(" • "),
+                        text = request.companyName.orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -604,6 +611,7 @@ private fun statusColors(status: ListingStatus): Pair<Color, Color> = when (stat
     ListingStatus.COMPLETED -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.primary
     ListingStatus.EXPIRED -> WarningAmberContainer to WarningAmber
     ListingStatus.CANCELLED -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.error
+    ListingStatus.HIDDEN -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 @Composable

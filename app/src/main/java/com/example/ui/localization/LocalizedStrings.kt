@@ -110,6 +110,7 @@ interface AppStrings {
     val statusCompleted: String
     val statusExpired: String
     val statusCancelled: String
+    val statusHidden: String
     val callButton: String
     val whatsappButton: String
     val whatsappShortButton: String
@@ -195,7 +196,6 @@ interface AppStrings {
     val phoneNumberLabel: String
     val phonePlaceholder: String
     val mandatoryContactHint: String
-    val phoneVerificationOptionalNote: String
     val publishTruckButton: String
     val updateTruckButton: String
     val publishCargoButton: String
@@ -267,7 +267,6 @@ interface AppStrings {
     val googleSignInButton: String
     val googleSignInInProgress: String
     val googleSignInFailedPrefix: String
-    val verifiedGoogleBadge: String
     val guestSessionBadge: String
     val guestSessionSubtitle: String
     val linkGoogleAccountButton: String
@@ -343,6 +342,7 @@ interface AppStrings {
         ListingStatus.COMPLETED -> statusCompleted
         ListingStatus.EXPIRED -> statusExpired
         ListingStatus.CANCELLED -> statusCancelled
+        ListingStatus.HIDDEN -> statusHidden
     }
 
     fun matchQualityLabel(quality: MatchQuality): String? = when (quality) {

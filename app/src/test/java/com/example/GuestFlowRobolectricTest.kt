@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -139,9 +140,7 @@ class GuestFlowRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Atlas Fret • +212612345678", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText("Atlas Fret • +212612345678", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("call_truck_t_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
@@ -149,9 +148,7 @@ class GuestFlowRobolectricTest {
             .performScrollTo()
             .performClick()
 
-        composeRule.onNodeWithText("+212700112233", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText("+212700112233", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("call_cargo_c_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
@@ -167,7 +164,7 @@ class GuestFlowRobolectricTest {
     }
 
     @Test
-    fun truckDetailBottomSheetDisplaysPhoneAndCallsWhatsAppHandlers() {
+    fun truckDetailBottomSheetHidesPhoneUntilContactActionAndCallsWhatsAppHandlers() {
         val truck = SampleListingsData.initialTruckListings().first()
         var calledPhone: String? = null
         var whatsAppPhone: String? = null
@@ -194,7 +191,7 @@ class GuestFlowRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(truck.phoneNumber).performScrollTo().assertIsDisplayed()
+        assertTrue(composeRule.onAllNodesWithText(truck.phoneNumber).fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("detail_call_button").performScrollTo().performClick()
         composeRule.onNodeWithTag("detail_whatsapp_button").performScrollTo().performClick()
         composeRule.waitForIdle()
@@ -237,7 +234,7 @@ class GuestFlowRobolectricTest {
                     strings = stringsFr,
                     onAddCustomCity = {},
                     onCancelEdit = {},
-                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _ ->
+                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _, _, _ ->
                         submittedName = driverName
                         submittedPhone = phone
                         Result.success(Unit)
@@ -252,15 +249,15 @@ class GuestFlowRobolectricTest {
         composeRule.waitForIdle()
 
         // Try submitting with blank name and invalid phone -> blocked with inline errors
-        composeRule.onNodeWithTag("publish_submit_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("publish_submit_button").performClick()
         composeRule.waitForIdle()
         assertNull(submittedPhone)
-        composeRule.onNodeWithText(stringsFr.errRequiredName).assertIsDisplayed()
-        composeRule.onNodeWithText(stringsFr.errInvalidPhone).assertIsDisplayed()
+        composeRule.onNodeWithText(stringsFr.errRequiredName).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(stringsFr.errInvalidPhone).performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun publishScreenSubmitsWhenGuestEntersValidNameAndMoroccanPhone() {
+    fun publishScreenAllowsGuestPublishingWithoutPhoneOtpWhenFeatureFlagIsOff() {
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val agadir = MoroccanCitiesData.findById("agadir")!!
         val guestUser = UserAccount(
@@ -293,7 +290,7 @@ class GuestFlowRobolectricTest {
                     strings = stringsFr,
                     onAddCustomCity = {},
                     onCancelEdit = {},
-                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _ ->
+                    onPublishOrUpdateTruck = { _, _, _, _, _, _, _, _, _, _, _, driverName, _, phone, _, _, _ ->
                         submittedName = driverName
                         submittedPhone = phone
                         Result.success(Unit)
@@ -308,12 +305,14 @@ class GuestFlowRobolectricTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("publish_name_input").performScrollTo().performTextInput("Karim Mansouri")
-        composeRule.onNodeWithTag("publish_phone_input").performScrollTo().performTextInput("+212612345678")
-        composeRule.onNodeWithTag("publish_submit_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("publish_phone_input").performScrollTo().performTextInput("0612345679")
+        composeRule.onNodeWithTag("publish_submit_button").performClick()
         composeRule.waitForIdle()
 
         assertEquals("Karim Mansouri", submittedName)
-        assertEquals("+212612345678", submittedPhone)
+        assertEquals("+212612345679", submittedPhone)
+        assertTrue(composeRule.onAllNodesWithTag("publish_phone_verification").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("send_phone_otp_button").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -348,7 +347,7 @@ class GuestFlowRobolectricTest {
 
         composeRule.onNodeWithText(stringsFr.guestSessionBadge).assertIsDisplayed()
         composeRule.onNodeWithTag("profile_link_google_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("logout_button").assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithTag("logout_button").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
@@ -383,9 +382,9 @@ class GuestFlowRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(stringsFr.verifiedGoogleBadge).assertIsDisplayed()
+        composeRule.onNodeWithText("Signed-in account").assertIsDisplayed()
         composeRule.onAllNodesWithText("nadia@example.com").onFirst().assertIsDisplayed()
-        composeRule.onNodeWithTag("profile_link_google_button").assertDoesNotExist()
+        assertTrue(composeRule.onAllNodesWithTag("profile_link_google_button").fetchSemanticsNodes().isEmpty())
         composeRule.onNodeWithTag("logout_button").performScrollTo().assertIsDisplayed()
     }
 

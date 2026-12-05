@@ -183,7 +183,7 @@ class RetourCargoDomainTest {
         assertEquals(ValidationError.SAME_DEPARTURE_AND_DESTINATION, truckErrors["destination"])
         assertEquals(ValidationError.INVALID_CAPACITY_TONS, truckErrors["capacity"])
         assertEquals(ValidationError.REQUIRED_ACCEPTED_CARGO_TYPES, truckErrors["acceptedCargo"])
-        assertEquals(ValidationError.REQUIRED_AVAILABLE_SPACE, truckErrors["space"])
+        assertTrue("space" !in truckErrors) // Available-space details are optional
         assertEquals(ValidationError.INVALID_PRICE, truckErrors["price"])
         assertEquals(ValidationError.REQUIRED_NAME, truckErrors["name"])
         assertEquals(ValidationError.INVALID_PHONE, truckErrors["phone"])
@@ -202,7 +202,7 @@ class RetourCargoDomainTest {
             contactName = "Amine",
             phoneNumber = "+212 600-000199"
         )
-        assertEquals(ValidationError.REQUIRED_CARGO_DESCRIPTION, cargoErrors["description"])
+        assertFalse("description" in cargoErrors) // Cargo description is optional
         assertEquals(ValidationError.DELIVERY_BEFORE_PICKUP, cargoErrors["deliveryDate"])
         assertEquals(ValidationError.INVALID_PRICE, cargoErrors["price"])
 
@@ -515,5 +515,18 @@ class RetourCargoDomainTest {
         assertEquals("Matériel solaire", cargo.displayCargoType(ar))
         assertEquals(ar.truckTypeName(TruckType.REFRIGERATED), truck.copy(truckType = TruckType.REFRIGERATED, customTruckType = "").displayTruckType(ar))
         assertEquals(fr.cargoTypeName(CargoType.PALLETS), cargo.copy(cargoType = CargoType.PALLETS, customCargoType = "").displayCargoType(fr))
+    }
+
+    @Test
+    fun publishPhoneValidationAcceptsMoroccanMobileAndRejectsObviousFakeNumbers() {
+        assertTrue(ListingValidator.isValidPublishPhone("0612345679"))
+        assertTrue(ListingValidator.isValidPublishPhone("0712345679"))
+        assertTrue(ListingValidator.isValidPublishPhone("0512345679"))
+
+        assertFalse(ListingValidator.isValidPublishPhone("0600000000"))
+        assertFalse(ListingValidator.isValidPublishPhone("0666666666"))
+        assertFalse(ListingValidator.isValidPublishPhone("0612345678"))
+        assertFalse(ListingValidator.isValidPublishPhone("1234567890"))
+        assertFalse(ListingValidator.isValidPublishPhone("+212612345679"))
     }
 }

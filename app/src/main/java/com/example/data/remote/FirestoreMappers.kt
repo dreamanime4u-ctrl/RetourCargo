@@ -149,6 +149,7 @@ object FirestoreMappers {
             "companyName" to InputSanitizer.sanitizeSingleLine(account.companyName, 120),
             "phoneNumber" to InputSanitizer.sanitizePhone(account.phoneNumber, 25),
             "email" to InputSanitizer.sanitizeEmail(account.email, 160),
+            "verifiedPhones" to account.verifiedPhones.distinct().take(20),
             "role" to account.role.name,
             "updatedAt" to FieldValue.serverTimestamp()
         )
@@ -180,7 +181,8 @@ object FirestoreMappers {
             isLoggedIn = true,
             isAnonymous = isAnonymous,
             isPhoneVerified = isPhoneVerified,
-            createdAtMillis = createdMillis
+            createdAtMillis = createdMillis,
+            verifiedPhones = (data["verifiedPhones"] as? List<*>)?.filterIsInstance<String>().orEmpty()
         )
     }
 
@@ -203,6 +205,8 @@ object FirestoreMappers {
             "truckType" to listing.truckType.key,
             "availableCapacityTons" to listing.availableCapacityTons,
             "acceptedCargoTypes" to listing.acceptedCargoTypes.map { it.key }.ifEmpty { listOf(CargoType.GENERAL.key) },
+            "customAcceptedCargoType" to InputSanitizer.sanitizeSingleLine(listing.customAcceptedCargoType, 120),
+            "departureTime" to InputSanitizer.sanitizeSingleLine(listing.departureTime, 20),
             "availableSpaceDescription" to InputSanitizer.sanitizeSingleLine(listing.availableSpaceDescription, 300),
             "askingPriceMad" to listing.askingPriceMad,
             "priceNegotiable" to listing.isPriceNegotiable,
@@ -211,6 +215,9 @@ object FirestoreMappers {
             "driverName" to InputSanitizer.sanitizeSingleLine(listing.driverName, 100),
             "companyName" to listing.companyName?.let { InputSanitizer.sanitizeSingleLine(it, 120) }?.takeIf { it.isNotBlank() },
             "phoneNumber" to ListingValidator.normalizeMoroccanPhoneToE164(listing.phoneNumber),
+            "verified" to listing.verified,
+            "reportCount" to listing.reportCount.coerceAtLeast(0),
+            "deviceId" to listing.deviceId,
             "status" to ListingStatus.ACTIVE.key,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
@@ -237,6 +244,8 @@ object FirestoreMappers {
             "truckType" to listing.truckType.key,
             "availableCapacityTons" to listing.availableCapacityTons,
             "acceptedCargoTypes" to listing.acceptedCargoTypes.map { it.key }.ifEmpty { listOf(CargoType.GENERAL.key) },
+            "customAcceptedCargoType" to InputSanitizer.sanitizeSingleLine(listing.customAcceptedCargoType, 120),
+            "departureTime" to InputSanitizer.sanitizeSingleLine(listing.departureTime, 20),
             "availableSpaceDescription" to InputSanitizer.sanitizeSingleLine(listing.availableSpaceDescription, 300),
             "priceNegotiable" to listing.isPriceNegotiable,
             "additionalInfoAr" to encodedInfoAr,
@@ -280,6 +289,8 @@ object FirestoreMappers {
             truckType = truckType,
             availableCapacityTons = (data["availableCapacityTons"] as? Number)?.toDouble() ?: 1.0,
             acceptedCargoTypes = accepted,
+            customAcceptedCargoType = data["customAcceptedCargoType"] as? String ?: "",
+            departureTime = data["departureTime"] as? String ?: "",
             availableSpaceDescription = data["availableSpaceDescription"] as? String ?: "",
             askingPriceMad = (data["askingPriceMad"] as? Number)?.toInt(),
             isPriceNegotiable = data["priceNegotiable"] as? Boolean ?: true,
@@ -291,7 +302,10 @@ object FirestoreMappers {
             isSample = false,
             status = ListingStatus.fromKey(data["status"] as? String),
             createdAtMillis = createdMillis,
-            customTruckType = customTruckType
+            customTruckType = customTruckType,
+            verified = data["verified"] as? Boolean ?: false,
+            reportCount = (data["reportCount"] as? Number)?.toInt() ?: 0,
+            deviceId = data["deviceId"] as? String ?: ""
         )
     }
 
@@ -328,6 +342,9 @@ object FirestoreMappers {
             "ownerName" to InputSanitizer.sanitizeSingleLine(request.ownerName, 100),
             "companyName" to request.companyName?.let { InputSanitizer.sanitizeSingleLine(it, 120) }?.takeIf { it.isNotBlank() },
             "phoneNumber" to ListingValidator.normalizeMoroccanPhoneToE164(request.phoneNumber),
+            "verified" to request.verified,
+            "reportCount" to request.reportCount.coerceAtLeast(0),
+            "deviceId" to request.deviceId,
             "status" to ListingStatus.ACTIVE.key,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
@@ -415,7 +432,10 @@ object FirestoreMappers {
             isSample = false,
             status = ListingStatus.fromKey(data["status"] as? String),
             createdAtMillis = createdMillis,
-            customCargoType = resolvedCustomType
+            customCargoType = resolvedCustomType,
+            verified = data["verified"] as? Boolean ?: false,
+            reportCount = (data["reportCount"] as? Number)?.toInt() ?: 0,
+            deviceId = data["deviceId"] as? String ?: ""
         )
     }
 
@@ -464,6 +484,7 @@ object FirestoreMappers {
             "listingId" to report.listingId,
             "category" to report.category.key,
             "reporterId" to uid,
+            "deviceId" to report.deviceId,
             "reason" to report.reason.key,
             "notes" to InputSanitizer.sanitizeMultiline(report.notes, 600),
             "status" to "pending",
@@ -477,7 +498,7 @@ object FirestoreMappers {
         val cat = ListingCategory.entries.firstOrNull { it.key == data["category"] as? String }
             ?: ListingCategory.TRUCK
         val reason = ReportReason.entries.firstOrNull { it.key == data["reason"] as? String }
-            ?: ReportReason.MISLEADING
+            ?: ReportReason.OTHER
         val createdMillis = (data["createdAt"] as? Timestamp)?.toDate()?.time
             ?: System.currentTimeMillis()
         return ListingReport(
@@ -487,7 +508,8 @@ object FirestoreMappers {
             reporterId = data["reporterId"] as? String ?: "",
             reason = reason,
             notes = data["notes"] as? String ?: "",
-            createdAtMillis = createdMillis
+            createdAtMillis = createdMillis,
+            deviceId = data["deviceId"] as? String ?: ""
         )
     }
 

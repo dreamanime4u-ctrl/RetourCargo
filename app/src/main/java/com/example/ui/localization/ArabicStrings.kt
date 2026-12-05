@@ -98,6 +98,7 @@ object ArabicStrings : AppStrings {
     override val statusCompleted = "مكتمل"
     override val statusExpired = "منتهي الصلاحية"
     override val statusCancelled = "ملغى"
+    override val statusHidden = "مخفي للمراجعة"
     override val callButton = "اتصال مباشر"
     override val whatsappButton = "واتساب"
     override val whatsappShortButton = "واتساب"
@@ -161,7 +162,7 @@ object ArabicStrings : AppStrings {
     override val weightUnitLabel = "وحدة الوزن"
     override val cargoWeightInputLabel = "الوزن"
     override val dimensionsOptionalLabel = "الأبعاد أو الحجم (اختياري)"
-    override val dimensionsPlaceholder = "مثال: 10 طبليات أو 4م × 2م × 2م"
+    override val dimensionsPlaceholder = "مثال: 10 طلبيات أو 4م × 2م × 2م"
     override val availableCapacityInputLabel = "السعة المتاحة (بالطن)"
     override val acceptedCargoTypesLabel = "أنواع البضائع المقبولة"
     override val availableSpaceInputLabel = "المساحة المتاحة"
@@ -180,7 +181,6 @@ object ArabicStrings : AppStrings {
     override val phoneNumberLabel = "رقم الهاتف المغربي *"
     override val phonePlaceholder = "مثال: 0612345678 أو +212612345678"
     override val mandatoryContactHint = "الاسم ورقم الهاتف المغربي إلزاميان عند نشر الإعلان لتمكين الاتصال وواتساب."
-    override val phoneVerificationOptionalNote = "التحقق عبر رسائل SMS اختياري في هذا الإصدار؛ يكفي رقم هاتفك المغربي للنشر."
     override val publishTruckButton = "نشر عرض الشاحنة"
     override val updateTruckButton = "حفظ تعديلات الشاحنة"
     override val publishCargoButton = "نشر طلب نقل البضاعة"
@@ -249,7 +249,6 @@ object ArabicStrings : AppStrings {
     override val googleSignInButton = "ربط بحساب Google"
     override val googleSignInInProgress = "جاري المعالجة..."
     override val googleSignInFailedPrefix = "تعذر ربط الحساب:"
-    override val verifiedGoogleBadge = "حساب Google موثّق"
     override val guestSessionBadge = "وضع الضيف (تصفح ونشر مباشر)"
     override val guestSessionSubtitle = "تتصفح وتنشر بحرية بدون تسجيل دخول. يمكنك ربط حساب Google اختيارياً للاحتفاظ بإعلاناتك."
     override val linkGoogleAccountButton = "ربط بحساب Google (اختياري)"
@@ -313,7 +312,7 @@ object ArabicStrings : AppStrings {
         TruckType.OTHER to "نوع شاحنة آخر"
     )
     override val cargoTypeLabels = mapOf(
-        CargoType.PALLETS to "بضائع على طبليات",
+        CargoType.PALLETS to "بضائع على طلبيات",
         CargoType.FOOD_PRODUCTS to "مواد غذائية",
         CargoType.AGRICULTURAL to "منتجات فلاحية",
         CargoType.CONSTRUCTION to "مواد بناء",
@@ -324,20 +323,20 @@ object ArabicStrings : AppStrings {
         CargoType.OTHER to "بضائع أخرى"
     )
     override val reportReasonLabels = mapOf(
-        ReportReason.MISLEADING to "معلومات غير دقيقة أو مضللة",
-        ReportReason.SPAM to "إعلان مكرر أو مزعج",
-        ReportReason.SUSPICIOUS_CONTACT to "رقم هاتف أو سلوك مشبوه",
-        ReportReason.INAPPROPRIATE to "محتوى غير لائق"
+        ReportReason.FAKE_NUMBER to "رقم هاتف مزيف",
+        ReportReason.WRONG_INFO to "معلومات غير صحيحة",
+        ReportReason.SCAM to "احتيال",
+        ReportReason.OTHER to "سبب آخر"
     )
 
     override fun cargoDescriptionExample(type: CargoType): String = when (type) {
-        CargoType.PALLETS -> "مثال: 12 طبلية من البضائع المعبأة والمغلفة بإحكام"
+        CargoType.PALLETS -> "مثال: 12 طلبية من البضائع المعبأة والمغلفة بإحكام"
         CargoType.FOOD_PRODUCTS -> "مثال: 200 صندوق من المواد الغذائية المعلبة جاهزة للشحن"
         CargoType.AGRICULTURAL -> "مثال: 3 أطنان من البطاطس معبأة في أكياس"
         CargoType.CONSTRUCTION -> "مثال: 5 أطنان من الإسمنت والحديد المسلح"
         CargoType.FURNITURE -> "مثال: أثاث منزلي كامل مغلف بالكرتون لحماية إضافية"
         CargoType.TEXTILES -> "مثال: 40 حزمة من الأقمشة والملابس الجاهزة"
-        CargoType.INDUSTRIAL -> "مثال: آلات وقطع غيار صناعية مثبتة على طبليات"
+        CargoType.INDUSTRIAL -> "مثال: آلات وقطع غيار صناعية مثبتة على قواعد نقل"
         CargoType.GENERAL -> "مثال: طرود وصناديق تجارية متنوعة جاهزة للنقل"
         CargoType.OTHER -> "مثال: معدات أو طرود خاصة تتطلب عناية محددة"
     }

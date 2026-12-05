@@ -48,6 +48,18 @@ object ListingValidator {
 
     fun isValidMoroccanOrIntlPhone(raw: String): Boolean = isValidMoroccanPhone(raw)
 
+    /** Strict local-format validation used by the current no-OTP publishing flow. */
+    fun isValidPublishPhone(raw: String): Boolean {
+        val phone = raw.trim()
+        if (!Regex("^0[5-7]\\d{8}$").matches(phone)) return false
+        val subscriber = phone.substring(2)
+        if (subscriber.all { it == subscriber.first() }) return false
+        val ascending = "12345678"
+        val descending = "87654321"
+        if (subscriber == ascending || subscriber == descending) return false
+        return true
+    }
+
     fun normalizeMoroccanPhoneToE164(raw: String): String {
         val compacted = compactPhone(raw)
         val e164 = when {
@@ -119,10 +131,6 @@ object ListingValidator {
         if (acceptedCargoTypes.isEmpty()) {
             errors["acceptedCargo"] = ValidationError.REQUIRED_ACCEPTED_CARGO_TYPES
         }
-        val cleanSpace = InputSanitizer.sanitizeSingleLine(availableSpace, MAX_SPACE_LEN)
-        if (cleanSpace.isBlank()) {
-            errors["space"] = ValidationError.REQUIRED_AVAILABLE_SPACE
-        }
         if (priceText.isNotBlank()) {
             val price = priceText.toIntOrNull()
             if (price == null || price <= 0 || price > MAX_PRICE_MAD) {
@@ -173,10 +181,8 @@ object ListingValidator {
         ) {
             errors["customCargoType"] = ValidationError.REQUIRED_CUSTOM_CARGO_TYPE
         }
-        val cleanDesc = InputSanitizer.sanitizeMultiline(cargoDescription, MAX_DESCRIPTION_LEN)
-        if (cleanDesc.isBlank()) {
-            errors["description"] = ValidationError.REQUIRED_CARGO_DESCRIPTION
-        }
+        // Cargo description is optional; an empty description must not block publishing.
+        InputSanitizer.sanitizeMultiline(cargoDescription, MAX_DESCRIPTION_LEN)
         val weight = weightText.replace(",", ".").toDoubleOrNull()
         val maxLimit = if (weightUnit == WeightUnit.TONS) 80.0 else 80_000.0
         if (weight == null || weight <= 0.0 || weight > maxLimit) {

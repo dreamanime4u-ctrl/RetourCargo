@@ -69,6 +69,9 @@ function validTruckPayload(ownerId, overrides = {}) {
     driverName: "Rachid Driver",
     companyName: "Souss Logistics",
     phoneNumber: "+212600112233",
+    verified: false,
+    reportCount: 0,
+    deviceId: "test_device",
     status: "active",
     createdAt: ts,
     updatedAt: ts,
@@ -95,6 +98,9 @@ function validCargoPayload(ownerId, overrides = {}) {
     ownerName: "Salma Shipper",
     companyName: "Maghreb Fret",
     phoneNumber: "+212600445566",
+    verified: false,
+    reportCount: 0,
+    deviceId: "test_device",
     status: "active",
     createdAt: ts,
     updatedAt: ts,
@@ -250,6 +256,18 @@ test("Truck listings: create, filtered list queries, owner partial update, termi
 
   // Create valid truck listing (without @DocumentId "id", optional fields omitted when null)
   await assertSucceeds(aliceDb.collection("truck_listings").doc("truck_1").set(validTruckPayload(ALICE_UID)));
+  await assertSucceeds(aliceDb.collection("truck_listings").doc("truck_other_cargo").set(validTruckPayload(ALICE_UID, {
+    acceptedCargoTypes: ["other"],
+    customAcceptedCargoType: "مواد تغليف ووصفها: صناديق ورقية",
+    departureTime: "08:30",
+  })));
+  await assertFails(aliceDb.collection("truck_listings").doc("truck_other_cargo_missing_type").set(validTruckPayload(ALICE_UID, {
+    acceptedCargoTypes: ["other"],
+    departureTime: "08:30",
+  })));
+  await assertFails(aliceDb.collection("truck_listings").doc("truck_bad_departure_time").set(validTruckPayload(ALICE_UID, {
+    departureTime: "29:90",
+  })));
 
   // Reject extra @DocumentId "id" key, same departure/destination, or price > 1_000_000
   await assertFails(aliceDb.collection("truck_listings").doc("truck_bad_id").set(validTruckPayload(ALICE_UID, { id: "truck_bad_id" })));

@@ -50,7 +50,20 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
+
+
+private fun todayInMorocco(): LocalDate = LocalDate.now(ZoneId.of("Africa/Casablanca"))
+
+private fun TruckListing.hasExpiredTravelDate(today: LocalDate = todayInMorocco()): Boolean =
+    runCatching { LocalDate.parse(travelDateIso).isBefore(today) }.getOrDefault(false)
+
+private fun CargoRequest.hasExpiredDeliveryDate(today: LocalDate = todayInMorocco()): Boolean {
+    val expiryDate = preferredDeliveryDateIso.ifBlank { preferredPickupDateIso }
+    return runCatching { LocalDate.parse(expiryDate).isBefore(today) }.getOrDefault(false)
+}
 
 interface FreightRepository {
     val activeTruckListings: Flow<List<TruckListing>>
@@ -233,7 +246,9 @@ class FirestoreMarketplaceRepository(
                     .limit(limitCount)
                     .snapshots()
                     .map { snap ->
+                        val today = todayInMorocco()
                         val list = snap.documents.mapNotNull { FirestoreMappers.docToTruckListing(it) }
+                            .filterNot { it.hasExpiredTravelDate(today) }
                         _hasMoreTrucks.value = snap.size().toLong() >= limitCount
                         list
                     }
@@ -252,6 +267,7 @@ class FirestoreMarketplaceRepository(
                                     .map { snap ->
                                         val list = snap.documents
                                             .mapNotNull { FirestoreMappers.docToTruckListing(it) }
+                                            .filterNot { it.hasExpiredTravelDate() }
                                             .sortedByDescending { it.createdAtMillis }
                                         _hasMoreTrucks.value = snap.size().toLong() >= fallbackLimit
                                         list
@@ -276,7 +292,9 @@ class FirestoreMarketplaceRepository(
                     .limit(limitCount)
                     .snapshots()
                     .map { snap ->
+                        val today = todayInMorocco()
                         val list = snap.documents.mapNotNull { FirestoreMappers.docToCargoRequest(it) }
+                            .filterNot { it.hasExpiredDeliveryDate(today) }
                         _hasMoreCargo.value = snap.size().toLong() >= limitCount
                         list
                     }
@@ -295,6 +313,7 @@ class FirestoreMarketplaceRepository(
                                     .map { snap ->
                                         val list = snap.documents
                                             .mapNotNull { FirestoreMappers.docToCargoRequest(it) }
+                                            .filterNot { it.hasExpiredDeliveryDate() }
                                             .sortedByDescending { it.createdAtMillis }
                                         _hasMoreCargo.value = snap.size().toLong() >= fallbackLimit
                                         list
@@ -566,7 +585,7 @@ class FirestoreMarketplaceRepository(
                 check(snap.getString("ownerId") == uid) { "Only the owner can edit this listing." }
                 ref.update(FirestoreMappers.truckToUpdateMap(listing)).await()
             } else {
-                val createdListing = listing.copy(id = docId, ownerId = uid, isSample = false)
+                val createdListing = listing.copy(id = docId, ownerId = uid, isSample = false, deviceId = dataStore.getOrCreateDeviceId(), verified = false, reportCount = 0)
                 ref.set(FirestoreMappers.truckToCreateMap(createdListing, uid)).await()
                 notifyOwnerAboutImmediateCargoMatches(uid, createdListing)
             }
@@ -593,7 +612,7 @@ class FirestoreMarketplaceRepository(
                 check(snap.getString("ownerId") == uid) { "Only the owner can edit this request." }
                 ref.update(FirestoreMappers.cargoToUpdateMap(request)).await()
             } else {
-                val createdCargo = request.copy(id = docId, ownerId = uid, isSample = false)
+                val createdCargo = request.copy(id = docId, ownerId = uid, isSample = false, deviceId = dataStore.getOrCreateDeviceId(), verified = false, reportCount = 0)
                 ref.set(FirestoreMappers.cargoToCreateMap(createdCargo, uid)).await()
                 notifyOwnerAboutImmediateTruckMatches(uid, createdCargo)
             }
@@ -817,7 +836,8 @@ class FirestoreMarketplaceRepository(
                 category = category,
                 reporterId = uid,
                 reason = reason,
-                notes = InputSanitizer.sanitizeMultiline(notes, 600)
+                notes = InputSanitizer.sanitizeMultiline(notes, 600),
+                deviceId = dataStore.getOrCreateDeviceId()
             )
             ref.set(FirestoreMappers.reportToCreateMap(report, uid)).await()
             if (alsoBlock) {

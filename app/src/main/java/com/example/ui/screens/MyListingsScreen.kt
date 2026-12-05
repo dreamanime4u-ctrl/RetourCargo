@@ -167,7 +167,7 @@ fun MyListingsScreen(
                     }
                 } else {
                     items(myTrucks, key = { it.id }) { truck ->
-                        val isTerminal = truck.status == ListingStatus.COMPLETED || truck.status == ListingStatus.CANCELLED
+                        val isTerminal = truck.status == ListingStatus.COMPLETED || truck.status == ListingStatus.CANCELLED || truck.status == ListingStatus.HIDDEN
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             TruckListingCard(
                                 listing = truck,
@@ -209,7 +209,7 @@ fun MyListingsScreen(
                     }
                 } else {
                     items(myCargo, key = { it.id }) { cargo ->
-                        val isTerminal = cargo.status == ListingStatus.COMPLETED || cargo.status == ListingStatus.CANCELLED
+                        val isTerminal = cargo.status == ListingStatus.COMPLETED || cargo.status == ListingStatus.CANCELLED || cargo.status == ListingStatus.HIDDEN
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             CargoRequestCard(
                                 request = cargo,

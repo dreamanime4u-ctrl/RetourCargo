@@ -98,6 +98,7 @@ object FrenchStrings : AppStrings {
     override val statusCompleted = "Terminée"
     override val statusExpired = "Expirée"
     override val statusCancelled = "Annulée"
+    override val statusHidden = "Masquée pour examen"
     override val callButton = "Appeler"
     override val whatsappButton = "WhatsApp"
     override val whatsappShortButton = "WhatsApp"
@@ -180,7 +181,6 @@ object FrenchStrings : AppStrings {
     override val phoneNumberLabel = "Téléphone marocain *"
     override val phonePlaceholder = "Ex : 0612345678 ou +212612345678"
     override val mandatoryContactHint = "Votre nom et numéro marocain sont requis pour l'appel direct et WhatsApp."
-    override val phoneVerificationOptionalNote = "La vérification SMS est optionnelle dans cette version ; votre numéro marocain suffit pour publier."
     override val publishTruckButton = "Publier l'offre camion"
     override val updateTruckButton = "Enregistrer les modifications"
     override val publishCargoButton = "Publier la demande de fret"
@@ -249,7 +249,6 @@ object FrenchStrings : AppStrings {
     override val googleSignInButton = "Lier avec Google"
     override val googleSignInInProgress = "Traitement en cours..."
     override val googleSignInFailedPrefix = "Échec de liaison :"
-    override val verifiedGoogleBadge = "Compte Google vérifié"
     override val guestSessionBadge = "Mode invité (accès libre)"
     override val guestSessionSubtitle = "Vous consultez et publiez librement sans compte. Liez Google en option pour sauvegarder vos annonces."
     override val linkGoogleAccountButton = "Lier un compte Google (optionnel)"
@@ -324,10 +323,10 @@ object FrenchStrings : AppStrings {
         CargoType.OTHER to "Autre marchandise"
     )
     override val reportReasonLabels = mapOf(
-        ReportReason.MISLEADING to "Informations inexactes ou trompeuses",
-        ReportReason.SPAM to "Doublon ou spam",
-        ReportReason.SUSPICIOUS_CONTACT to "Numéro ou comportement suspect",
-        ReportReason.INAPPROPRIATE to "Contenu inapproprié"
+        ReportReason.FAKE_NUMBER to "Faux numéro",
+        ReportReason.WRONG_INFO to "Informations incorrectes",
+        ReportReason.SCAM to "Arnaque",
+        ReportReason.OTHER to "Autre"
     )
 
     override fun cargoDescriptionExample(type: CargoType): String = when (type) {

@@ -7,6 +7,7 @@ import com.example.ui.localization.AppStrings
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
@@ -81,6 +82,10 @@ fun friendlyFirestoreErrorMessage(throwable: Throwable, strings: AppStrings): St
         return friendlyAuthErrorMessage(authDiag, strings, authDiag.operation)
     }
 
+    val functionsException = causes.filterIsInstance<FirebaseFunctionsException>().firstOrNull()
+    if (functionsException != null && !functionsException.message.isNullOrBlank()) {
+        return functionsException.message!!
+    }
     val firestoreException = causes.filterIsInstance<FirebaseFirestoreException>().firstOrNull()
     val rawMessage = firestoreException?.message ?: throwable.message ?: ""
     return when {

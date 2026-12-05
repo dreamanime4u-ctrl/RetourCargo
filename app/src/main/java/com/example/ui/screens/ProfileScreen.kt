@@ -38,7 +38,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -269,23 +269,17 @@ fun ProfileScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
-                                imageVector = if (activeUser.isAnonymous) {
-                                    Icons.Rounded.AccountCircle
-                                } else {
-                                    Icons.Rounded.VerifiedUser
-                                },
+                                imageVector = Icons.Rounded.AccountCircle,
                                 contentDescription = null,
-                                tint = if (activeUser.isAnonymous) {
-                                    MaterialTheme.colorScheme.secondary
-                                } else {
-                                    SuccessGreen
-                                }
+                                tint = MaterialTheme.colorScheme.secondary
                             )
                             Text(
                                 text = if (activeUser.isAnonymous) {
                                     strings.guestSessionBadge
+                                } else if (language == AppLanguage.ARABIC) {
+                                    "حساب مسجل"
                                 } else {
-                                    strings.verifiedGoogleBadge
+                                    "Signed-in account"
                                 },
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.primary,
@@ -307,18 +301,13 @@ fun ProfileScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            text = strings.phoneVerificationOptionalNote,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                         Secondary3DButton(
                             text = when {
                                 isLinkingGoogle -> strings.googleSignInInProgress
                                 !activeUser.isLoggedIn -> strings.googleSignInFallbackButton
                                 else -> strings.linkGoogleAccountButton
                             },
-                            icon = Icons.Rounded.VerifiedUser,
+                            icon = Icons.Rounded.AccountCircle,
                             enabled = !isLinkingGoogle,
                             minHeight = 50.dp,
                             onClick = {
