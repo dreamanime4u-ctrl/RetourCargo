@@ -42,6 +42,12 @@ service cloud.firestore {
         request.auth.token.phone_number == phone;
     }
 
+    // Keep this backend switch aligned with AppFeatureFlags.REQUIRE_PHONE_VERIFICATION.
+    // Set true here when the app's feature flag is re-enabled.
+    function requiresPhoneVerification() {
+      return false;
+    }
+
     function isValidTimestamp(ts) {
       return ts is timestamp && ts <= request.time;
     }
@@ -217,7 +223,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().status == existing().status &&
         incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'fcmToken', 'updatedAt']) &&
-        (!incoming().diff(existing()).affectedKeys().hasAny(['phoneNumber']) || isVerifiedPhoneForListing(incoming().phoneNumber));
+        (!incoming().diff(existing()).affectedKeys().hasAny(['phoneNumber']) || (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)));
 
       allow delete: if isOwner(userId) && isValidId(userId);
 
@@ -286,14 +292,14 @@ service cloud.firestore {
         incoming().keys().hasOnly(['ownerId', 'departureCity', 'destinationCity', 'travelDateIso', 'truckType', 'availableCapacityTons', 'acceptedCargoTypes', 'availableSpaceDescription', 'askingPriceMad', 'priceNegotiable', 'additionalInfoAr', 'additionalInfoFr', 'customAcceptedCargoType', 'departureTime', 'driverName', 'companyName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
         isValidTruckListing(incoming()) &&
         isValidMoroccanPhone(incoming().phoneNumber) &&
-        isVerifiedPhoneForListing(incoming().phoneNumber) &&
+        (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)) &&
         isAccountNotSuspended();
 
       allow update: if isSignedIn() &&
         isValidId(listingId) &&
         isValidTruckListing(incoming()) &&
         (incoming().phoneNumber == existing().phoneNumber || isValidMoroccanPhone(incoming().phoneNumber)) &&
-        isVerifiedPhoneForListing(incoming().phoneNumber) &&
+        (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)) &&
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         existing().ownerId == request.auth.uid &&
@@ -325,14 +331,14 @@ service cloud.firestore {
         incoming().keys().hasOnly(['ownerId', 'pickupCity', 'destinationCity', 'cargoType', 'cargoDescriptionAr', 'cargoDescriptionFr', 'weightValue', 'weightUnit', 'dimensionsOrVolume', 'preferredPickupDateIso', 'preferredDeliveryDateIso', 'budgetMad', 'priceNegotiable', 'ownerName', 'companyName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
         isValidCargoRequest(incoming()) &&
         isValidMoroccanPhone(incoming().phoneNumber) &&
-        isVerifiedPhoneForListing(incoming().phoneNumber) &&
+        (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)) &&
         isAccountNotSuspended();
 
       allow update: if isSignedIn() &&
         isValidId(requestId) &&
         isValidCargoRequest(incoming()) &&
         (incoming().phoneNumber == existing().phoneNumber || isValidMoroccanPhone(incoming().phoneNumber)) &&
-        isVerifiedPhoneForListing(incoming().phoneNumber) &&
+        (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)) &&
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         existing().ownerId == request.auth.uid &&
@@ -556,7 +562,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().status == existing().status &&
         incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'fcmToken', 'updatedAt']) &&
-        (!incoming().diff(existing()).affectedKeys().hasAny(['phoneNumber']) || isVerifiedPhoneForListing(incoming().phoneNumber));
+        (!incoming().diff(existing()).affectedKeys().hasAny(['phoneNumber']) || (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)));
 
       allow delete: if isOwner(userId) && isValidId(userId);
 
@@ -625,14 +631,14 @@ service cloud.firestore {
         incoming().keys().hasOnly(['ownerId', 'departureCity', 'destinationCity', 'travelDateIso', 'truckType', 'availableCapacityTons', 'acceptedCargoTypes', 'availableSpaceDescription', 'askingPriceMad', 'priceNegotiable', 'additionalInfoAr', 'additionalInfoFr', 'driverName', 'companyName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
         isValidTruckListing(incoming()) &&
         isValidMoroccanPhone(incoming().phoneNumber) &&
-        isVerifiedPhoneForListing(incoming().phoneNumber) &&
+        (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)) &&
         isAccountNotSuspended();
 
       allow update: if isSignedIn() &&
         isValidId(listingId) &&
         isValidTruckListing(incoming()) &&
         (incoming().phoneNumber == existing().phoneNumber || isValidMoroccanPhone(incoming().phoneNumber)) &&
-        isVerifiedPhoneForListing(incoming().phoneNumber) &&
+        (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)) &&
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         existing().ownerId == request.auth.uid &&
@@ -664,14 +670,14 @@ service cloud.firestore {
         incoming().keys().hasOnly(['ownerId', 'pickupCity', 'destinationCity', 'cargoType', 'cargoDescriptionAr', 'cargoDescriptionFr', 'weightValue', 'weightUnit', 'dimensionsOrVolume', 'preferredPickupDateIso', 'preferredDeliveryDateIso', 'budgetMad', 'priceNegotiable', 'ownerName', 'companyName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
         isValidCargoRequest(incoming()) &&
         isValidMoroccanPhone(incoming().phoneNumber) &&
-        isVerifiedPhoneForListing(incoming().phoneNumber) &&
+        (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)) &&
         isAccountNotSuspended();
 
       allow update: if isSignedIn() &&
         isValidId(requestId) &&
         isValidCargoRequest(incoming()) &&
         (incoming().phoneNumber == existing().phoneNumber || isValidMoroccanPhone(incoming().phoneNumber)) &&
-        isVerifiedPhoneForListing(incoming().phoneNumber) &&
+        (!requiresPhoneVerification() || isVerifiedPhoneForListing(incoming().phoneNumber)) &&
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         existing().ownerId == request.auth.uid &&
