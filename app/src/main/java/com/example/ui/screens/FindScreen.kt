@@ -33,9 +33,6 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -447,7 +444,7 @@ fun FindScreen(
                                 Tactile3DChip(
                                     text = strings.includeReverseReturnLabel,
                                     selected = filter.includeReverseReturn,
-                                    accentOrange = false,
+                                    accentOrange = true,
                                     onClick = onToggleReverseReturn,
                                     modifier = Modifier.testTag("filter_reverse_return")
                                 )
@@ -455,7 +452,7 @@ fun FindScreen(
                                     text = strings.favoritesOnlyLabel,
                                     selected = filter.favoritesOnly,
                                     leadingIcon = Icons.Rounded.Bookmark,
-                                    accentOrange = true,
+                                    accentOrange = false,
                                     onClick = onToggleFavoritesOnly,
                                     modifier = Modifier.testTag("filter_favorites_only")
                                 )
@@ -698,7 +695,6 @@ fun FindScreen(
                     }
                 }
                 is UiState.Success -> {
-                    val resultCount = if (filter.mode == SearchMode.TRUCKS) filteredTrucks.size else filteredCargo.size
                     item {
                         Text(
                             text = "${strings.resultsCountFormat} ${if (filter.mode == SearchMode.TRUCKS) filteredTrucks.size else filteredCargo.size}",
