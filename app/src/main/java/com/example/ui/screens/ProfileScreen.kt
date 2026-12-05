@@ -38,7 +38,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -307,7 +307,7 @@ fun ProfileScreen(
                                 !activeUser.isLoggedIn -> strings.googleSignInFallbackButton
                                 else -> strings.linkGoogleAccountButton
                             },
-                            icon = Icons.Rounded.VerifiedUser,
+                            icon = Icons.Rounded.AccountCircle,
                             enabled = !isLinkingGoogle,
                             minHeight = 50.dp,
                             onClick = {
