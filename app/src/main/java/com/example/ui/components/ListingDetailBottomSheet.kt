@@ -236,10 +236,14 @@ fun TruckDetailBottomSheet(
                 strings.contactLabel,
                 listOfNotNull(listing.driverName, listing.companyName).joinToString(" • ")
             )
-            DetailInfoRow(
-                Icons.Rounded.Phone,
-                strings.directPhoneLabel,
-                listing.phoneNumber
+            Text(
+                text = if (language == AppLanguage.ARABIC) {
+                    "بيانات الاتصال مقدّمة من صاحب الإعلان."
+                } else {
+                    "Contact details are provided by the poster."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             DetailInfoRow(Icons.Rounded.Schedule, strings.publishedOnLabel, formatTimestampDate(listing.createdAtMillis, language))
 
@@ -558,10 +562,14 @@ fun CargoDetailBottomSheet(
                 strings.contactLabel,
                 listOfNotNull(request.ownerName, request.companyName).joinToString(" • ")
             )
-            DetailInfoRow(
-                Icons.Rounded.Phone,
-                strings.directPhoneLabel,
-                request.phoneNumber
+            Text(
+                text = if (language == AppLanguage.ARABIC) {
+                    "بيانات الاتصال مقدّمة من صاحب الإعلان."
+                } else {
+                    "Contact details are provided by the poster."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             DetailInfoRow(Icons.Rounded.Schedule, strings.publishedOnLabel, formatTimestampDate(request.createdAtMillis, language))
 
