@@ -90,7 +90,6 @@ import com.example.ui.viewmodel.ListingsBundle
 import com.example.ads.AdMobBannerCard
 import com.example.data.model.ListingCategory
 import com.example.ui.components.AuthSessionErrorBanner
-import com.example.ui.components.DemoListingsBannerWithToggle
 import com.example.ui.components.LoadMoreFooterButton
 import com.example.ui.components.OfflineStatusBanner
 import com.example.ui.components.SyncErrorBanner
@@ -333,9 +332,10 @@ fun FindScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Column(
+                                Row(
                                     modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     CityDropdownField(
                                         label = strings.departureCityLabel,
@@ -343,6 +343,7 @@ fun FindScreen(
                                         cities = availableCities,
                                         placeholder = strings.selectCityHint,
                                         language = language,
+                                        compact = true,
                                         dropdownTitle = strings.chooseDepartureCityTitle,
                                         searchPlaceholder = strings.cityDropdownSearchPlaceholder,
                                         emptySearchText = strings.noCitiesFoundText,
@@ -365,7 +366,8 @@ fun FindScreen(
                                             if (filter.destinationCity != null && !sameAsDest) {
                                                 routeValidationAttempted = false
                                             }
-                                        }
+                                        },
+                                        modifier = Modifier.weight(1f)
                                     )
                                     CityDropdownField(
                                         label = strings.destinationCityLabel,
@@ -373,6 +375,7 @@ fun FindScreen(
                                         cities = destinationOptions,
                                         placeholder = strings.selectCityHint,
                                         language = language,
+                                        compact = true,
                                         dropdownTitle = strings.chooseDestinationCityTitle,
                                         searchPlaceholder = strings.cityDropdownSearchPlaceholder,
                                         emptySearchText = strings.noCitiesFoundText,
@@ -394,7 +397,8 @@ fun FindScreen(
                                             if (filter.departureCity != null) {
                                                 routeValidationAttempted = false
                                             }
-                                        }
+                                        },
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                                 Tactile3DIconButton(
@@ -787,15 +791,6 @@ fun FindScreen(
                                 }
                             }
                         }
-                    }
-
-                    item {
-                        DemoListingsBannerWithToggle(
-                            bannerText = strings.sampleDataBanner,
-                            toggleLabel = strings.demoPreviewToggleLabel,
-                            showDemoListings = showDemoListings,
-                            onToggle = onToggleDemoListings
-                        )
                     }
 
                     item {

@@ -114,7 +114,6 @@ import com.example.ui.components.LoadingStateView
 import com.example.ui.components.OfferTruckHeroArt
 import com.example.ui.components.PriceTag
 import com.example.ui.components.RetourCargoCurvedEmblem
-import com.example.ui.components.SampleDataDisclaimerBanner
 import com.example.ui.components.SearchTruckHeroArt
 import com.example.ui.components.Tactile3DIconButton
 import com.example.ui.components.TactileSecondaryButton
@@ -154,7 +153,6 @@ import com.example.ui.viewmodel.ListingsBundle
 import com.example.ads.AdMobBannerCard
 import com.example.data.model.ListingCategory
 import com.example.ui.components.AuthSessionErrorBanner
-import com.example.ui.components.DemoListingsBannerWithToggle
 import com.example.ui.components.OfflineStatusBanner
 import com.example.ui.components.SyncErrorBanner
 
@@ -390,107 +388,66 @@ fun HomeScreen(
                         }
                     }
 
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val stackCities = maxWidth < 285.dp
-                        if (stackCities) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                CityDropdownField(
-                                    label = strings.departureCityLabel,
-                                    selectedCity = departureCity,
-                                    cities = availableCities,
-                                    placeholder = strings.selectCityHint,
-                                    language = language,
-                                    dropdownTitle = strings.chooseDepartureCityTitle,
-                                    searchPlaceholder = strings.cityDropdownSearchPlaceholder,
-                                    emptySearchText = strings.noCitiesFoundText,
-                                    leadingIconTint = NavyPrimary,
-                                    compact = true,
-                                    isError = routeValidationAttempted && departureCity == null,
-                                    testTag = "home_departure_city_field",
-                                    onCitySelected = onDeparturePicked
-                                )
-                                CityDropdownField(
-                                    label = strings.destinationCityLabel,
-                                    selectedCity = destinationCity,
-                                    cities = destinationOptions,
-                                    placeholder = strings.selectCityHint,
-                                    language = language,
-                                    dropdownTitle = strings.chooseDestinationCityTitle,
-                                    searchPlaceholder = strings.cityDropdownSearchPlaceholder,
-                                    emptySearchText = strings.noCitiesFoundText,
-                                    leadingIconTint = OrangeAccent,
-                                    compact = true,
-                                    isError = (routeValidationAttempted || destinationResetWarning) && destinationCity == null,
-                                    testTag = "home_destination_city_field",
-                                    onCitySelected = onDestinationPicked
-                                )
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                CityDropdownField(
-                                    label = strings.departureCityLabel,
-                                    selectedCity = departureCity,
-                                    cities = availableCities,
-                                    placeholder = strings.selectCityHint,
-                                    language = language,
-                                    dropdownTitle = strings.chooseDepartureCityTitle,
-                                    searchPlaceholder = strings.cityDropdownSearchPlaceholder,
-                                    emptySearchText = strings.noCitiesFoundText,
-                                    leadingIconTint = NavyPrimary,
-                                    compact = true,
-                                    isError = routeValidationAttempted && departureCity == null,
-                                    testTag = "home_departure_city_field",
-                                    onCitySelected = onDeparturePicked,
-                                    modifier = Modifier.weight(1f)
-                                )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        CityDropdownField(
+                            label = strings.departureCityLabel,
+                            selectedCity = departureCity,
+                            cities = availableCities,
+                            placeholder = strings.selectCityHint,
+                            language = language,
+                            dropdownTitle = strings.chooseDepartureCityTitle,
+                            searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                            emptySearchText = strings.noCitiesFoundText,
+                            leadingIconTint = NavyPrimary,
+                            compact = true,
+                            isError = routeValidationAttempted && departureCity == null,
+                            testTag = "home_departure_city_field",
+                            onCitySelected = onDeparturePicked,
+                            modifier = Modifier.weight(1f)
+                        )
 
-                                IconButton(
-                                    onClick = {
-                                        val temp = departureCity
-                                        departureCity = destinationCity
-                                        destinationCity = temp
-                                        destinationResetWarning = false
-                                        swapCount += 1
-                                    },
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("home_swap_cities_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.SwapHoriz,
-                                        contentDescription = strings.swapCitiesDesc,
-                                        tint = OrangeAccent,
-                                        modifier = Modifier
-                                            .size(26.dp)
-                                            .rotate(swapRotation)
-                                    )
-                                }
-
-                                CityDropdownField(
-                                    label = strings.destinationCityLabel,
-                                    selectedCity = destinationCity,
-                                    cities = destinationOptions,
-                                    placeholder = strings.selectCityHint,
-                                    language = language,
-                                    dropdownTitle = strings.chooseDestinationCityTitle,
-                                    searchPlaceholder = strings.cityDropdownSearchPlaceholder,
-                                    emptySearchText = strings.noCitiesFoundText,
-                                    leadingIconTint = OrangeAccent,
-                                    compact = true,
-                                    isError = (routeValidationAttempted || destinationResetWarning) && destinationCity == null,
-                                    testTag = "home_destination_city_field",
-                                    onCitySelected = onDestinationPicked,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                        IconButton(
+                            onClick = {
+                                val temp = departureCity
+                                departureCity = destinationCity
+                                destinationCity = temp
+                                destinationResetWarning = false
+                                swapCount += 1
+                            },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("home_swap_cities_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SwapHoriz,
+                                contentDescription = strings.swapCitiesDesc,
+                                tint = OrangeAccent,
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .rotate(swapRotation)
+                            )
                         }
+
+                        CityDropdownField(
+                            label = strings.destinationCityLabel,
+                            selectedCity = destinationCity,
+                            cities = destinationOptions,
+                            placeholder = strings.selectCityHint,
+                            language = language,
+                            dropdownTitle = strings.chooseDestinationCityTitle,
+                            searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                            emptySearchText = strings.noCitiesFoundText,
+                            leadingIconTint = OrangeAccent,
+                            compact = true,
+                            isError = (routeValidationAttempted || destinationResetWarning) && destinationCity == null,
+                            testTag = "home_destination_city_field",
+                            onCitySelected = onDestinationPicked,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
 
                     val routeMessage = when {
@@ -721,17 +678,6 @@ fun HomeScreen(
                             )
                         }
                     }
-                }
-
-                // Demo Preview Toggle & Disclaimer
-                item {
-                    DemoListingsBannerWithToggle(
-                        bannerText = strings.sampleDataBanner,
-                        toggleLabel = strings.demoPreviewToggleLabel,
-                        showDemoListings = showDemoListings,
-                        onToggle = onToggleDemoListings,
-                        modifier = Modifier.padding(horizontal = 14.dp)
-                    )
                 }
 
                 item {
@@ -1038,7 +984,7 @@ private fun Hero3DActionCard(
         contentColor = Color.White,
         cornerRadius = 20.dp,
         restingElevation = 8.dp,
-        minHeight = 146.dp,
+        minHeight = 124.dp,
         topHighlightAlpha = 0.45f,
         borderColor = Color.White.copy(alpha = 0.28f),
         modifier = modifier.testTag(testTag)
@@ -1046,9 +992,9 @@ private fun Hero3DActionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             art()
 
