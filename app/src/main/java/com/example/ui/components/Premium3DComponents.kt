@@ -414,7 +414,7 @@ fun WhatsApp3DButton(
     enabled: Boolean = true,
     minHeight: Dp = 48.dp,
     cornerRadius: Dp = 13.dp,
-    contentPadding: PaddingValues(horizontal = 11.dp, vertical = 8.dp)
+    contentPadding: PaddingValues = PaddingValues(horizontal = 11.dp, vertical = 8.dp)
 ) {
     Tactile3DButtonBase(
         onClick = onClick,
