@@ -330,77 +330,40 @@ fun FindScreen(
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    CityDropdownField(
-                                        label = strings.departureCityLabel,
-                                        selectedCity = filter.departureCity,
-                                        cities = availableCities,
-                                        placeholder = strings.selectCityHint,
-                                        language = language,
-                                        compact = true,
-                                        dropdownTitle = strings.chooseDepartureCityTitle,
-                                        searchPlaceholder = strings.cityDropdownSearchPlaceholder,
-                                        emptySearchText = strings.noCitiesFoundText,
-                                        errorText = if (routeValidationAttempted && filter.departureCity == null) {
-                                            strings.errRequiredDeparture
-                                        } else {
-                                            null
-                                        },
-                                        allowClear = true,
-                                        clearLabel = strings.clearCitySelection,
-                                        onClear = {
-                                            destinationResetWarning = false
-                                            onDepartureChange(null)
-                                        },
-                                        testTag = "find_departure_city",
-                                        onCitySelected = { chosen ->
-                                            val sameAsDest = MoroccanCitiesData.isSameCity(chosen, filter.destinationCity)
-                                            onDepartureChange(chosen)
-                                            destinationResetWarning = sameAsDest
-                                            if (filter.destinationCity != null && !sameAsDest) {
-                                                routeValidationAttempted = false
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    CityDropdownField(
-                                        label = strings.destinationCityLabel,
-                                        selectedCity = filter.destinationCity,
-                                        cities = destinationOptions,
-                                        placeholder = strings.selectCityHint,
-                                        language = language,
-                                        compact = true,
-                                        dropdownTitle = strings.chooseDestinationCityTitle,
-                                        searchPlaceholder = strings.cityDropdownSearchPlaceholder,
-                                        emptySearchText = strings.noCitiesFoundText,
-                                        errorText = when {
-                                            destinationResetWarning && filter.destinationCity == null -> strings.destinationResetNotice
-                                            routeValidationAttempted && filter.destinationCity == null -> strings.errRequiredDestination
-                                            else -> null
-                                        },
-                                        allowClear = true,
-                                        clearLabel = strings.clearCitySelection,
-                                        onClear = {
-                                            destinationResetWarning = false
-                                            onDestinationChange(null)
-                                        },
-                                        testTag = "find_destination_city",
-                                        onCitySelected = { chosen ->
-                                            destinationResetWarning = false
-                                            onDestinationChange(chosen)
-                                            if (filter.departureCity != null) {
-                                                routeValidationAttempted = false
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                                CityDropdownField(
+                                    label = strings.departureCityLabel,
+                                    selectedCity = filter.departureCity,
+                                    cities = availableCities,
+                                    placeholder = strings.selectCityHint,
+                                    language = language,
+                                    compact = true,
+                                    dropdownTitle = strings.chooseDepartureCityTitle,
+                                    searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                                    emptySearchText = strings.noCitiesFoundText,
+                                    errorText = if (routeValidationAttempted && filter.departureCity == null) {
+                                        strings.errRequiredDeparture
+                                    } else {
+                                        null
+                                    },
+                                    allowClear = true,
+                                    clearLabel = strings.clearCitySelection,
+                                    onClear = {
+                                        destinationResetWarning = false
+                                        onDepartureChange(null)
+                                    },
+                                    testTag = "find_departure_city",
+                                    onCitySelected = { chosen ->
+                                        val sameAsDest = MoroccanCitiesData.isSameCity(chosen, filter.destinationCity)
+                                        onDepartureChange(chosen)
+                                        destinationResetWarning = sameAsDest
+                                        if (filter.destinationCity != null && !sameAsDest) {
+                                            routeValidationAttempted = false
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
                                 Tactile3DIconButton(
                                     onClick = {
                                         swapCount += 1
@@ -413,9 +376,40 @@ fun FindScreen(
                                     shadowColor = OrangeShadowTint,
                                     iconTint = Color.White,
                                     borderColor = Color.White.copy(alpha = 0.25f),
-                                    size = 48.dp,
+                                    size = 42.dp,
                                     iconModifier = Modifier.rotate(swapRotation),
                                     modifier = Modifier.testTag("find_swap_cities_button")
+                                )
+                                CityDropdownField(
+                                    label = strings.destinationCityLabel,
+                                    selectedCity = filter.destinationCity,
+                                    cities = destinationOptions,
+                                    placeholder = strings.selectCityHint,
+                                    language = language,
+                                    compact = true,
+                                    dropdownTitle = strings.chooseDestinationCityTitle,
+                                    searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                                    emptySearchText = strings.noCitiesFoundText,
+                                    errorText = when {
+                                        destinationResetWarning && filter.destinationCity == null -> strings.destinationResetNotice
+                                        routeValidationAttempted && filter.destinationCity == null -> strings.errRequiredDestination
+                                        else -> null
+                                    },
+                                    allowClear = true,
+                                    clearLabel = strings.clearCitySelection,
+                                    onClear = {
+                                        destinationResetWarning = false
+                                        onDestinationChange(null)
+                                    },
+                                    testTag = "find_destination_city",
+                                    onCitySelected = { chosen ->
+                                        destinationResetWarning = false
+                                        onDestinationChange(chosen)
+                                        if (filter.departureCity != null) {
+                                            routeValidationAttempted = false
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
 
