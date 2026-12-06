@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,11 +13,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -86,6 +89,7 @@ fun MyListingsScreen(
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableStateOf(MyListingsTab.TRUCKS) }
+    var selectedStatus by remember { mutableStateOf(ListingStatus.ACTIVE) }
     var pendingDelete by remember { mutableStateOf<DeleteTarget?>(null) }
 
     Column(
@@ -150,13 +154,35 @@ fun MyListingsScreen(
             }
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            ListingStatus.entries.forEach { status ->
+                Tactile3DChip(
+                    text = strings.statusName(status),
+                    selected = selectedStatus == status,
+                    accentOrange = status == ListingStatus.ACTIVE,
+                    onClick = { selectedStatus = status },
+                    modifier = Modifier.testTag("my_listings_status_${status.key}")
+                )
+            }
+        }
+
+        AnimatedContent(
+            targetState = selectedStatus,
+            label = "my_listings_status_transition"
+        ) { visibleStatus ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
             if (selectedTab == MyListingsTab.TRUCKS) {
-                if (myTrucks.isEmpty()) {
+                if (myTrucks.none { it.status == visibleStatus }) {
                     item {
                         EmptyStateView(
                             title = strings.emptyMyListingsTitle,
@@ -166,8 +192,8 @@ fun MyListingsScreen(
                         )
                     }
                 } else {
-                    items(myTrucks, key = { it.id }) { truck ->
-                        val isTerminal = truck.status == ListingStatus.COMPLETED || truck.status == ListingStatus.CANCELLED
+                    items(myTrucks.filter { it.status == visibleStatus }, key = { it.id }) { truck ->
+                        val isTerminal = truck.status == ListingStatus.COMPLETED || truck.status == ListingStatus.CANCELLED || truck.status == ListingStatus.EXPIRED
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             TruckListingCard(
                                 listing = truck,
@@ -198,7 +224,7 @@ fun MyListingsScreen(
                     }
                 }
             } else {
-                if (myCargo.isEmpty()) {
+                if (myCargo.none { it.status == visibleStatus }) {
                     item {
                         EmptyStateView(
                             title = strings.emptyMyListingsTitle,
@@ -208,8 +234,8 @@ fun MyListingsScreen(
                         )
                     }
                 } else {
-                    items(myCargo, key = { it.id }) { cargo ->
-                        val isTerminal = cargo.status == ListingStatus.COMPLETED || cargo.status == ListingStatus.CANCELLED
+                    items(myCargo.filter { it.status == visibleStatus }, key = { it.id }) { cargo ->
+                        val isTerminal = cargo.status == ListingStatus.COMPLETED || cargo.status == ListingStatus.CANCELLED || cargo.status == ListingStatus.EXPIRED
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             CargoRequestCard(
                                 request = cargo,
@@ -240,6 +266,7 @@ fun MyListingsScreen(
                     }
                 }
             }
+        }
         }
     }
 
