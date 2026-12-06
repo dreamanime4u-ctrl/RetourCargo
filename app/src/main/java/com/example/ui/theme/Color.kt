@@ -3,16 +3,16 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // RetourCargo Official Brand Palette
-val NavyPrimary = Color(0xFF294765)
-val NavyPrimaryDark = Color(0xFF1D354D)
-val NavyPrimaryLight = Color(0xFF496A88)
-val NavyContainer = Color(0xFFE3ECF8)
-val OnNavyContainer = Color(0xFF0A1F3C)
+val NavyPrimary = Color(0xFF167CA4)
+val NavyPrimaryDark = Color(0xFF0E5978)
+val NavyPrimaryLight = Color(0xFF55B7DE)
+val NavyContainer = Color(0xFFDDF3FC)
+val OnNavyContainer = Color(0xFF0B3E53)
 
-val OrangeAccent = Color(0xFFA85E27)
-val OrangeAccentDark = Color(0xFF8F4F22)
-val OrangeContainer = Color(0xFFFFF1E0)
-val OnOrangeContainer = Color(0xFF5A2D00)
+val OrangeAccent = Color(0xFFA56742)
+val OrangeAccentDark = Color(0xFF855233)
+val OrangeContainer = Color(0xFFFFF3E9)
+val OnOrangeContainer = Color(0xFF512F1A)
 
 val SuccessGreen = Color(0xFF20A464)
 val SuccessGreenContainer = Color(0xFFE6F7EE)
@@ -40,17 +40,17 @@ val NavyPrimaryNight = Color(0xFF8FB8F6)
 val OrangeAccentNight = Color(0xFFFFAA4C)
 
 // 3D Tactile Surface Stops & Shadows
-val OrangeGradientTop = Color(0xFFB87543)
-val OrangeGradientMid = Color(0xFFA85E27)
-val OrangeGradientBottom = Color(0xFF914E25)
+val OrangeGradientTop = Color(0xFFA56742)
+val OrangeGradientMid = Color(0xFF985F3C)
+val OrangeGradientBottom = Color(0xFF835033)
 val OrangeBevelDark = Color(0xFF75401F)
 val OrangeShadowTint = Color(0xFF704326)
 
-val NavyGradientTop = Color(0xFF496887)
-val NavyGradientMid = Color(0xFF355574)
-val NavyGradientBottom = Color(0xFF294765)
-val NavyBevelDark = Color(0xFF1D354D)
-val NavyShadowTint = Color(0xFF263D58)
+val NavyGradientTop = Color(0xFF247FA5)
+val NavyGradientMid = Color(0xFF1C7195)
+val NavyGradientBottom = Color(0xFF155F7F)
+val NavyBevelDark = Color(0xFF0E5978)
+val NavyShadowTint = Color(0xFF164E68)
 
 val GreenGradientTop = Color(0xFF2DBF76)
 val GreenGradientMid = Color(0xFF20A464)
