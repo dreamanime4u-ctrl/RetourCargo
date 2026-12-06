@@ -424,62 +424,33 @@ fun PublishScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CityDropdownField(
-                                label = if (mode == PublishMode.DRIVER_TRUCK) strings.currentCityLabel else strings.pickupCityLabel,
-                                selectedCity = departureCity,
-                                cities = availableCities,
-                                placeholder = strings.selectCityHint,
-                                language = language,
-                                compact = true,
-                                dropdownTitle = if (mode == PublishMode.DRIVER_TRUCK) strings.chooseDepartureCityTitle else strings.pickupCityLabel,
-                                searchPlaceholder = strings.cityDropdownSearchPlaceholder,
-                                emptySearchText = strings.noCitiesFoundText,
-                                errorText = strings.validationMessage(errors["departure"]),
-                                testTag = "publish_departure_city",
-                                onCitySelected = { chosen ->
-                                    val sameAsDest = MoroccanCitiesData.isSameCity(chosen, destinationCity)
-                                    departureCity = chosen
-                                    if (sameAsDest) {
-                                        destinationCity = null
-                                        destinationResetWarning = true
-                                    } else {
-                                        destinationResetWarning = false
-                                    }
-                                    errors = errors - "departure"
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            CityDropdownField(
-                                label = strings.destinationCityLabel,
-                                selectedCity = destinationCity,
-                                cities = destinationOptions,
-                                placeholder = strings.selectCityHint,
-                                language = language,
-                                compact = true,
-                                dropdownTitle = strings.chooseDestinationCityTitle,
-                                searchPlaceholder = strings.cityDropdownSearchPlaceholder,
-                                emptySearchText = strings.noCitiesFoundText,
-                                errorText = if (destinationResetWarning && destinationCity == null) {
-                                    strings.destinationResetNotice
+                        CityDropdownField(
+                            label = if (mode == PublishMode.DRIVER_TRUCK) strings.currentCityLabel else strings.pickupCityLabel,
+                            selectedCity = departureCity,
+                            cities = availableCities,
+                            placeholder = strings.selectCityHint,
+                            language = language,
+                            compact = true,
+                            dropdownTitle = if (mode == PublishMode.DRIVER_TRUCK) strings.chooseDepartureCityTitle else strings.pickupCityLabel,
+                            searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                            emptySearchText = strings.noCitiesFoundText,
+                            errorText = strings.validationMessage(errors["departure"]),
+                            testTag = "publish_departure_city",
+                            onCitySelected = { chosen ->
+                                val sameAsDest = MoroccanCitiesData.isSameCity(chosen, destinationCity)
+                                departureCity = chosen
+                                if (sameAsDest) {
+                                    destinationCity = null
+                                    destinationResetWarning = true
                                 } else {
-                                    strings.validationMessage(errors["destination"])
-                                },
-                                testTag = "publish_destination_city",
-                                onCitySelected = { chosen ->
-                                    destinationCity = chosen
                                     destinationResetWarning = false
-                                    errors = errors - "destination"
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                                }
+                                errors = errors - "departure"
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
                         Tactile3DIconButton(
                             onClick = {
                                 val temp = departureCity
@@ -493,8 +464,31 @@ fun PublishScreen(
                             shadowColor = OrangeShadowTint,
                             iconTint = Color.White,
                             borderColor = Color.White.copy(alpha = 0.25f),
-                            size = 48.dp,
+                            size = 42.dp,
                             modifier = Modifier.testTag("publish_swap_cities_button")
+                        )
+                        CityDropdownField(
+                            label = strings.destinationCityLabel,
+                            selectedCity = destinationCity,
+                            cities = destinationOptions,
+                            placeholder = strings.selectCityHint,
+                            language = language,
+                            compact = true,
+                            dropdownTitle = strings.chooseDestinationCityTitle,
+                            searchPlaceholder = strings.cityDropdownSearchPlaceholder,
+                            emptySearchText = strings.noCitiesFoundText,
+                            errorText = if (destinationResetWarning && destinationCity == null) {
+                                strings.destinationResetNotice
+                            } else {
+                                strings.validationMessage(errors["destination"])
+                            },
+                            testTag = "publish_destination_city",
+                            onCitySelected = { chosen ->
+                                destinationCity = chosen
+                                destinationResetWarning = false
+                                errors = errors - "destination"
+                            },
+                            modifier = Modifier.weight(1f)
                         )
                     }
 
