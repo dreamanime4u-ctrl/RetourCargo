@@ -183,7 +183,7 @@ fun CityDropdownField(
     val minHeight = if (compact) 64.dp else 66.dp
 
     val fieldWidthDp = with(density) { fieldWidthPx.toDp() }
-    val popupWidth = if (fieldWidthDp >= 308.dp) fieldWidthDp else 308.dp
+    val popupWidth = (fieldWidthDp * 0.90f).coerceAtLeast(260.dp)
 
     Column(modifier = modifier) {
         Box(
@@ -600,7 +600,7 @@ fun CityDropdownField(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f, fill = false)
-                                            .heightIn(max = 228.dp)
+                                            .heightIn(max = 320.dp)
                                     ) {
                                         items(filteredCities, key = { it.id }) { city ->
                                             val isSelected = selectedCity?.id == city.id
@@ -647,7 +647,8 @@ fun CityDropdownField(
                                                             MaterialTheme.colorScheme.onSurface
                                                         },
                                                         maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
+                                                        textAlign = TextAlign.End,
+overflow = TextOverflow.Ellipsis
                                                     )
                                                     val region = city.regionName(language)
                                                     if (region.isNotBlank()) {
@@ -656,7 +657,8 @@ fun CityDropdownField(
                                                             style = MaterialTheme.typography.labelSmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                             maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
+                                                            textAlign = TextAlign.End,
+overflow = TextOverflow.Ellipsis
                                                         )
                                                     }
                                                 }
