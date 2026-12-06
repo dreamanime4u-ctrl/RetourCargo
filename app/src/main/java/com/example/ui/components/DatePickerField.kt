@@ -648,7 +648,7 @@ fun CityDropdownField(
                                                         },
                                                         maxLines = 1,
                                                         textAlign = TextAlign.End,
-overflow = TextOverflow.Ellipsis
+                                                        overflow = TextOverflow.Ellipsis
                                                     )
                                                     val region = city.regionName(language)
                                                     if (region.isNotBlank()) {
@@ -658,7 +658,7 @@ overflow = TextOverflow.Ellipsis
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                             maxLines = 1,
                                                             textAlign = TextAlign.End,
-overflow = TextOverflow.Ellipsis
+                                                            overflow = TextOverflow.Ellipsis
                                                         )
                                                     }
                                                 }
