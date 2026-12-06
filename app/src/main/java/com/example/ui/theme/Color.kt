@@ -37,7 +37,7 @@ val DarkSurface = Color(0xFF112038)
 val DarkSurfaceVariant = Color(0xFF1A2E4D)
 val DarkOutline = Color(0xFF2E4466)
 val NavyPrimaryNight = Color(0xFF8FB8F6)
-val OrangeAccentNight = Color(0xFFFFAA4C)
+val OrangeAccentNight = Color(0xFFE6A16A)
 
 // 3D Tactile Surface Stops & Shadows
 val OrangeGradientTop = Color(0xFFA56742)
