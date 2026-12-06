@@ -1,10 +1,11 @@
 
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore, type Query } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, getFirestore, type Query, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import * as logger from "firebase-functions/logger";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 initializeApp();
@@ -345,3 +346,91 @@ export const adminResolveReport = onCall(async (request) => {
   });
   return { updated: true, reportId, status };
 });
+
+/**
+ * Moves active listings to EXPIRED after their advertised service date has passed.
+ * Truck listings expire after travelDateIso; cargo requests expire after
+ * preferredDeliveryDateIso. Documents remain in the owner's history.
+ */
+export const expirePastDueListings = onSchedule(
+  {
+    schedule: "15 0 * * *",
+    timeZone: "Africa/Casablanca",
+  },
+  async () => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Casablanca",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const dateParts = new Map(parts.map((part) => [part.type, part.value]));
+    const todayIso = `${dateParts.get("year")}-${dateParts.get("month")}-${dateParts.get("day")}`;
+
+    const expireCollection = async (
+      collectionName: "truck_listings" | "cargo_requests",
+      dateField: "travelDateIso" | "preferredDeliveryDateIso"
+    ): Promise<number> => {
+      let cursor: QueryDocumentSnapshot | undefined;
+      let expiredCount = 0;
+      const pageSize = 400;
+
+      while (true) {
+        let query = db.collection(collectionName)
+          .where("status", "==", "active")
+          .orderBy(FieldPath.documentId())
+          .limit(pageSize);
+        if (cursor) query = query.startAfter(cursor);
+
+        const page = await query.get();
+        if (page.empty) break;
+
+        const batch = db.batch();
+        let pageExpired = 0;
+        for (const document of page.docs) {
+          const dueDate = document.get(dateField);
+          if (
+            typeof dueDate === "string" &&
+            /^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate) &&
+            dueDate < todayIso
+          ) {
+            batch.update(document.ref, {
+              status: "expired",
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+            pageExpired += 1;
+          }
+        }
+
+        if (pageExpired > 0) {
+          await batch.commit();
+          expiredCount += pageExpired;
+        }
+
+        cursor = page.docs[page.docs.length - 1];
+        if (page.size < pageSize) break;
+      }
+
+      logger.info("Past-due listings processed", {
+        collectionName,
+        dateField,
+        todayIso,
+        expiredCount,
+      });
+      return expiredCount;
+    };
+
+    const [expiredTrucks, expiredCargo] = await Promise.all([
+      expireCollection("truck_listings", "travelDateIso"),
+      expireCollection("cargo_requests", "preferredDeliveryDateIso"),
+    ]);
+
+    logger.info("Automatic listing expiry completed", {
+      todayIso,
+      expiredTrucks,
+      expiredCargo,
+      totalExpired: expiredTrucks + expiredCargo,
+    });
+  }
+);
+
