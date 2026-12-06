@@ -391,7 +391,7 @@ export const expirePastDueListings = onSchedule(
           const dueDate = document.get(dateField);
           if (
             typeof dueDate === "string" &&
-            /^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate) &&
+            /^\d{4}-\d{2}-\d{2}$/.test(dueDate) &&
             dueDate < todayIso
           ) {
             batch.update(document.ref, {
