@@ -89,9 +89,9 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
-        // Use the canonical Maven Central hostname for Robolectric's runtime Android SDK jars.
+        // Use Google's Maven Central mirror for Robolectric's runtime Android SDK jars.
         // This only changes test-time downloads; app dependencies and production behavior are unchanged.
-        it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+        it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         it.systemProperty("robolectric.dependency.repo.id", "central")
       }
     }
