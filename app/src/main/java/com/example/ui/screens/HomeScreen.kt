@@ -312,7 +312,7 @@ fun HomeScreen(
                             shadowColor = OrangeShadowTint,
                             testTag = "home_find_truck_3d_button",
                             onClick = { onNavigateToFind(null, null, SearchMode.TRUCKS) },
-                            art = { SearchTruckHeroArt() },
+                            art = { SearchTruckHeroArt(Modifier.size(width = 88.dp, height = 40.dp)) },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -325,7 +325,7 @@ fun HomeScreen(
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
                             onClick = onNavigateToPublishTruck,
-                            art = { OfferTruckHeroArt() },
+                            art = { OfferTruckHeroArt(Modifier.size(width = 88.dp, height = 40.dp)) },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
