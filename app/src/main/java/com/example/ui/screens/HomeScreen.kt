@@ -282,7 +282,7 @@ fun HomeScreen(
                             shadowColor = OrangeShadowTint,
                             testTag = "home_find_truck_3d_button",
                             onClick = { onNavigateToFind(null, null, SearchMode.TRUCKS) },
-                            art = { SearchTruckHeroArt() },
+                            art = { SearchTruckHeroArt(Modifier.size(width = 56.dp, height = 25.dp)) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Hero3DActionCard(
@@ -293,7 +293,7 @@ fun HomeScreen(
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
                             onClick = onNavigateToPublishTruck,
-                            art = { OfferTruckHeroArt() },
+                            art = { OfferTruckHeroArt(Modifier.size(width = 56.dp, height = 25.dp)) },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -312,7 +312,7 @@ fun HomeScreen(
                             shadowColor = OrangeShadowTint,
                             testTag = "home_find_truck_3d_button",
                             onClick = { onNavigateToFind(null, null, SearchMode.TRUCKS) },
-                            art = { SearchTruckHeroArt() },
+                            art = { SearchTruckHeroArt(Modifier.size(width = 56.dp, height = 25.dp)) },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -325,7 +325,7 @@ fun HomeScreen(
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
                             onClick = onNavigateToPublishTruck,
-                            art = { OfferTruckHeroArt() },
+                            art = { OfferTruckHeroArt(Modifier.size(width = 56.dp, height = 25.dp)) },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -984,7 +984,7 @@ private fun Hero3DActionCard(
         contentColor = Color.White,
         cornerRadius = 20.dp,
         restingElevation = 8.dp,
-        minHeight = 124.dp,
+        minHeight = 100.dp,
         topHighlightAlpha = 0.45f,
         borderColor = Color.White.copy(alpha = 0.28f),
         modifier = modifier.testTag(testTag)
@@ -992,15 +992,15 @@ private fun Hero3DActionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                 .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             art()
 
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = Color.White,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -1030,7 +1030,7 @@ private fun Hero3DActionCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
-                        .size(22.dp)
+                         .size(20.dp)
                         .clip(CircleShape)
                         .background(Color.White),
                     contentAlignment = Alignment.Center
@@ -1039,7 +1039,7 @@ private fun Hero3DActionCard(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = null,
                         tint = bevelColor,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }

@@ -190,7 +190,7 @@ fun PublishScreen(
         mutableStateOf(editingTruck?.availableCapacityTons?.toString() ?: "")
     }
     var acceptedCargoTypes by remember(editingTruck) {
-        mutableStateOf(editingTruck?.acceptedCargoTypes ?: setOf(CargoType.PALLETS, CargoType.GENERAL))
+        mutableStateOf(editingTruck?.acceptedCargoTypes ?: emptySet())
     }
     var availableSpaceText by remember(editingTruck) {
         mutableStateOf(editingTruck?.availableSpaceDescription ?: "")

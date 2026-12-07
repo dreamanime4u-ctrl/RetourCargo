@@ -447,7 +447,8 @@ fun FindScreen(
                                 Tactile3DChip(
                                     text = strings.includeReverseReturnLabel,
                                     selected = filter.includeReverseReturn,
-                                    accentOrange = true,
+                                    // Blue selected state keeps this option distinct from the orange search CTA.
+                                    accentOrange = false,
                                     onClick = onToggleReverseReturn
                                 )
                                 Tactile3DChip(

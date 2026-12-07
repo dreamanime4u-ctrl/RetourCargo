@@ -249,11 +249,11 @@ fun TruckDetailBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Success3DButton(
+                Secondary3DButton(
                     text = strings.callButton,
                     icon = Icons.Rounded.Call,
                     onClick = { onCallPhone(listing.phoneNumber) },
-                    minHeight = 52.dp,
+                    minHeight = 48.dp,
                     cornerRadius = 14.dp,
                     modifier = Modifier
                         .weight(1f)
@@ -263,7 +263,7 @@ fun TruckDetailBottomSheet(
                     text = strings.whatsappButton,
                     icon = Icons.AutoMirrored.Rounded.Chat,
                     onClick = { onWhatsAppPhone(listing.phoneNumber) },
-                    minHeight = 52.dp,
+                    minHeight = 48.dp,
                     cornerRadius = 14.dp,
                     modifier = Modifier
                         .weight(1f)
@@ -571,11 +571,11 @@ fun CargoDetailBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Success3DButton(
+                Secondary3DButton(
                     text = strings.callButton,
                     icon = Icons.Rounded.Call,
                     onClick = { onCallPhone(request.phoneNumber) },
-                    minHeight = 52.dp,
+                    minHeight = 48.dp,
                     cornerRadius = 14.dp,
                     modifier = Modifier
                         .weight(1f)
@@ -585,7 +585,7 @@ fun CargoDetailBottomSheet(
                     text = strings.whatsappButton,
                     icon = Icons.AutoMirrored.Rounded.Chat,
                     onClick = { onWhatsAppPhone(request.phoneNumber) },
-                    minHeight = 52.dp,
+                    minHeight = 48.dp,
                     cornerRadius = 14.dp,
                     modifier = Modifier
                         .weight(1f)

@@ -536,12 +536,11 @@ private fun ListingCardActionButtons(
                     contentPadding = compactPadding,
                     modifier = Modifier.weight(0.9f)
                 )
-                Success3DButton(
+                Secondary3DButton(
                     text = callLabel,
                     icon = Icons.Rounded.Call,
                     onClick = onCallClick,
                     minHeight = 48.dp,
-                    contentPadding = compactPadding,
                     modifier = Modifier
                         .weight(1f)
                         .testTag(callTestTag)
@@ -553,7 +552,7 @@ private fun ListingCardActionButtons(
                     minHeight = 48.dp,
                     contentPadding = compactPadding,
                     modifier = Modifier
-                        .weight(1.1f)
+                        .weight(1f)
                         .testTag(whatsappTestTag)
                 )
             }
@@ -566,12 +565,11 @@ private fun ListingCardActionButtons(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Success3DButton(
+                    Secondary3DButton(
                         text = callLabel,
                         icon = Icons.Rounded.Call,
                         onClick = onCallClick,
                         minHeight = 48.dp,
-                        contentPadding = compactPadding,
                         modifier = Modifier
                             .weight(1f)
                             .testTag(callTestTag)
@@ -583,7 +581,7 @@ private fun ListingCardActionButtons(
                         minHeight = 48.dp,
                         contentPadding = compactPadding,
                         modifier = Modifier
-                            .weight(1.1f)
+                            .weight(1f)
                             .testTag(whatsappTestTag)
                     )
                 }
