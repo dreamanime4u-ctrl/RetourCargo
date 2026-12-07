@@ -282,7 +282,7 @@ fun HomeScreen(
                             shadowColor = OrangeShadowTint,
                             testTag = "home_find_truck_3d_button",
                             onClick = { onNavigateToFind(null, null, SearchMode.TRUCKS) },
-                            art = { SearchTruckHeroArt(Modifier.size(width = 88.dp, height = 40.dp)) },
+                            art = { SearchTruckHeroArt(Modifier.size(width = 62.dp, height = 28.dp)) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Hero3DActionCard(
@@ -293,7 +293,7 @@ fun HomeScreen(
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
                             onClick = onNavigateToPublishTruck,
-                            art = { OfferTruckHeroArt(Modifier.size(width = 88.dp, height = 40.dp)) },
+                            art = { OfferTruckHeroArt(Modifier.size(width = 62.dp, height = 28.dp)) },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -312,7 +312,7 @@ fun HomeScreen(
                             shadowColor = OrangeShadowTint,
                             testTag = "home_find_truck_3d_button",
                             onClick = { onNavigateToFind(null, null, SearchMode.TRUCKS) },
-                            art = { SearchTruckHeroArt(Modifier.size(width = 88.dp, height = 40.dp)) },
+                            art = { SearchTruckHeroArt(Modifier.size(width = 62.dp, height = 28.dp)) },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -325,7 +325,7 @@ fun HomeScreen(
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
                             onClick = onNavigateToPublishTruck,
-                            art = { OfferTruckHeroArt(Modifier.size(width = 88.dp, height = 40.dp)) },
+                            art = { OfferTruckHeroArt(Modifier.size(width = 62.dp, height = 28.dp)) },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
