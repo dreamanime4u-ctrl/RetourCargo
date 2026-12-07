@@ -570,7 +570,6 @@ private fun ListingCardActionButtons(
                         icon = Icons.Rounded.Call,
                         onClick = onCallClick,
                         minHeight = 48.dp,
-                        contentPadding = compactPadding,
                         modifier = Modifier
                             .weight(1f)
                             .testTag(callTestTag)
