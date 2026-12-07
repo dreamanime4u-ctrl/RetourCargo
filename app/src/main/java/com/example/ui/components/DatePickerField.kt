@@ -1038,7 +1038,7 @@ fun FreightDatePickerDialog(
     onDateSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val state = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())
+    val state = rememberDatePickerState()
     DatePickerDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(22.dp),
@@ -1080,8 +1080,8 @@ fun FreightDatePickerDialog(
                     containerColor = MaterialTheme.colorScheme.surface,
                     selectedDayContainerColor = MaterialTheme.colorScheme.secondary,
                     selectedDayContentColor = Color.White,
-                    todayDateBorderColor = MaterialTheme.colorScheme.primary,
-                    todayContentColor = MaterialTheme.colorScheme.primary
+                    todayDateBorderColor = MaterialTheme.colorScheme.outline,
+                    todayContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         }
