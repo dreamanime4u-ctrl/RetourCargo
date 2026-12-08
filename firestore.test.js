@@ -308,6 +308,13 @@ test("Cargo requests: create, filtered list queries, owner partial update, termi
 
   await assertSucceeds(aliceDb.collection("cargo_requests").doc("cargo_1").set(validCargoPayload(ALICE_UID)));
 
+  // Cargo details are optional: an empty Arabic/French description must still publish.
+  await assertSucceeds(
+    aliceDb.collection("cargo_requests").doc("cargo_without_optional_details").set(
+      validCargoPayload(ALICE_UID, { cargoDescriptionAr: "", cargoDescriptionFr: "" })
+    )
+  );
+
   // Reject delivery date before pickup date or negative weight
   await assertFails(
     aliceDb.collection("cargo_requests").doc("cargo_bad_dates").set(
