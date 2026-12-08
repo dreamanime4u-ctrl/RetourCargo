@@ -258,6 +258,22 @@ test("Truck listings: create, filtered list queries, owner partial update, termi
     )
   );
 
+  // The available-space description may also be completely omitted from the document.
+  const { availableSpaceDescription: _omittedSpaceDescription, ...truckWithoutSpaceDescription } =
+    validTruckPayload(ALICE_UID);
+  await assertSucceeds(
+    aliceDb.collection("truck_listings").doc("truck_without_space_description_field").set(
+      truckWithoutSpaceDescription
+    )
+  );
+
+  // Available capacity in tons remains required and must stay within its existing bounds.
+  await assertFails(
+    aliceDb.collection("truck_listings").doc("truck_invalid_capacity").set(
+      validTruckPayload(ALICE_UID, { availableCapacityTons: 0 })
+    )
+  );
+
   // Reject extra @DocumentId "id" key, same departure/destination, or price > 1_000_000
   await assertFails(aliceDb.collection("truck_listings").doc("truck_bad_id").set(validTruckPayload(ALICE_UID, { id: "truck_bad_id" })));
   await assertFails(
