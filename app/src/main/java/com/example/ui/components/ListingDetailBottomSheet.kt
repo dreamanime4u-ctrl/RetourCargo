@@ -249,7 +249,7 @@ fun TruckDetailBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Success3DButton(
+                BlueCall3DButton(
                     text = strings.callButton,
                     icon = Icons.Rounded.Call,
                     onClick = { onCallPhone(listing.phoneNumber) },
@@ -571,7 +571,7 @@ fun CargoDetailBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Success3DButton(
+                BlueCall3DButton(
                     text = strings.callButton,
                     icon = Icons.Rounded.Call,
                     onClick = { onCallPhone(request.phoneNumber) },

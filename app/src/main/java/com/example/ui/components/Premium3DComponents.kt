@@ -354,6 +354,46 @@ fun Search3DButton(
 }
 
 /**
+ * Deep-blue 3D button for direct phone calls, consistent with the app's call-action color.
+ */
+@Composable
+fun BlueCall3DButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    minHeight: Dp = 48.dp,
+    cornerRadius: Dp = 13.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 11.dp, vertical = 8.dp)
+) {
+    Tactile3DButtonBase(
+        onClick = onClick,
+        gradientColors = listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom),
+        bevelColor = NavyBevelDark,
+        shadowColor = NavyShadowTint,
+        contentColor = Color.White,
+        enabled = enabled,
+        cornerRadius = cornerRadius,
+        restingElevation = 6.dp,
+        restingBevel = 2.dp,
+        minHeight = minHeight,
+        topHighlightAlpha = 0.32f,
+        borderColor = Color.White.copy(alpha = 0.2f),
+        contentPadding = contentPadding,
+        modifier = modifier
+    ) {
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            if (text.isNotBlank()) Spacer(modifier = Modifier.width(6.dp))
+        }
+        if (text.isNotBlank()) {
+            Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/**
  * Emerald green 3D button used for direct call actions on listings and details.
  */
 @Composable

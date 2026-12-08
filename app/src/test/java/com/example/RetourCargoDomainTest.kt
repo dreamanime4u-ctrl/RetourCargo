@@ -183,7 +183,7 @@ class RetourCargoDomainTest {
         assertEquals(ValidationError.SAME_DEPARTURE_AND_DESTINATION, truckErrors["destination"])
         assertEquals(ValidationError.INVALID_CAPACITY_TONS, truckErrors["capacity"])
         assertEquals(ValidationError.REQUIRED_ACCEPTED_CARGO_TYPES, truckErrors["acceptedCargo"])
-        assertEquals(ValidationError.REQUIRED_AVAILABLE_SPACE, truckErrors["space"])
+        assertFalse("Optional available space must not produce a validation error", truckErrors.containsKey("space"))
         assertEquals(ValidationError.INVALID_PRICE, truckErrors["price"])
         assertEquals(ValidationError.REQUIRED_NAME, truckErrors["name"])
         assertEquals(ValidationError.INVALID_PHONE, truckErrors["phone"])

@@ -313,7 +313,7 @@ object FrenchStrings : AppStrings {
         TruckType.OTHER to "Autre type de camion"
     )
     override val cargoTypeLabels = mapOf(
-        CargoType.PALLETS to "Palettes",
+        CargoType.PALLETS to "Marchandises sur demande",
         CargoType.FOOD_PRODUCTS to "Produits alimentaires",
         CargoType.AGRICULTURAL to "Produits agricoles",
         CargoType.CONSTRUCTION to "Matériaux de construction",
