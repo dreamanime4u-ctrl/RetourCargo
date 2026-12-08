@@ -1591,7 +1591,8 @@ private fun NavyCall3DButton(
         animationSpec = tween(140, easing = FastOutSlowInEasing),
         label = "call_btn_offset"
     )
-    val shape = RoundedCornerShape(50)
+    // Match the rectangular rounded shape used by the Details and WhatsApp buttons.
+    val shape = RoundedCornerShape(14.dp)
 
     Surface(
         onClick = onClick,
