@@ -30,7 +30,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.rounded.AddBox
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Person
@@ -433,7 +433,7 @@ fun RetourCargoApp(
         val tabs = listOf(
             BottomNavTab(ROUTE_HOME, strings.navHome, Icons.Rounded.Home, Icons.Outlined.Home),
             BottomNavTab(ROUTE_SEARCH, strings.navSearch, Icons.Rounded.Search, Icons.Outlined.Search),
-            BottomNavTab(ROUTE_PUBLISH, strings.navPublish, Icons.Rounded.AddBox, Icons.Outlined.AddBox),
+            BottomNavTab(ROUTE_PUBLISH, strings.navPublish, Icons.Rounded.Add, Icons.Rounded.Add),
             BottomNavTab(
                 ROUTE_MY_LISTINGS,
                 strings.navMyListings,
@@ -473,6 +473,7 @@ fun RetourCargoApp(
                                     selectedIcon = tab.selectedIcon,
                                     unselectedIcon = tab.unselectedIcon,
                                     badgeCount = tab.badgeCount,
+                                    isPublish = tab.route == ROUTE_PUBLISH,
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("nav_${tab.route}")
