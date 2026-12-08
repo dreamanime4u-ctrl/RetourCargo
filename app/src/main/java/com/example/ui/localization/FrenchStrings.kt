@@ -164,7 +164,7 @@ object FrenchStrings : AppStrings {
     override val dimensionsPlaceholder = "Ex : 10 palettes ou 4m × 2m × 2m"
     override val availableCapacityInputLabel = "Capacité disponible (tonnes)"
     override val acceptedCargoTypesLabel = "Types de marchandises acceptés"
-    override val availableSpaceInputLabel = "Espace disponible"
+    override val availableSpaceInputLabel = "Espace disponible (facultatif)"
     override val availableSpacePlaceholder = "Ex : 24 m³ ou demi-remorque"
     override val customTruckTypeInputLabel = "Précisez le type de camion *"
     override val customTruckTypePlaceholder = "Ex : Camion-grue, citerne, porte-engins..."
