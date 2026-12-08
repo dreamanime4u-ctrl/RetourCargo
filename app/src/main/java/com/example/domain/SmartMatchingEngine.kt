@@ -3,6 +3,7 @@ package com.example.domain
 import com.example.data.model.CargoRequest
 import com.example.data.model.DateFilterOption
 import com.example.data.model.ListingStatus
+import com.example.data.model.ListingExpiry
 import com.example.data.model.MatchQuality
 import com.example.data.model.MoroccanCity
 import com.example.data.model.ScoredCargoMatch
@@ -71,7 +72,7 @@ object SmartMatchingEngine {
         val targetDate = resolveTargetDate(filter)
 
         return trucks
-            .filter { it.status == ListingStatus.ACTIVE && it.id !in blockedIds }
+            .filter { it.status == ListingStatus.ACTIVE && ListingExpiry.isTruckDateActive(it.travelDateIso) && it.id !in blockedIds }
             .filter { !filter.favoritesOnly || it.id in favoriteIds }
             .filter { truck ->
                 val depFilter = filter.departureCity
@@ -143,7 +144,7 @@ object SmartMatchingEngine {
         val targetDate = resolveTargetDate(filter)
 
         return requests
-            .filter { it.status == ListingStatus.ACTIVE && it.id !in blockedIds }
+            .filter { it.status == ListingStatus.ACTIVE && ListingExpiry.isCargoPickupDateActive(it.preferredPickupDateIso) && it.id !in blockedIds }
             .filter { !filter.favoritesOnly || it.id in favoriteIds }
             .filter { cargo ->
                 val depFilter = filter.departureCity
@@ -223,8 +224,9 @@ object SmartMatchingEngine {
         allCargo: List<CargoRequest>,
         blockedIds: Set<String> = emptySet()
     ): List<ScoredCargoMatch> {
+        if (!ListingExpiry.isTruckDateActive(truck.travelDateIso)) return emptyList()
         return allCargo
-            .filter { it.status == ListingStatus.ACTIVE && it.id != truck.id && it.id !in blockedIds }
+            .filter { it.status == ListingStatus.ACTIVE && ListingExpiry.isCargoPickupDateActive(it.preferredPickupDateIso) && it.id != truck.id && it.id !in blockedIds }
             .filter { it.weightInTons <= truck.availableCapacityTons }
             .filter { truck.acceptedCargoTypes.isEmpty() || it.cargoType in truck.acceptedCargoTypes }
             .mapNotNull { cargo ->
@@ -269,8 +271,9 @@ object SmartMatchingEngine {
         allTrucks: List<TruckListing>,
         blockedIds: Set<String> = emptySet()
     ): List<ScoredTruckMatch> {
+        if (!ListingExpiry.isCargoPickupDateActive(cargo.preferredPickupDateIso)) return emptyList()
         return allTrucks
-            .filter { it.status == ListingStatus.ACTIVE && it.id != cargo.id && it.id !in blockedIds }
+            .filter { it.status == ListingStatus.ACTIVE && ListingExpiry.isTruckDateActive(it.travelDateIso) && it.id != cargo.id && it.id !in blockedIds }
             .filter { it.availableCapacityTons >= cargo.weightInTons }
             .filter { it.acceptedCargoTypes.isEmpty() || cargo.cargoType in it.acceptedCargoTypes }
             .mapNotNull { truck ->
@@ -312,9 +315,9 @@ object SmartMatchingEngine {
         cargoRequests: List<CargoRequest>,
         blockedIds: Set<String> = emptySet()
     ): List<ScoredTruckMatch> {
-        val activeCargo = cargoRequests.filter { it.status == ListingStatus.ACTIVE && it.id !in blockedIds }
+        val activeCargo = cargoRequests.filter { it.status == ListingStatus.ACTIVE && ListingExpiry.isCargoPickupDateActive(it.preferredPickupDateIso) && it.id !in blockedIds }
         return trucks
-            .filter { it.status == ListingStatus.ACTIVE && it.id !in blockedIds }
+            .filter { it.status == ListingStatus.ACTIVE && ListingExpiry.isTruckDateActive(it.travelDateIso) && it.id !in blockedIds }
             .mapNotNull { truck ->
                 val hasReverseCargo = activeCargo.any { cargo ->
                     cityMatches(cargo.pickupCity, truck.destinationCity) &&

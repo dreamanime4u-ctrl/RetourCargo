@@ -553,7 +553,7 @@ private fun ListingCardActionButtons(
                     minHeight = 48.dp,
                     contentPadding = compactPadding,
                     modifier = Modifier
-                        .weight(1.1f)
+                        .weight(1f)
                         .testTag(whatsappTestTag)
                 )
             }
@@ -583,7 +583,7 @@ private fun ListingCardActionButtons(
                         minHeight = 48.dp,
                         contentPadding = compactPadding,
                         modifier = Modifier
-                            .weight(1.1f)
+                            .weight(1f)
                             .testTag(whatsappTestTag)
                     )
                 }

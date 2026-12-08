@@ -9,6 +9,7 @@ import com.example.data.model.AppNotificationItem
 import com.example.data.model.AppPreferences
 import com.example.data.model.CargoRequest
 import com.example.data.model.ListingCategory
+import com.example.data.model.ListingExpiry
 import com.example.data.model.ListingReport
 import com.example.data.model.ListingStatus
 import com.example.data.model.MoroccanCity
@@ -234,6 +235,7 @@ class FirestoreMarketplaceRepository(
                     .snapshots()
                     .map { snap ->
                         val list = snap.documents.mapNotNull { FirestoreMappers.docToTruckListing(it) }
+                            .filter { ListingExpiry.isTruckDateActive(it.travelDateIso) }
                         _hasMoreTrucks.value = snap.size().toLong() >= limitCount
                         list
                     }
@@ -252,6 +254,7 @@ class FirestoreMarketplaceRepository(
                                     .map { snap ->
                                         val list = snap.documents
                                             .mapNotNull { FirestoreMappers.docToTruckListing(it) }
+                                            .filter { ListingExpiry.isTruckDateActive(it.travelDateIso) }
                                             .sortedByDescending { it.createdAtMillis }
                                         _hasMoreTrucks.value = snap.size().toLong() >= fallbackLimit
                                         list
@@ -277,6 +280,7 @@ class FirestoreMarketplaceRepository(
                     .snapshots()
                     .map { snap ->
                         val list = snap.documents.mapNotNull { FirestoreMappers.docToCargoRequest(it) }
+                            .filter { ListingExpiry.isCargoPickupDateActive(it.preferredPickupDateIso) }
                         _hasMoreCargo.value = snap.size().toLong() >= limitCount
                         list
                     }
@@ -295,6 +299,7 @@ class FirestoreMarketplaceRepository(
                                     .map { snap ->
                                         val list = snap.documents
                                             .mapNotNull { FirestoreMappers.docToCargoRequest(it) }
+                                            .filter { ListingExpiry.isCargoPickupDateActive(it.preferredPickupDateIso) }
                                             .sortedByDescending { it.createdAtMillis }
                                         _hasMoreCargo.value = snap.size().toLong() >= fallbackLimit
                                         list
