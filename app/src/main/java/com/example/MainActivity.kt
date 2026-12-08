@@ -371,11 +371,19 @@ fun RetourCargoApp(
     }
 
     val callPhone: (String) -> Unit = { phone ->
-        val cleanPhone = phone.trim()
-        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanPhone"))
-        val launched = runCatching { context.startActivity(intent) }.isSuccess
-        if (!launched) {
+        // Normalize spaces and visual separators before creating the tel: URI.
+        // Uri.fromParts safely encodes the phone number for Android's dialer.
+        val dialablePhone = phone.trim().filter { it.isDigit() || it == '+' }
+        if (dialablePhone.isBlank()) {
             showMessage(strings.dialerUnavailableError)
+        } else {
+            val intent = Intent(Intent.ACTION_DIAL).apply {
+                data = Uri.fromParts("tel", dialablePhone, null)
+            }
+            val launched = runCatching { context.startActivity(intent) }.isSuccess
+            if (!launched) {
+                showMessage(strings.dialerUnavailableError)
+            }
         }
     }
 

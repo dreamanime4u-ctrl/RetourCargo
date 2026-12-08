@@ -202,7 +202,7 @@ class RetourCargoDomainTest {
             contactName = "Amine",
             phoneNumber = "+212 600-000199"
         )
-        assertEquals(ValidationError.REQUIRED_CARGO_DESCRIPTION, cargoErrors["description"])
+        assertFalse("Optional cargo details must not block publication", cargoErrors.containsKey("description"))
         assertEquals(ValidationError.DELIVERY_BEFORE_PICKUP, cargoErrors["deliveryDate"])
         assertEquals(ValidationError.INVALID_PRICE, cargoErrors["price"])
 
