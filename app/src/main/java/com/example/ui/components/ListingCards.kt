@@ -522,79 +522,11 @@ private fun ListingCardActionButtons(
     onCallClick: () -> Unit,
     onWhatsAppClick: () -> Unit
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val compactPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-        if (maxWidth >= 320.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TactileSecondaryButton(
-                    text = detailsLabel,
-                    onClick = onDetailsClick,
-                    minHeight = 48.dp,
-                    contentPadding = compactPadding,
-                    modifier = Modifier.weight(1f)
-                )
-                BlueCall3DButton(
-                    text = callLabel,
-                    icon = Icons.Rounded.Call,
-                    onClick = onCallClick,
-                    minHeight = 48.dp,
-                    contentPadding = compactPadding,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag(callTestTag)
-                )
-                WhatsApp3DButton(
-                    text = whatsappLabel,
-                    icon = Icons.AutoMirrored.Rounded.Chat,
-                    onClick = onWhatsAppClick,
-                    minHeight = 48.dp,
-                    contentPadding = compactPadding,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag(whatsappTestTag)
-                )
-            }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    BlueCall3DButton(
-                        text = callLabel,
-                        icon = Icons.Rounded.Call,
-                        onClick = onCallClick,
-                        minHeight = 48.dp,
-                        contentPadding = compactPadding,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag(callTestTag)
-                    )
-                    WhatsApp3DButton(
-                        text = whatsappLabel,
-                        icon = Icons.AutoMirrored.Rounded.Chat,
-                        onClick = onWhatsAppClick,
-                        minHeight = 48.dp,
-                        contentPadding = compactPadding,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag(whatsappTestTag)
-                    )
-                }
-                TactileSecondaryButton(
-                    text = detailsLabel,
-                    onClick = onDetailsClick,
-                    minHeight = 48.dp,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+    val compactPadding = PaddingValues(horizontal = 5.dp, vertical = 10.dp)
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        TactileSecondaryButton(text = detailsLabel, onClick = onDetailsClick, minHeight = 48.dp, contentPadding = compactPadding, modifier = Modifier.weight(1f))
+        BlueCall3DButton(text = callLabel, icon = Icons.Rounded.Call, onClick = onCallClick, minHeight = 48.dp, contentPadding = compactPadding, modifier = Modifier.weight(1f).testTag(callTestTag))
+        WhatsApp3DButton(text = whatsappLabel, icon = Icons.AutoMirrored.Rounded.Chat, onClick = onWhatsAppClick, minHeight = 48.dp, contentPadding = compactPadding, modifier = Modifier.weight(1f).testTag(whatsappTestTag))
     }
 }
 
