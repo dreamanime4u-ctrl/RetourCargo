@@ -132,6 +132,10 @@ import com.example.ui.theme.NavyGradientBottom
 import com.example.ui.theme.NavyGradientMid
 import com.example.ui.theme.NavyGradientTop
 import com.example.ui.theme.NavyPrimary
+import com.example.ui.theme.BrandHeaderStart
+import com.example.ui.theme.BrandHeaderDeepBlue
+import com.example.ui.theme.BrandHeaderBlue
+import com.example.ui.theme.BrandHeaderEnd
 import com.example.ui.theme.NavyPrimaryDark
 import com.example.ui.theme.NavyPrimaryLight
 import com.example.ui.theme.NavyShadowTint
@@ -733,7 +737,7 @@ private fun HomeCurvedBrandHeader(
             }
             drawPath(
                 path = navyPath,
-                brush = Brush.verticalGradient(listOf(NavyPrimaryDark, NavyPrimary, NavyPrimaryLight))
+                brush = Brush.linearGradient(listOf(BrandHeaderStart, BrandHeaderDeepBlue, BrandHeaderBlue, BrandHeaderEnd))
             )
 
             // Subtle decorative diagonal route sheen
@@ -891,7 +895,7 @@ private fun HomeCurvedBrandHeader(
                             if (unreadNotificationsCount > 0) {
                                 BadgedBox(
                                     badge = {
-                                        Badge(containerColor = Color(0xFFE53935), contentColor = Color.White) {
+                                        Badge(containerColor = OrangeAccent, contentColor = Color.White) {
                                             Text(unreadNotificationsCount.toString())
                                         }
                                     }
@@ -949,7 +953,7 @@ private fun HomeCurvedBrandHeader(
                 Text(
                     text = "Toutes les marchandises. Toutes les routes.",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = OrangeAccent,
+                    color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
