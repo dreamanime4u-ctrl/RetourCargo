@@ -1386,29 +1386,23 @@ private fun HomeTruckOpportunityCard(
                     )
                 }
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     TactileSecondaryButton(
-                        text = strings.detailsButton,
-                        onClick = onDetailsClick,
-                        minHeight = 48.dp,
-                        cornerRadius = 50.dp
+                        text = strings.detailsButton, onClick = onDetailsClick, minHeight = 48.dp,
+                        cornerRadius = 14.dp, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f)
                     )
                     NavyCall3DButton(
-                        text = strings.callShortButton,
-                        onClick = onCallClick,
-                        modifier = Modifier.testTag("call_truck_${listing.id}")
+                        text = strings.callShortButton, onClick = onCallClick,
+                        modifier = Modifier.weight(1f).testTag("call_truck_${listing.id}")
                     )
                     WhatsApp3DButton(
-                        text = strings.whatsappShortButton,
-                        icon = Icons.AutoMirrored.Rounded.Chat,
-                        onClick = onWhatsAppClick,
-                        minHeight = 48.dp,
-                        cornerRadius = 50.dp,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        modifier = Modifier.testTag("whatsapp_truck_${listing.id}")
+                        text = strings.whatsappShortButton, icon = Icons.AutoMirrored.Rounded.Chat, onClick = onWhatsAppClick,
+                        minHeight = 48.dp, cornerRadius = 14.dp, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f).testTag("whatsapp_truck_${listing.id}")
                     )
                 }
             }
@@ -1560,29 +1554,23 @@ private fun HomeCargoOpportunityCard(
                     )
                 }
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     TactileSecondaryButton(
-                        text = strings.detailsButton,
-                        onClick = onDetailsClick,
-                        minHeight = 48.dp,
-                        cornerRadius = 50.dp
+                        text = strings.detailsButton, onClick = onDetailsClick, minHeight = 48.dp,
+                        cornerRadius = 14.dp, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f)
                     )
                     NavyCall3DButton(
-                        text = strings.callShortButton,
-                        onClick = onCallClick,
-                        modifier = Modifier.testTag("call_cargo_${request.id}")
+                        text = strings.callShortButton, onClick = onCallClick,
+                        modifier = Modifier.weight(1f).testTag("call_cargo_${request.id}")
                     )
                     WhatsApp3DButton(
-                        text = strings.whatsappShortButton,
-                        icon = Icons.AutoMirrored.Rounded.Chat,
-                        onClick = onWhatsAppClick,
-                        minHeight = 48.dp,
-                        cornerRadius = 50.dp,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        modifier = Modifier.testTag("whatsapp_cargo_${request.id}")
+                        text = strings.whatsappShortButton, icon = Icons.AutoMirrored.Rounded.Chat, onClick = onWhatsAppClick,
+                        minHeight = 48.dp, cornerRadius = 14.dp, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 10.dp),
+                        modifier = Modifier.weight(1f).testTag("whatsapp_cargo_${request.id}")
                     )
                 }
             }

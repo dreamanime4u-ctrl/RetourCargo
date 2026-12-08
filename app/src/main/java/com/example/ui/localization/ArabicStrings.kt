@@ -164,7 +164,7 @@ object ArabicStrings : AppStrings {
     override val dimensionsPlaceholder = "مثال: 10 طبليات أو 4م × 2م × 2م"
     override val availableCapacityInputLabel = "السعة المتاحة (بالطن)"
     override val acceptedCargoTypesLabel = "أنواع البضائع المقبولة"
-    override val availableSpaceInputLabel = "المساحة المتاحة"
+    override val availableSpaceInputLabel = "المساحة المتاحة (اختياري)"
     override val availableSpacePlaceholder = "مثال: 24 م³ أو نصف مقطورة"
     override val customTruckTypeInputLabel = "حدد نوع الشاحنة *"
     override val customTruckTypePlaceholder = "مثال: شاحنة رافعة، صهريج، شاحنة مزدوجة..."
