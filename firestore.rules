@@ -92,7 +92,6 @@ service cloud.firestore {
         data.acceptedCargoTypes.size() <= 10 &&
         data.acceptedCargoTypes[0] is string &&
         data.availableSpaceDescription is string &&
-        data.availableSpaceDescription.size() >= 1 &&
         data.availableSpaceDescription.size() <= 300 &&
         data.priceNegotiable is bool &&
         (!('askingPriceMad' in data) || (data.askingPriceMad is int && data.askingPriceMad > 0 && data.askingPriceMad <= 1000000)) &&
