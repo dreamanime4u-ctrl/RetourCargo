@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 
 // RetourCargo Official Brand Palette
 val NavyPrimary = Color(0xFF167CA4)
-val NavyPrimaryDark = Color(0xFF4D91AA)
+val NavyPrimaryDark = Color(0xFF287FA0)
 val NavyPrimaryLight = Color(0xFF55B7DE)
 val NavyContainer = Color(0xFFDDF3FC)
 val OnNavyContainer = Color(0xFF24566B)
@@ -14,7 +14,7 @@ val OrangeAccentDark = Color(0xFFCE741F)
 val OrangeContainer = Color(0xFFFFEEDB)
 val OnOrangeContainer = Color(0xFF804817)
 
-val SuccessGreen = Color(0xFF5BA88A)
+val SuccessGreen = Color(0xFF20A464)
 val SuccessGreenContainer = Color(0xFFE6F7EE)
 val OnSuccessGreenContainer = Color(0xFF0A4A2B)
 
