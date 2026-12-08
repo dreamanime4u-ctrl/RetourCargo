@@ -186,7 +186,6 @@ jobs:
   release_bundle:
     name: Build Signed Play Store AAB (When Signing Secrets Configured)
     needs: build
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
