@@ -251,6 +251,13 @@ test("Truck listings: create, filtered list queries, owner partial update, termi
   // Create valid truck listing (without @DocumentId "id", optional fields omitted when null)
   await assertSucceeds(aliceDb.collection("truck_listings").doc("truck_1").set(validTruckPayload(ALICE_UID)));
 
+  // Available-space description is optional; an empty value must not block publishing.
+  await assertSucceeds(
+    aliceDb.collection("truck_listings").doc("truck_without_optional_space_description").set(
+      validTruckPayload(ALICE_UID, { availableSpaceDescription: "" })
+    )
+  );
+
   // Reject extra @DocumentId "id" key, same departure/destination, or price > 1_000_000
   await assertFails(aliceDb.collection("truck_listings").doc("truck_bad_id").set(validTruckPayload(ALICE_UID, { id: "truck_bad_id" })));
   await assertFails(
