@@ -183,6 +183,34 @@ jobs:
             echo "- **SHA-1:** See the Extract Debug SHA-1 and SHA-256 step in the build log."
           } >> "$GITHUB_STEP_SUMMARY"
 
+
+  firestore_rules_tests:
+    name: Firestore Security Rules Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Firestore rules test dependencies
+        shell: bash
+        run: |
+          mkdir -p /tmp/firestore-rules-tests
+          cd /tmp/firestore-rules-tests
+          npm init -y
+          npm install --no-audit --no-fund firebase @firebase/rules-unit-testing firebase-tools
+
+      - name: Run Firestore emulator security rules tests
+        shell: bash
+        env:
+          NODE_PATH: /tmp/firestore-rules-tests/node_modules
+        run: |
+          /tmp/firestore-rules-tests/node_modules/.bin/firebase emulators:exec --only firestore --project demo-no-project "NODE_PATH=/tmp/firestore-rules-tests/node_modules node --test firestore.test.js"
+
   release_bundle:
     name: Build Signed Play Store AAB (When Signing Secrets Configured)
     needs: build

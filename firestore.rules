@@ -91,8 +91,8 @@ service cloud.firestore {
         data.acceptedCargoTypes.size() >= 1 &&
         data.acceptedCargoTypes.size() <= 10 &&
         data.acceptedCargoTypes[0] is string &&
-        data.availableSpaceDescription is string &&
-        data.availableSpaceDescription.size() <= 300 &&
+        (!('availableSpaceDescription' in data) ||
+          (data.availableSpaceDescription is string && data.availableSpaceDescription.size() <= 300)) &&
         data.priceNegotiable is bool &&
         (!('askingPriceMad' in data) || (data.askingPriceMad is int && data.askingPriceMad > 0 && data.askingPriceMad <= 1000000)) &&
         (data.priceNegotiable || ('askingPriceMad' in data)) &&
@@ -271,7 +271,7 @@ service cloud.firestore {
         isValidId(listingId) &&
         incoming().ownerId == request.auth.uid &&
         incoming().status == 'active' &&
-        incoming().keys().hasAll(['ownerId', 'departureCity', 'destinationCity', 'travelDateIso', 'truckType', 'availableCapacityTons', 'acceptedCargoTypes', 'availableSpaceDescription', 'priceNegotiable', 'driverName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasAll(['ownerId', 'departureCity', 'destinationCity', 'travelDateIso', 'truckType', 'availableCapacityTons', 'acceptedCargoTypes', 'priceNegotiable', 'driverName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
         incoming().keys().hasOnly(['ownerId', 'departureCity', 'destinationCity', 'travelDateIso', 'truckType', 'availableCapacityTons', 'acceptedCargoTypes', 'availableSpaceDescription', 'askingPriceMad', 'priceNegotiable', 'additionalInfoAr', 'additionalInfoFr', 'driverName', 'companyName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
         isValidTruckListing(incoming()) &&
         isValidMoroccanPhone(incoming().phoneNumber) &&
