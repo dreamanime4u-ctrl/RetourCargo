@@ -119,10 +119,7 @@ object ListingValidator {
         if (acceptedCargoTypes.isEmpty()) {
             errors["acceptedCargo"] = ValidationError.REQUIRED_ACCEPTED_CARGO_TYPES
         }
-        val cleanSpace = InputSanitizer.sanitizeSingleLine(availableSpace, MAX_SPACE_LEN)
-        if (cleanSpace.isBlank()) {
-            errors["space"] = ValidationError.REQUIRED_AVAILABLE_SPACE
-        }
+        // Available space is optional; an empty value must not block publication.
         if (priceText.isNotBlank()) {
             val price = priceText.toIntOrNull()
             if (price == null || price <= 0 || price > MAX_PRICE_MAD) {
