@@ -65,6 +65,7 @@ import com.example.ui.theme.NavyGradientMid
 import com.example.ui.theme.NavyGradientTop
 import com.example.ui.theme.NavyShadowTint
 import com.example.ui.theme.OrangeAccent
+import com.example.ui.theme.OrangeAccentDark
 import com.example.ui.theme.OrangeBevelDark
 import com.example.ui.theme.OrangeGradientBottom
 import com.example.ui.theme.OrangeGradientMid
