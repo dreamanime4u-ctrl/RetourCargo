@@ -1587,54 +1587,54 @@ private fun NavyCall3DButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val offsetY by animateDpAsState(
-        targetValue = if (isPressed) 1.5.dp else 0.dp,
+        targetValue = if (isPressed) 1.dp else 0.dp,
         animationSpec = tween(140, easing = FastOutSlowInEasing),
         label = "call_btn_offset"
     )
-    val shape = RoundedCornerShape(50)
+    // Match the rectangular rounded shape used by the Details and WhatsApp buttons.
+    val shape = RoundedCornerShape(14.dp)
 
-    Box(
+    Surface(
+        onClick = onClick,
+        interactionSource = interactionSource,
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .graphicsLayer { translationY = offsetY.toPx() }
             .shadow(
-                elevation = if (isPressed) 1.5.dp else 5.dp,
+                elevation = if (isPressed) 2.dp else 5.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = NavyShadowTint.copy(alpha = 0.36f),
-                spotColor = NavyShadowTint.copy(alpha = 0.44f)
-            )
-            .clip(shape)
-            .background(NavyBevelDark, shape)
-            .padding(bottom = if (isPressed) 0.5.dp else 2.dp)
+                ambientColor = NavyShadowTint.copy(alpha = 0.30f),
+                spotColor = NavyShadowTint.copy(alpha = 0.38f)
+            ),
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f))
     ) {
-        Surface(
-            onClick = onClick,
-            interactionSource = interactionSource,
-            shape = shape,
-            color = Color.Transparent,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f))
+        Row(
+            modifier = Modifier
+                .background(
+                    Brush.verticalGradient(
+                        listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom)
+                    ),
+                    shape
+                )
+                .padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .background(Brush.verticalGradient(listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom)))
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Call,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                    maxLines = 1
-                )
-            }
+            Icon(
+                imageVector = Icons.Rounded.Call,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1
+            )
         }
     }
 }
