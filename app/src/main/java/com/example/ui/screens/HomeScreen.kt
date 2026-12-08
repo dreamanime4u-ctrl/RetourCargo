@@ -890,6 +890,8 @@ private fun HomeCurvedBrandHeader(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .size(if (isNarrowHeader) 36.dp else 40.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.White.copy(alpha = 0.16f))
                                 .testTag("home_notifications_button")
                         ) {
                             if (unreadNotificationsCount > 0) {
@@ -923,6 +925,8 @@ private fun HomeCurvedBrandHeader(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .size(if (isNarrowHeader) 36.dp else 40.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.White.copy(alpha = 0.16f))
                                 .testTag("home_profile_button")
                         ) {
                             Icon(
