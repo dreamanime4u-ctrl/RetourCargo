@@ -209,10 +209,7 @@ jobs:
         env:
           NODE_PATH: /tmp/firestore-rules-tests/node_modules
         run: |
-          /tmp/firestore-rules-tests/node_modules/.bin/firebase emulators:exec \\
-            --only firestore \\
-            --project demo-no-project \\
-            "NODE_PATH=/tmp/firestore-rules-tests/node_modules node --test firestore.test.js"
+          /tmp/firestore-rules-tests/node_modules/.bin/firebase emulators:exec --only firestore --project demo-no-project "NODE_PATH=/tmp/firestore-rules-tests/node_modules node --test firestore.test.js"
 
   release_bundle:
     name: Build Signed Play Store AAB (When Signing Secrets Configured)
