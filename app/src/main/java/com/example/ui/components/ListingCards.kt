@@ -534,9 +534,9 @@ private fun ListingCardActionButtons(
                     onClick = onDetailsClick,
                     minHeight = 48.dp,
                     contentPadding = compactPadding,
-                    modifier = Modifier.weight(0.9f)
+                    modifier = Modifier.weight(1f)
                 )
-                Success3DButton(
+                BlueCall3DButton(
                     text = callLabel,
                     icon = Icons.Rounded.Call,
                     onClick = onCallClick,
@@ -566,7 +566,7 @@ private fun ListingCardActionButtons(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Success3DButton(
+                    BlueCall3DButton(
                         text = callLabel,
                         icon = Icons.Rounded.Call,
                         onClick = onCallClick,
