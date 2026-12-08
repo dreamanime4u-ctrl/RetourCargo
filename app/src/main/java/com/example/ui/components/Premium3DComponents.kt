@@ -60,6 +60,7 @@ import com.example.ui.theme.GreenGradientMid
 import com.example.ui.theme.GreenGradientTop
 import com.example.ui.theme.GreenShadowTint
 import com.example.ui.theme.NavyBevelDark
+import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.NavyGradientBottom
 import com.example.ui.theme.NavyGradientMid
 import com.example.ui.theme.NavyGradientTop
