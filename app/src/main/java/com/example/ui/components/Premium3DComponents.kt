@@ -98,7 +98,7 @@ private fun Tactile3DButtonBase(
     cornerRadius: Dp = 16.dp,
     restingElevation: Dp = 8.dp,
     restingBevel: Dp = 2.5.dp,
-    minHeight: Dp = 40.dp,
+    minHeight: Dp = 48.dp,
     topHighlightAlpha: Float = 0.34f,
     borderColor: Color? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
@@ -508,8 +508,8 @@ fun TactileSecondaryButton(
     icon: ImageVector? = null,
     isDestructive: Boolean = false,
     enabled: Boolean = true,
-    minHeight: Dp = 48.dp,
-    cornerRadius: Dp = 13.dp,
+    minHeight: Dp = 40.dp,
+    cornerRadius: Dp = 12.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
 ) {
     val contentTint = if (isDestructive) {
