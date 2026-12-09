@@ -655,14 +655,7 @@ fun PublishScreen(
                                         leadingIcon = {
                                             Checkbox(
                                                 checked = selected,
-                                                onCheckedChange = {
-                                                    acceptedCargoTypes = if (selected) {
-                                                        acceptedCargoTypes - cType
-                                                    } else {
-                                                        acceptedCargoTypes + cType
-                                                    }
-                                                    errors = errors - "acceptedCargo"
-                                                }
+                                                onCheckedChange = null
                                             )
                                         },
                                         onClick = {
