@@ -98,7 +98,7 @@ private fun Tactile3DButtonBase(
     cornerRadius: Dp = 16.dp,
     restingElevation: Dp = 8.dp,
     restingBevel: Dp = 2.5.dp,
-    minHeight: Dp = 48.dp,
+    minHeight: Dp = 40.dp,
     topHighlightAlpha: Float = 0.34f,
     borderColor: Color? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
@@ -366,7 +366,7 @@ fun BlueCall3DButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     minHeight: Dp = 48.dp,
-    cornerRadius: Dp = 13.dp,
+    cornerRadius: Dp = 12.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 11.dp, vertical = 8.dp)
 ) {
     Tactile3DButtonBase(
@@ -510,7 +510,7 @@ fun TactileSecondaryButton(
     enabled: Boolean = true,
     minHeight: Dp = 48.dp,
     cornerRadius: Dp = 13.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+    contentPadding: PaddingValues = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
 ) {
     val contentTint = if (isDestructive) {
         MaterialTheme.colorScheme.error
@@ -787,7 +787,7 @@ fun Tactile3DIconButton(
     iconTint: Color = MaterialTheme.colorScheme.primary,
     borderColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.85f),
     shape: Shape = CircleShape,
-    size: Dp = 48.dp,
+    size: Dp = 40.dp,
     badgeCount: Int = 0,
     iconModifier: Modifier = Modifier
 ) {
@@ -912,7 +912,7 @@ fun Tactile3DChip(
 
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 40.dp)
+            .defaultMinSize(minHeight = 36.dp)
             .graphicsLayer { translationY = translationYDp.toPx() }
             .shadow(
                 elevation = shadowDp,
@@ -932,7 +932,7 @@ fun Tactile3DChip(
             Row(
                 modifier = Modifier
                     .background(Brush.verticalGradient(gradient))
-                    .padding(horizontal = 13.dp, vertical = 9.dp),
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -941,7 +941,7 @@ fun Tactile3DChip(
                         imageVector = leadingIcon,
                         contentDescription = null,
                         tint = textColor,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
                 Text(
