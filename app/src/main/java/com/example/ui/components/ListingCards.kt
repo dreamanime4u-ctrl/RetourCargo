@@ -266,13 +266,15 @@ fun TruckListingCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = listOfNotNull(listing.companyName, listing.phoneNumber).joinToString(" • "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (!listing.companyName.isNullOrBlank()) {
+                        Text(
+                            text = listing.companyName.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 
@@ -485,13 +487,15 @@ fun CargoRequestCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = listOfNotNull(request.companyName, request.phoneNumber).joinToString(" • "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (!request.companyName.isNullOrBlank()) {
+                        Text(
+                            text = request.companyName.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 
@@ -522,11 +526,11 @@ private fun ListingCardActionButtons(
     onCallClick: () -> Unit,
     onWhatsAppClick: () -> Unit
 ) {
-    val compactPadding = PaddingValues(horizontal = 5.dp, vertical = 10.dp)
+    val compactPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp)
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        TactileSecondaryButton(text = detailsLabel, onClick = onDetailsClick, minHeight = 48.dp, contentPadding = compactPadding, modifier = Modifier.weight(1f))
-        BlueCall3DButton(text = callLabel, icon = Icons.Rounded.Call, onClick = onCallClick, minHeight = 48.dp, contentPadding = compactPadding, modifier = Modifier.weight(1f).testTag(callTestTag))
-        WhatsApp3DButton(text = whatsappLabel, icon = Icons.AutoMirrored.Rounded.Chat, onClick = onWhatsAppClick, minHeight = 48.dp, contentPadding = compactPadding, modifier = Modifier.weight(1f).testTag(whatsappTestTag))
+        TactileSecondaryButton(text = detailsLabel, onClick = onDetailsClick, minHeight = 40.dp, contentPadding = compactPadding, modifier = Modifier.weight(1f))
+        BlueCall3DButton(text = callLabel, icon = Icons.Rounded.Call, onClick = onCallClick, minHeight = 40.dp, contentPadding = compactPadding, modifier = Modifier.weight(1f).testTag(callTestTag))
+        WhatsApp3DButton(text = whatsappLabel, icon = Icons.AutoMirrored.Rounded.Chat, onClick = onWhatsAppClick, minHeight = 40.dp, contentPadding = compactPadding, modifier = Modifier.weight(1f).testTag(whatsappTestTag))
     }
 }
 
