@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -130,157 +134,46 @@ fun RetourCargoCurvedEmblem(
 }
 
 /**
- * Vector illustration for the Orange "أبحث عن شاحنة" action card:
- * White cargo truck + white magnifying glass.
+ * Compact reference-style icon for the orange "أبحث عن شاحنة" action card.
+ * The white tile is 48dp and the package symbol is 27dp, matching the KORSSA reference.
  */
 @Composable
 fun SearchTruckHeroArt(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(width = 104.dp, height = 48.dp)) {
-        val w = size.width
-        val h = size.height
-
-        // Magnifying glass on left
-        val lensCenter = Offset(w * 0.20f, h * 0.42f)
-        val lensR = h * 0.24f
-        drawCircle(
-            color = Color.White.copy(alpha = 0.22f),
-            radius = lensR,
-            center = lensCenter
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(Color.White),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Inventory2,
+            contentDescription = null,
+            tint = OrangeAccentDark,
+            modifier = Modifier.size(27.dp)
         )
-        drawCircle(
-            color = Color.White,
-            radius = lensR,
-            center = lensCenter,
-            style = Stroke(width = 4.5f)
-        )
-        drawLine(
-            color = Color.White,
-            start = Offset(lensCenter.x + lensR * 0.72f, lensCenter.y + lensR * 0.72f),
-            end = Offset(lensCenter.x + lensR * 1.45f, lensCenter.y + lensR * 1.45f),
-            strokeWidth = 6f,
-            cap = StrokeCap.Round
-        )
-
-        // Soft ground shadow under truck
-        drawOval(
-            color = Color.Black.copy(alpha = 0.16f),
-            topLeft = Offset(w * 0.34f, h * 0.80f),
-            size = Size(w * 0.58f, h * 0.12f)
-        )
-
-        // White cargo trailer
-        drawRoundRect(
-            color = Color.White,
-            topLeft = Offset(w * 0.35f, h * 0.18f),
-            size = Size(w * 0.40f, h * 0.50f),
-            cornerRadius = CornerRadius(6f, 6f)
-        )
-        drawRoundRect(
-            color = OrangeContainer.copy(alpha = 0.65f),
-            topLeft = Offset(w * 0.38f, h * 0.24f),
-            size = Size(w * 0.33f, h * 0.36f),
-            cornerRadius = CornerRadius(4f, 4f)
-        )
-
-        // Cab
-        val cabPath = Path().apply {
-            moveTo(w * 0.76f, h * 0.28f)
-            lineTo(w * 0.88f, h * 0.28f)
-            lineTo(w * 0.94f, h * 0.45f)
-            lineTo(w * 0.94f, h * 0.68f)
-            lineTo(w * 0.76f, h * 0.68f)
-            close()
-        }
-        drawPath(path = cabPath, color = Color.White)
-        drawRoundRect(
-            color = NavyPrimary,
-            topLeft = Offset(w * 0.79f, h * 0.34f),
-            size = Size(w * 0.11f, h * 0.14f),
-            cornerRadius = CornerRadius(3f, 3f)
-        )
-
-        // Chassis & Wheels
-        drawRoundRect(
-            color = NavyPrimaryDark,
-            topLeft = Offset(w * 0.34f, h * 0.68f),
-            size = Size(w * 0.61f, h * 0.07f),
-            cornerRadius = CornerRadius(3f, 3f)
-        )
-        listOf(w * 0.45f, w * 0.58f, w * 0.84f).forEach { cx ->
-            drawCircle(color = NavyPrimaryDark, radius = h * 0.115f, center = Offset(cx, h * 0.76f))
-            drawCircle(color = Color.White, radius = h * 0.055f, center = Offset(cx, h * 0.76f))
-        }
     }
 }
 
 /**
- * Vector illustration for the Navy "أوفر شاحنة" action card:
- * Vibrant orange trailer + crisp white/navy truck cab.
+ * Compact reference-style icon for the blue "أوفر شاحنة" action card.
+ * It uses the same white tile and inner icon dimensions as SearchTruckHeroArt.
  */
 @Composable
 fun OfferTruckHeroArt(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(width = 100.dp, height = 48.dp)) {
-        val w = size.width
-        val h = size.height
-
-        // Ground shadow
-        drawOval(
-            color = Color.Black.copy(alpha = 0.24f),
-            topLeft = Offset(w * 0.14f, h * 0.80f),
-            size = Size(w * 0.72f, h * 0.12f)
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(RoundedCornerShape(15.dp))
+            .background(Color.White),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.LocalShipping,
+            contentDescription = null,
+            tint = NavyPrimary,
+            modifier = Modifier.size(27.dp)
         )
-
-        // Orange cargo container
-        drawRoundRect(
-            brush = Brush.verticalGradient(listOf(Color(0xFFFFB24D), OrangeAccent, OrangeAccentDark)),
-            topLeft = Offset(w * 0.14f, h * 0.16f),
-            size = Size(w * 0.48f, h * 0.52f),
-            cornerRadius = CornerRadius(6f, 6f)
-        )
-        // Subtle vertical container ribs
-        listOf(w * 0.24f, w * 0.34f, w * 0.44f, w * 0.54f).forEach { rx ->
-            drawLine(
-                color = Color.White.copy(alpha = 0.22f),
-                start = Offset(rx, h * 0.22f),
-                end = Offset(rx, h * 0.62f),
-                strokeWidth = 2.5f
-            )
-        }
-
-        // White cab with orange accent bumper
-        val cabPath = Path().apply {
-            moveTo(w * 0.63f, h * 0.24f)
-            lineTo(w * 0.79f, h * 0.24f)
-            lineTo(w * 0.87f, h * 0.44f)
-            lineTo(w * 0.87f, h * 0.68f)
-            lineTo(w * 0.63f, h * 0.68f)
-            close()
-        }
-        drawPath(path = cabPath, color = Color.White)
-        drawRoundRect(
-            color = NavyPrimaryLight,
-            topLeft = Offset(w * 0.67f, h * 0.31f),
-            size = Size(w * 0.14f, h * 0.15f),
-            cornerRadius = CornerRadius(3f, 3f)
-        )
-        drawRoundRect(
-            color = OrangeAccent,
-            topLeft = Offset(w * 0.78f, h * 0.54f),
-            size = Size(w * 0.08f, h * 0.06f),
-            cornerRadius = CornerRadius(2f, 2f)
-        )
-
-        // Chassis & Wheels
-        drawRoundRect(
-            color = Color(0xFF061327),
-            topLeft = Offset(w * 0.13f, h * 0.68f),
-            size = Size(w * 0.75f, h * 0.07f),
-            cornerRadius = CornerRadius(3f, 3f)
-        )
-        listOf(w * 0.24f, w * 0.38f, w * 0.76f).forEach { cx ->
-            drawCircle(color = Color(0xFF061327), radius = h * 0.12f, center = Offset(cx, h * 0.76f))
-            drawCircle(color = OrangeAccent, radius = h * 0.055f, center = Offset(cx, h * 0.76f))
-        }
     }
 }
 
