@@ -98,7 +98,7 @@ private fun Tactile3DButtonBase(
     cornerRadius: Dp = 16.dp,
     restingElevation: Dp = 8.dp,
     restingBevel: Dp = 2.5.dp,
-    minHeight: Dp = 48.dp,
+    minHeight: Dp = 40.dp,
     topHighlightAlpha: Float = 0.34f,
     borderColor: Color? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
@@ -226,7 +226,7 @@ fun Primary3DButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    minHeight: Dp = 50.dp,
+    minHeight: Dp = 44.dp,
     cornerRadius: Dp = 16.dp
 ) {
     Tactile3DButtonBase(
@@ -239,7 +239,7 @@ fun Primary3DButton(
         cornerRadius = cornerRadius,
         restingElevation = 8.dp,
         restingBevel = 2.5.dp,
-        minHeight = minHeight,
+        minHeight = minHeight.coerceAtMost(40.dp),
         topHighlightAlpha = 0.42f,
         borderColor = Color.White.copy(alpha = 0.22f),
         modifier = modifier
@@ -274,7 +274,7 @@ fun Secondary3DButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    minHeight: Dp = 54.dp,
+    minHeight: Dp = 44.dp,
     cornerRadius: Dp = 16.dp
 ) {
     Tactile3DButtonBase(
@@ -333,7 +333,7 @@ fun Search3DButton(
         cornerRadius = 16.dp,
         restingElevation = 9.dp,
         restingBevel = 2.5.dp,
-        minHeight = 50.dp,
+        minHeight = 44.dp,
         topHighlightAlpha = 0.34f,
         borderColor = Color.White.copy(alpha = 0.18f),
         modifier = modifier
@@ -367,7 +367,7 @@ fun BlueCall3DButton(
     enabled: Boolean = true,
     minHeight: Dp = 48.dp,
     cornerRadius: Dp = 12.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 11.dp, vertical = 8.dp)
+    contentPadding: PaddingValues = PaddingValues(horizontal = 9.dp, vertical = 6.dp)
 ) {
     Tactile3DButtonBase(
         onClick = onClick,
@@ -809,7 +809,7 @@ fun Tactile3DIconButton(
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .size(size)
+            .size(size.coerceAtMost(40.dp))
             .graphicsLayer { translationY = translationYDp.toPx() }
             .shadow(
                 elevation = shadowDp,
