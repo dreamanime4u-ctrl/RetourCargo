@@ -145,7 +145,6 @@ fun FindScreen(
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var filtersExpanded by remember { mutableStateOf(true) }
-    var showInitialReverseChipStyle by remember { mutableStateOf(true) }
     var routeValidationAttempted by remember { mutableStateOf(false) }
     var destinationResetWarning by remember { mutableStateOf(false) }
     var swapCount by remember { mutableStateOf(0) }
@@ -440,28 +439,35 @@ fun FindScreen(
                             Spacer(modifier = Modifier.height(12.dp))
 
                             // Reverse-route & Favorites toggles (wrapped cleanly so nothing clips on edges)
-                            FlowRow(
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Tactile3DChip(
-                                    text = strings.includeReverseReturnLabel,
-                                    selected = if (showInitialReverseChipStyle) filter.favoritesOnly else filter.includeReverseReturn,
-                                    accentOrange = true,
-                                    onClick = {
-                                        showInitialReverseChipStyle = false
-                                        onToggleReverseReturn()
-                                    }
-                                )
-                                Tactile3DChip(
-                                    text = strings.favoritesOnlyLabel,
-                                    selected = filter.favoritesOnly,
-                                    leadingIcon = Icons.Rounded.Bookmark,
-                                    accentOrange = true,
-                                    onClick = onToggleFavoritesOnly,
-                                    modifier = Modifier.testTag("filter_favorites_only")
-                                )
+                                Box(
+                                    modifier = Modifier.weight(1f),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    Tactile3DChip(
+                                        text = strings.includeReverseReturnLabel,
+                                        selected = filter.includeReverseReturn,
+                                        accentOrange = true,
+                                        onClick = onToggleReverseReturn
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier.weight(1f),
+                                    contentAlignment = Alignment.CenterEnd
+                                ) {
+                                    Tactile3DChip(
+                                        text = strings.favoritesOnlyLabel,
+                                        selected = filter.favoritesOnly,
+                                        leadingIcon = Icons.Rounded.Bookmark,
+                                        accentOrange = true,
+                                        onClick = onToggleFavoritesOnly,
+                                        modifier = Modifier.testTag("filter_favorites_only")
+                                    )
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))
@@ -514,15 +520,36 @@ fun FindScreen(
                                     listOf(DropdownOption<TruckType?>(null, strings.allTypes)) +
                                         TruckType.entries.map { DropdownOption<TruckType?>(it, strings.truckTypeName(it)) }
                                 }
-                                RetourCargoDropdownField(
-                                    label = strings.truckTypeLabel,
-                                    selectedValue = filter.truckType,
-                                    options = truckOptions,
-                                    onOptionSelected = { onTruckTypeChange(it) },
-                                    leadingIcon = Icons.Rounded.LocalShipping,
-                                    testTag = "find_truck_type_dropdown",
-                                    isSelectedHighlight = filter.truckType != null
-                                )
+                                val cargoOptions = remember(language, strings) {
+                                    listOf(DropdownOption<CargoType?>(null, strings.allTypes)) +
+                                        CargoType.entries.map { DropdownOption<CargoType?>(it, strings.cargoTypeName(it)) }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    RetourCargoDropdownField(
+                                        label = strings.truckTypeLabel,
+                                        selectedValue = filter.truckType,
+                                        options = truckOptions,
+                                        onOptionSelected = { onTruckTypeChange(it) },
+                                        leadingIcon = Icons.Rounded.LocalShipping,
+                                        testTag = "find_truck_type_dropdown",
+                                        isSelectedHighlight = filter.truckType != null,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    RetourCargoDropdownField(
+                                        label = strings.cargoTypeLabel,
+                                        selectedValue = filter.cargoType,
+                                        options = cargoOptions,
+                                        onOptionSelected = { onCargoTypeChange(it) },
+                                        leadingIcon = Icons.Rounded.Inventory2,
+                                        testTag = "find_cargo_type_dropdown",
+                                        isSelectedHighlight = filter.cargoType != null,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
 
                                 if (filter.truckType == TruckType.OTHER) {
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -543,19 +570,21 @@ fun FindScreen(
 
                             // Cargo type vertical dropdown (works for BOTH trucks' accepted cargo and cargo requests)
                             Spacer(modifier = Modifier.height(10.dp))
-                            val cargoOptions = remember(language, strings) {
-                                listOf(DropdownOption<CargoType?>(null, strings.allTypes)) +
-                                    CargoType.entries.map { DropdownOption<CargoType?>(it, strings.cargoTypeName(it)) }
+                            if (filter.mode == SearchMode.CARGO_REQUESTS) {
+                                val cargoOptions = remember(language, strings) {
+                                    listOf(DropdownOption<CargoType?>(null, strings.allTypes)) +
+                                        CargoType.entries.map { DropdownOption<CargoType?>(it, strings.cargoTypeName(it)) }
+                                }
+                                RetourCargoDropdownField(
+                                    label = strings.cargoTypeLabel,
+                                    selectedValue = filter.cargoType,
+                                    options = cargoOptions,
+                                    onOptionSelected = { onCargoTypeChange(it) },
+                                    leadingIcon = Icons.Rounded.Inventory2,
+                                    testTag = "find_cargo_type_dropdown",
+                                    isSelectedHighlight = filter.cargoType != null
+                                )
                             }
-                            RetourCargoDropdownField(
-                                label = strings.cargoTypeLabel,
-                                selectedValue = filter.cargoType,
-                                options = cargoOptions,
-                                onOptionSelected = { onCargoTypeChange(it) },
-                                leadingIcon = Icons.Rounded.Inventory2,
-                                testTag = "find_cargo_type_dropdown",
-                                isSelectedHighlight = filter.cargoType != null
-                            )
 
                             if (filter.mode == SearchMode.CARGO_REQUESTS && filter.cargoType == CargoType.OTHER) {
                                 Spacer(modifier = Modifier.height(8.dp))
