@@ -948,7 +948,7 @@ private fun Hero3DActionCard(
         contentColor = Color.White,
         cornerRadius = 18.dp,
         restingElevation = 3.dp,
-        minHeight = 148.dp,
+        minHeight = 108.dp,
         topHighlightAlpha = 0.12f,
         borderColor = bevelColor.copy(alpha = 0.72f),
         modifier = modifier.testTag(testTag)
@@ -971,14 +971,6 @@ private fun Hero3DActionCard(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                color = Color.White.copy(alpha = 0.96f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
         }
     }
 }
