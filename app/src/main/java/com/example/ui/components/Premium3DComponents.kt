@@ -1096,100 +1096,148 @@ fun PremiumNavigationItem(
     selectedIcon: ImageVector,
     unselectedIcon: ImageVector,
     modifier: Modifier = Modifier,
-    badgeCount: Int = 0,
-    isPublish: Boolean = false
+    badgeCount: Int = 0
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val iconVector = if (selected) selectedIcon else unselectedIcon
-    val itemLabelColor = if (selected || isPublish) OrangeAccent else MaterialTheme.colorScheme.onSurfaceVariant
+    val animSpecDp = tween<Dp>(durationMillis = 160, easing = FastOutSlowInEasing)
+    val animSpecFloat = tween<Float>(durationMillis = 160, easing = FastOutSlowInEasing)
+
+    val pillElevation by animateDpAsState(
+        targetValue = when {
+            selected && isPressed -> 2.dp
+            selected -> 6.dp
+            else -> 0.dp
+        },
+        animationSpec = animSpecDp,
+        label = "nav_pill_elevation"
+    )
+    val translationYDp by animateDpAsState(
+        targetValue = when {
+            isPressed -> 1.5.dp
+            selected -> (-1.5).dp
+            else -> 0.dp
+        },
+        animationSpec = animSpecDp,
+        label = "nav_item_offset"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.08f else 1f,
+        animationSpec = animSpecFloat,
+        label = "nav_icon_scale"
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) OrangeAccent else MaterialTheme.colorScheme.primary,
+        animationSpec = tween(durationMillis = 160),
+        label = "nav_label_color"
+    )
+
+    val pillShape = RoundedCornerShape(14.dp)
 
     Surface(
         onClick = onClick,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(16.dp),
         color = Color.Transparent,
-        modifier = modifier.defaultMinSize(minWidth = 56.dp, minHeight = 64.dp)
+        modifier = modifier
+            .defaultMinSize(minWidth = 56.dp, minHeight = 56.dp)
+            .graphicsLayer { translationY = translationYDp.toPx() }
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (isPublish) {
-                Box(
-                    modifier = Modifier
-                        .height(42.dp)
-                        .width(58.dp),
-                    contentAlignment = Alignment.TopCenter
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .graphicsLayer {
-                                translationY = (-13).dp.toPx()
-                                scaleX = if (isPressed) 0.96f else 1f
-                                scaleY = if (isPressed) 0.96f else 1f
-                            }
-                            .shadow(
-                                elevation = 8.dp,
-                                shape = CircleShape,
-                                ambientColor = OrangeAccent.copy(alpha = 0.28f),
-                                spotColor = OrangeAccent.copy(alpha = 0.38f)
-                            )
-                            .clip(CircleShape)
-                            .background(OrangeAccent)
-                            .border(4.dp, Color.White, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = selectedIcon,
-                            contentDescription = label,
-                            tint = Color.White,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                }
-            } else {
-                Box(
-                    modifier = Modifier.size(34.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (badgeCount > 0) {
-                        BadgedBox(
-                            badge = {
-                                Badge(containerColor = OrangeAccentDark, contentColor = Color.White) {
-                                    Text(badgeCount.toString())
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = iconVector,
-                                contentDescription = label,
-                                tint = if (selected) NavyPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(27.dp)
-                            )
+            Box(
+                modifier = Modifier
+                    .height(34.dp)
+                    .width(54.dp)
+                    .then(
+                        if (selected) {
+                            Modifier
+                                .shadow(
+                                    elevation = pillElevation,
+                                    shape = pillShape,
+                                    clip = false,
+                                    ambientColor = OrangeShadowTint.copy(alpha = 0.45f),
+                                    spotColor = OrangeShadowTint.copy(alpha = 0.55f)
+                                )
+                                .clip(pillShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom)
+                                    )
+                                )
+                                .border(1.dp, Color.White.copy(alpha = 0.28f), pillShape)
+                        } else {
+                            Modifier
+                                .clip(pillShape)
+                                .background(Color.Transparent)
                         }
-                    } else {
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                val iconTint = if (selected) Color.White else MaterialTheme.colorScheme.primary
+                val iconVector = if (selected) selectedIcon else unselectedIcon
+
+                if (badgeCount > 0) {
+                    BadgedBox(
+                        badge = {
+                            Badge(
+                                containerColor = if (selected) MaterialTheme.colorScheme.primary else OrangeAccent,
+                                contentColor = Color.White
+                            ) {
+                                Text(badgeCount.toString())
+                            }
+                        }
+                    ) {
                         Icon(
                             imageVector = iconVector,
                             contentDescription = label,
-                            tint = if (selected) NavyPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(27.dp)
+                            tint = iconTint,
+                            modifier = Modifier
+                                .size(22.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                }
                         )
                     }
+                } else {
+                    Icon(
+                        imageVector = iconVector,
+                        contentDescription = label,
+                        tint = iconTint,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            }
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(if (isPublish) 0.dp else 3.dp))
+            Spacer(modifier = Modifier.height(3.dp))
+
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = if (selected || isPublish) FontWeight.Bold else FontWeight.Medium
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
                 ),
-                color = itemLabelColor,
+                color = labelColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(3.dp))
+
+            Box(
+                modifier = Modifier
+                    .width(if (selected) 36.dp else 0.dp)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (selected) OrangeAccent else Color.Transparent)
             )
         }
     }
