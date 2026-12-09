@@ -990,19 +990,19 @@ private fun Hero3DActionCard(
         bevelColor = bevelColor,
         shadowColor = shadowColor,
         contentColor = Color.White,
-        cornerRadius = 20.dp,
-        restingElevation = 8.dp,
-        minHeight = 124.dp,
-        topHighlightAlpha = 0.45f,
-        borderColor = Color.White.copy(alpha = 0.28f),
+        cornerRadius = 18.dp,
+        restingElevation = 3.dp,
+        minHeight = 148.dp,
+        topHighlightAlpha = 0.12f,
+        borderColor = bevelColor.copy(alpha = 0.72f),
         modifier = modifier.testTag(testTag)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             art()
 
@@ -1015,42 +1015,14 @@ private fun Hero3DActionCard(
                 overflow = TextOverflow.Ellipsis
             )
 
-            HorizontalDivider(
-                color = Color.White.copy(alpha = 0.26f),
-                thickness = 1.dp,
-                modifier = Modifier.padding(horizontal = 6.dp)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = Color.White.copy(alpha = 0.96f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    color = Color.White.copy(alpha = 0.96f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = bevelColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
         }
     }
 }
