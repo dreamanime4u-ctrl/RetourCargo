@@ -903,11 +903,7 @@ private fun HomeCurvedBrandHeader(
 
                 // Centered Slogans ("كل البضائع. كل الطرق." + "Toutes les marchandises. Toutes les routes.")
                 Text(
-                    text = if (activeUser.fullName.isNotBlank()) {
-                        "${strings.welcomeGreetingPrefix} ${activeUser.fullName} — ${strings.slogan}"
-                    } else {
-                        "كل البضائع. كل الطرق."
-                    },
+                    text = "كل البضائع. كل الطرق.",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = Color.White,
                     textAlign = TextAlign.Center,
