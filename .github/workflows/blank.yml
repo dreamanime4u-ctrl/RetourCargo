@@ -276,14 +276,21 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
           export KEYSTORE_PATH="$KEYSTORE_FILE"
           if [ -x "./gradlew" ]; then
-            ./gradlew bundleRelease --no-daemon --stacktrace
+            ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace
           else
-            gradle bundleRelease --no-daemon --stacktrace
+            gradle bundleRelease assembleRelease --no-daemon --stacktrace
           fi
           AAB_SOURCE="$(find app/build/outputs/bundle/release -name '*.aab' -type f | head -n 1)"
-          mkdir -p dist-aab
+          APK_SOURCE="$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n 1)"
+          if [ -z "$AAB_SOURCE" ] || [ -z "$APK_SOURCE" ]; then
+            echo "Signed release AAB or APK was not generated." >&2
+            exit 1
+          fi
+          mkdir -p dist-aab dist-release-apk
           cp "$AAB_SOURCE" "dist-aab/RetourCargo-release.aab"
+          cp "$APK_SOURCE" "dist-release-apk/RetourCargo-release.apk"
           echo "aab_path=dist-aab/RetourCargo-release.aab" >> "$GITHUB_OUTPUT"
+          echo "apk_path=dist-release-apk/RetourCargo-release.apk" >> "$GITHUB_OUTPUT"
           rm -f "$KEYSTORE_FILE"
 
       - name: Upload Signed Release AAB Artifact
@@ -292,5 +299,14 @@ jobs:
         with:
           name: RetourCargo-Release-AAB
           path: ${{ steps.build_aab.outputs.aab_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Signed Release APK Artifact
+        if: steps.check_secrets.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RetourCargo-Release-APK
+          path: ${{ steps.build_aab.outputs.apk_path }}
           if-no-files-found: error
           retention-days: 30
