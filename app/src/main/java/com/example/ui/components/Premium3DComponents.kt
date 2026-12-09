@@ -287,7 +287,7 @@ fun Secondary3DButton(
         cornerRadius = cornerRadius,
         restingElevation = 8.dp,
         restingBevel = 2.5.dp,
-        minHeight = minHeight,
+        minHeight = minHeight.coerceAtMost(44.dp),
         topHighlightAlpha = 0.28f,
         borderColor = Color.White.copy(alpha = 0.16f),
         modifier = modifier
