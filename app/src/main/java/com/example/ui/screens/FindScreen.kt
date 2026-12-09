@@ -418,7 +418,7 @@ fun FindScreen(
                             Primary3DButton(
                                 text = strings.searchButton,
                                 icon = Icons.Rounded.Search,
-                                minHeight = 46.dp,
+                                minHeight = 42.dp,
                                 onClick = {
                                     val canSearch = filter.departureCity != null &&
                                         filter.destinationCity != null &&
