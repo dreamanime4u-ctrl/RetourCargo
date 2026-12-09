@@ -141,8 +141,8 @@ fun RetourCargoCurvedEmblem(
 fun SearchTruckHeroArt(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .size(48.dp)
-            .clip(RoundedCornerShape(15.dp))
+            .size(36.dp)
+            .clip(RoundedCornerShape(11.dp))
             .background(Color.White),
         contentAlignment = Alignment.Center
     ) {
@@ -150,21 +150,20 @@ fun SearchTruckHeroArt(modifier: Modifier = Modifier) {
             imageVector = Icons.Rounded.Inventory2,
             contentDescription = null,
             tint = OrangeAccentDark,
-            modifier = Modifier.size(27.dp)
+            modifier = Modifier.size(18.dp)
         )
     }
 }
 
 /**
- * Compact reference-style icon for the blue "أوفر شاحنة" action card.
- * It uses the same white tile and inner icon dimensions as SearchTruckHeroArt.
+ * Small, matching truck icon for the blue "أوفر شاحنة" action card.
  */
 @Composable
 fun OfferTruckHeroArt(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .size(48.dp)
-            .clip(RoundedCornerShape(15.dp))
+            .size(36.dp)
+            .clip(RoundedCornerShape(11.dp))
             .background(Color.White),
         contentAlignment = Alignment.Center
     ) {
@@ -172,7 +171,7 @@ fun OfferTruckHeroArt(modifier: Modifier = Modifier) {
             imageVector = Icons.Rounded.LocalShipping,
             contentDescription = null,
             tint = NavyPrimary,
-            modifier = Modifier.size(27.dp)
+            modifier = Modifier.size(18.dp)
         )
     }
 }
