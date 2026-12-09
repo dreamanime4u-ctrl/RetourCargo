@@ -935,6 +935,7 @@ fun PublishScreen(
                 text = btnLabel,
                 icon = Icons.Rounded.Publish,
                 enabled = !isSubmitting,
+                minHeight = 50.dp,
                 onClick = {
                     successMessage = null
                     submitErrorMessage = null
