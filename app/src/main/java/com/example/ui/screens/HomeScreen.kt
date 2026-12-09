@@ -113,7 +113,6 @@ import com.example.ui.components.ErrorStateView
 import com.example.ui.components.LoadingStateView
 import com.example.ui.components.OfferTruckHeroArt
 import com.example.ui.components.PriceTag
-import com.example.ui.components.RetourCargoCurvedEmblem
 import com.example.ui.components.SearchTruckHeroArt
 import com.example.ui.components.Tactile3DIconButton
 import com.example.ui.components.TactileSecondaryButton
@@ -132,6 +131,10 @@ import com.example.ui.theme.NavyGradientBottom
 import com.example.ui.theme.NavyGradientMid
 import com.example.ui.theme.NavyGradientTop
 import com.example.ui.theme.NavyPrimary
+import com.example.ui.theme.BrandHeaderStart
+import com.example.ui.theme.BrandHeaderDeepBlue
+import com.example.ui.theme.BrandHeaderBlue
+import com.example.ui.theme.BrandHeaderEnd
 import com.example.ui.theme.NavyPrimaryDark
 import com.example.ui.theme.NavyPrimaryLight
 import com.example.ui.theme.NavyShadowTint
@@ -733,7 +736,7 @@ private fun HomeCurvedBrandHeader(
             }
             drawPath(
                 path = navyPath,
-                brush = Brush.verticalGradient(listOf(NavyPrimaryDark, NavyPrimary, NavyPrimaryLight))
+                brush = Brush.linearGradient(listOf(BrandHeaderStart, BrandHeaderDeepBlue, BrandHeaderBlue, BrandHeaderEnd))
             )
 
             // Subtle decorative diagonal route sheen
@@ -755,101 +758,115 @@ private fun HomeCurvedBrandHeader(
                     .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Top Header Row: Emblem + Brand + Language Dropdown Pill + Bell + Profile
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(if (isNarrowHeader) 6.dp else 8.dp),
-                        modifier = Modifier.weight(1f)
+                // Reference header: profile + notifications on the left, KORSSA wordmark centered,
+                // and the language selector on the right. Existing actions and test tags are preserved.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
                     ) {
-                        RetourCargoCurvedEmblem(size = if (isNarrowHeader) 44.dp else 54.dp)
-                        Column(
-                            modifier = Modifier.weight(1f, fill = false),
-                            horizontalAlignment = Alignment.Start
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterStart),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "K",
-                                        style = (if (isNarrowHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
-                                            .copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
-                                        color = OrangeAccent,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                    Text(
-                                        text = "ORSSA",
-                                        style = (if (isNarrowHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
-                                            .copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-                            Canvas(
+                            IconButton(
+                                onClick = onOpenAccount,
                                 modifier = Modifier
-                                    .padding(start = 1.dp, top = 1.dp)
-                                    .width(if (isNarrowHeader) 68.dp else 82.dp)
-                                    .height(5.dp)
+                                    .size(if (isNarrowHeader) 36.dp else 40.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.White.copy(alpha = 0.16f))
+                                    .testTag("home_profile_button")
                             ) {
-                                val underline = Path().apply {
-                                    moveTo(0f, size.height * 0.82f)
-                                    quadraticTo(size.width * 0.48f, -size.height * 0.55f, size.width, size.height * 0.72f)
-                                }
-                                drawPath(
-                                    path = underline,
-                                    color = OrangeAccent,
-                                    style = Stroke(width = size.height * 0.65f, cap = StrokeCap.Round)
+                                Icon(
+                                    imageVector = Icons.Rounded.AccountCircle,
+                                    contentDescription = strings.navAccount,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
+
+                            IconButton(
+                                onClick = onOpenNotifications,
+                                modifier = Modifier
+                                    .size(if (isNarrowHeader) 36.dp else 40.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.White.copy(alpha = 0.16f))
+                                    .testTag("home_notifications_button")
+                            ) {
+                                if (unreadNotificationsCount > 0) {
+                                    BadgedBox(
+                                        badge = {
+                                            Badge(containerColor = OrangeAccent, contentColor = Color.White) {
+                                                Text(unreadNotificationsCount.toString())
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Notifications,
+                                            contentDescription = strings.notificationsTitle,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Notifications,
+                                        contentDescription = strings.notificationsTitle,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.width(6.dp))
+                        Row(
+                            modifier = Modifier.align(Alignment.Center),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "K",
+                                style = (if (isNarrowHeader) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
+                                    .copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
+                                color = OrangeAccent,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Text(
+                                text = "ORSSA",
+                                style = (if (isNarrowHeader) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
+                                    .copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(if (isNarrowHeader) 2.dp else 6.dp)
-                    ) {
-                        // Language vertical dropdown selector ("العربية ▼" / "FR ▼")
                         var languageAnchorBounds by remember { mutableStateOf<Rect?>(null) }
                         Box(
-                            modifier = Modifier.onGloballyPositioned {
-                                languageAnchorBounds = it.boundsInWindow()
-                            }
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .onGloballyPositioned {
+                                    languageAnchorBounds = it.boundsInWindow()
+                                }
                         ) {
                             Surface(
                                 onClick = { languageMenuExpanded = true },
                                 shape = RoundedCornerShape(50),
-                                color = NavyPrimaryDark.copy(alpha = 0.72f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.40f)),
+                                color = Color.White.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f)),
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .testTag("home_language_toggle")
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = if (language == AppLanguage.ARABIC) "العربية" else "FR",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = Color.White,
-                                        maxLines = 1
-                                    )
-                                    Icon(
-                                        imageVector = Icons.Rounded.ArrowDropDown,
-                                        contentDescription = strings.languageSection,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                                Text(
+                                    text = if (language == AppLanguage.ARABIC) "العربية" else "FR",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
                             }
 
                             val languageOptions = remember(strings) {
@@ -879,55 +896,6 @@ private fun HomeCurvedBrandHeader(
                                 modifier = Modifier.widthIn(min = 176.dp, max = 236.dp)
                             )
                         }
-
-                        // Notifications Bell with Badge
-                        IconButton(
-                            onClick = onOpenNotifications,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .size(if (isNarrowHeader) 36.dp else 40.dp)
-                                .testTag("home_notifications_button")
-                        ) {
-                            if (unreadNotificationsCount > 0) {
-                                BadgedBox(
-                                    badge = {
-                                        Badge(containerColor = Color(0xFFE53935), contentColor = Color.White) {
-                                            Text(unreadNotificationsCount.toString())
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Notifications,
-                                        contentDescription = strings.notificationsTitle,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.Notifications,
-                                    contentDescription = strings.notificationsTitle,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-
-                        // Profile Button
-                        IconButton(
-                            onClick = onOpenAccount,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .size(if (isNarrowHeader) 36.dp else 40.dp)
-                                .testTag("home_profile_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.AccountCircle,
-                                contentDescription = strings.navAccount,
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
                     }
                 }
 
@@ -935,11 +903,7 @@ private fun HomeCurvedBrandHeader(
 
                 // Centered Slogans ("كل البضائع. كل الطرق." + "Toutes les marchandises. Toutes les routes.")
                 Text(
-                    text = if (activeUser.fullName.isNotBlank()) {
-                        "${strings.welcomeGreetingPrefix} ${activeUser.fullName} — ${strings.slogan}"
-                    } else {
-                        "كل البضائع. كل الطرق."
-                    },
+                    text = "كل البضائع. كل الطرق.",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = Color.White,
                     textAlign = TextAlign.Center,
@@ -949,7 +913,7 @@ private fun HomeCurvedBrandHeader(
                 Text(
                     text = "Toutes les marchandises. Toutes les routes.",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = OrangeAccent,
+                    color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -982,19 +946,19 @@ private fun Hero3DActionCard(
         bevelColor = bevelColor,
         shadowColor = shadowColor,
         contentColor = Color.White,
-        cornerRadius = 20.dp,
-        restingElevation = 8.dp,
-        minHeight = 124.dp,
-        topHighlightAlpha = 0.45f,
-        borderColor = Color.White.copy(alpha = 0.28f),
+        cornerRadius = 18.dp,
+        restingElevation = 3.dp,
+        minHeight = 148.dp,
+        topHighlightAlpha = 0.12f,
+        borderColor = bevelColor.copy(alpha = 0.72f),
         modifier = modifier.testTag(testTag)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             art()
 
@@ -1007,42 +971,14 @@ private fun Hero3DActionCard(
                 overflow = TextOverflow.Ellipsis
             )
 
-            HorizontalDivider(
-                color = Color.White.copy(alpha = 0.26f),
-                thickness = 1.dp,
-                modifier = Modifier.padding(horizontal = 6.dp)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = Color.White.copy(alpha = 0.96f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    color = Color.White.copy(alpha = 0.96f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = bevelColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
         }
     }
 }
