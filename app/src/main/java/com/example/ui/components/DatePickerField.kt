@@ -305,7 +305,7 @@ fun CityDropdownField(
                                     imageVector = leadingIcon,
                                     contentDescription = null,
                                     tint = leadingIconTint,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
 
@@ -802,7 +802,7 @@ fun CitySelectorField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 66.dp)
+                .defaultMinSize(minHeight = 76.dp)
                 .graphicsLayer { translationY = offsetY.toPx() }
                 .shadow(
                     elevation = shadowDp,
@@ -834,9 +834,9 @@ fun CitySelectorField(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Box(
                         modifier = Modifier
@@ -973,7 +973,7 @@ fun FreightDatePickerField(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(30.dp)
                             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -989,8 +989,8 @@ fun FreightDatePickerField(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 3,
+                            softWrap = true
                         )
                         Spacer(modifier = Modifier.height(1.dp))
                         Text(
@@ -1001,8 +1001,8 @@ fun FreightDatePickerField(
                             },
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 3,
+                            softWrap = true
                         )
                     }
                 }
