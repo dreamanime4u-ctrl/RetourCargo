@@ -492,18 +492,20 @@ fun PublishScreen(
                         )
                     }
 
-                    FreightDatePickerField(
-                        label = if (mode == PublishMode.DRIVER_TRUCK) strings.travelDateLabel else strings.pickupDateLabel,
-                        selectedDateIso = travelOrPickupDateIso,
-                        language = language,
-                        strings = strings,
-                        errorText = strings.validationMessage(errors["date"] ?: errors["pickupDate"]),
-                        testTag = "publish_date_field",
-                        onDateSelected = {
-                            travelOrPickupDateIso = it
-                            errors = errors - "date" - "pickupDate"
-                        }
-                    )
+                    if (mode == PublishMode.CARGO_OWNER) {
+                        FreightDatePickerField(
+                            label = strings.pickupDateLabel,
+                            selectedDateIso = travelOrPickupDateIso,
+                            language = language,
+                            strings = strings,
+                            errorText = strings.validationMessage(errors["pickupDate"]),
+                            testTag = "publish_date_field",
+                            onDateSelected = {
+                                travelOrPickupDateIso = it
+                                errors = errors - "date" - "pickupDate"
+                            }
+                        )
+                    }
 
                     if (mode == PublishMode.CARGO_OWNER) {
                         FreightDatePickerField(
@@ -535,17 +537,37 @@ fun PublishScreen(
                         val truckOptions = remember(language, strings) {
                             TruckType.entries.map { DropdownOption(it, strings.truckTypeName(it)) }
                         }
-                        RetourCargoDropdownField(
-                            label = strings.truckTypeLabel,
-                            selectedValue = truckType,
-                            options = truckOptions,
-                            onOptionSelected = {
-                                truckType = it
-                                errors = errors - "customTruckType"
-                            },
-                            leadingIcon = Icons.Rounded.LocalShipping,
-                            testTag = "publish_truck_type_dropdown"
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            RetourCargoDropdownField(
+                                label = strings.truckTypeLabel,
+                                selectedValue = truckType,
+                                options = truckOptions,
+                                onOptionSelected = {
+                                    truckType = it
+                                    errors = errors - "customTruckType"
+                                },
+                                leadingIcon = Icons.Rounded.LocalShipping,
+                                testTag = "publish_truck_type_dropdown",
+                                modifier = Modifier.weight(1f)
+                            )
+                            FreightDatePickerField(
+                                label = strings.travelDateLabel,
+                                selectedDateIso = travelOrPickupDateIso,
+                                language = language,
+                                strings = strings,
+                                errorText = strings.validationMessage(errors["date"]),
+                                testTag = "publish_date_field",
+                                onDateSelected = {
+                                    travelOrPickupDateIso = it
+                                    errors = errors - "date" - "pickupDate"
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
 
                         AnimatedVisibility(visible = truckType == TruckType.OTHER) {
                             OutlinedTextField(
