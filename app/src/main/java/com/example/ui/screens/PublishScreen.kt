@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -277,8 +279,7 @@ fun PublishScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
+                ) {                    Text(
                         text = if (isEditing) strings.editListingTitle else strings.publishTitle,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary,
@@ -557,8 +558,7 @@ fun PublishScreen(
                                 onOptionSelected = {
                                     truckType = it
                                     errors = errors - "customTruckType"
-                                },
-                                leadingIcon = Icons.Rounded.LocalShipping,
+                                },                                leadingIcon = Icons.Rounded.LocalShipping,
                                 testTag = "publish_truck_type_dropdown",
                                 modifier = Modifier.weight(1f)
                             )
@@ -575,33 +575,49 @@ fun PublishScreen(
                                 }
 
                             Box(modifier = Modifier.weight(1f)) {
-                                OutlinedTextField(
-                                    value = acceptedCargoSummary,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    label = { Text(strings.acceptedCargoTypesLabel, maxLines = 2) },
-                                    trailingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                                            contentDescription = null
-                                        )
-                                    },
-                                    maxLines = 2,
-                                    shape = RoundedCornerShape(14.dp),
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .testTag("publish_accepted_cargo_field")
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
+                                        .border(
+                                            width = 1.dp,
+                                            color = MaterialTheme.colorScheme.outline,
+                                            shape = RoundedCornerShape(14.dp)
+                                        )
+                                        .clip(RoundedCornerShape(14.dp))
                                         .clickable { acceptedCargoMenuExpanded = true }
-                                        .testTag("publish_accepted_cargo_dropdown")
-                                )
+                                        .padding(horizontal = 10.dp, vertical = 12.dp)
+                                        .testTag("publish_accepted_cargo_field")
+                                ) {
+                                    Text(
+                                        text = strings.acceptedCargoTypesLabel,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        maxLines = 2,
+                                        softWrap = true
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = acceptedCargoSummary,
+                                            modifier = Modifier.weight(1f),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            maxLines = 2,
+                                            softWrap = true,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
                                 DropdownMenu(
                                     expanded = acceptedCargoMenuExpanded,
                                     onDismissRequest = { acceptedCargoMenuExpanded = false },
-                                    modifier = Modifier.widthIn(min = 220.dp, max = 340.dp)
+                                    modifier = Modifier.widthIn(max = 300.dp)
                                 ) {
                                     CargoType.entries.forEach { cType ->
                                         val selected = cType in acceptedCargoTypes
@@ -837,8 +853,7 @@ fun PublishScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
+                        modifier = Modifier                            .fillMaxWidth()
                             .testTag("publish_price_input")
                     )
 
