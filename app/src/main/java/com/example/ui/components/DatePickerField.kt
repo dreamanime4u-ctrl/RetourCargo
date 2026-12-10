@@ -939,7 +939,7 @@ fun FreightDatePickerField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 66.dp)
+                .defaultMinSize(minHeight = 76.dp)
                 .graphicsLayer { translationY = offsetY.toPx() }
                 .shadow(
                     elevation = shadowDp,
@@ -960,7 +960,7 @@ fun FreightDatePickerField(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 66.dp)
+                    .defaultMinSize(minHeight = 76.dp)
                     .testTag(testTag)
             ) {
                 Row(
@@ -981,7 +981,7 @@ fun FreightDatePickerField(
                             imageVector = Icons.Rounded.CalendarToday,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
