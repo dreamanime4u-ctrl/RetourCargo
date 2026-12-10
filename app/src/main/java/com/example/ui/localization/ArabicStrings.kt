@@ -56,7 +56,7 @@ object ArabicStrings : AppStrings {
     override val sampleDataBanner = "بيانات تجريبية للعرض — أرقام الهواتف الظاهرة افتراضية وليست حقيقية"
     override val searchScreenTitle = "البحث والمطابقة الذكية"
     override val modeTrucks = "الشاحنات المتاحة"
-    override val modeCargoRequests = "طلبات البضائع"
+    override val modeCargoRequests = "البضائع المتاحة"
     override val filtersTitle = "تصفية النتائج"
     override val clearFilters = "مسح الكل"
     override val dateFilterLabel = "التاريخ"
