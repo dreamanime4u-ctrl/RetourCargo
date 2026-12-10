@@ -305,7 +305,7 @@ fun CityDropdownField(
                                     imageVector = leadingIcon,
                                     contentDescription = null,
                                     tint = leadingIconTint,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
 
@@ -346,7 +346,7 @@ fun CityDropdownField(
                                         imageVector = Icons.Rounded.Close,
                                         contentDescription = clearLabel.ifBlank { null },
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(19.dp)
                                     )
                                 }
                             }
