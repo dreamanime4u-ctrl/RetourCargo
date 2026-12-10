@@ -56,7 +56,7 @@ object FrenchStrings : AppStrings {
     override val sampleDataBanner = "Données de démonstration — les numéros affichés sont fictifs"
     override val searchScreenTitle = "Recherche & Correspondance"
     override val modeTrucks = "Camions disponibles"
-    override val modeCargoRequests = "Demandes de fret"
+    override val modeCargoRequests = "Marchandises disponibles"
     override val filtersTitle = "Filtres de recherche"
     override val clearFilters = "Réinitialiser"
     override val dateFilterLabel = "Date"
