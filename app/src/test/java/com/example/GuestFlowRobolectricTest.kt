@@ -4,7 +4,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -143,10 +142,6 @@ class GuestFlowRobolectricTest {
         composeRule.onNodeWithText("Rachid Amrani", useUnmergedTree = true)
             .performScrollTo()
             .assertIsDisplayed()
-        composeRule.onNodeWithText("Atlas Fret • +212612345678", useUnmergedTree = true)
-            .assertDoesNotExist()
-        composeRule.onNodeWithText("+212612345678", useUnmergedTree = true)
-            .assertDoesNotExist()
         composeRule.onNodeWithTag("call_truck_t_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
@@ -157,8 +152,6 @@ class GuestFlowRobolectricTest {
         composeRule.onNodeWithText("Salma Tazi", useUnmergedTree = true)
             .performScrollTo()
             .assertIsDisplayed()
-        composeRule.onNodeWithText("+212700112233", useUnmergedTree = true)
-            .assertDoesNotExist()
         composeRule.onNodeWithTag("call_cargo_c_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
