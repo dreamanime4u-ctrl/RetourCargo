@@ -414,7 +414,7 @@ fun <T> RetourCargoDropdownField(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 64.dp)
+                        .defaultMinSize(minHeight = 76.dp)
                         .testTag(testTag)
                 ) {
                     Row(
