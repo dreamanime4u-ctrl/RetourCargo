@@ -2,9 +2,6 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,14 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.SwapVert
 import com.example.data.remote.friendlyFirestoreErrorMessage
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -81,6 +73,7 @@ import com.example.ui.components.Elevated3DCard
 import com.example.ui.components.FreightDatePickerField
 import com.example.ui.components.Primary3DButton
 import com.example.ui.components.RetourCargoDropdownField
+import com.example.ui.components.RetourCargoMultiSelectDropdownField
 import com.example.ui.components.Tactile3DChip
 import com.example.ui.components.Tactile3DIconButton
 import com.example.ui.components.TactileSecondaryButton
@@ -191,6 +184,9 @@ fun PublishScreen(
     // Truck fields
     var truckType by remember(editingTruck) {
         mutableStateOf(editingTruck?.truckType ?: TruckType.MEDIUM_TRUCK)
+    }
+    var truckTypeUserSelected by remember(editingTruck) {
+        mutableStateOf(editingTruck != null)
     }
     var customTruckTypeText by remember(editingTruck) {
         mutableStateOf(editingTruck?.customTruckType ?: "")
@@ -557,90 +553,32 @@ fun PublishScreen(
                                 options = truckOptions,
                                 onOptionSelected = {
                                     truckType = it
+                                    truckTypeUserSelected = true
                                     errors = errors - "customTruckType"
                                 },                                leadingIcon = Icons.Rounded.LocalShipping,
                                 testTag = "publish_truck_type_dropdown",
+                                showSelectedValue = truckTypeUserSelected,
                                 modifier = Modifier.weight(1f)
                             )
 
-                            val acceptedCargoSummary = acceptedCargoTypes
-                                .take(2)
-                                .joinToString("، ") { strings.cargoTypeName(it) }
-                                .let { summary ->
-                                    when {
-                                        acceptedCargoTypes.isEmpty() -> strings.acceptedCargoTypesLabel
-                                        acceptedCargoTypes.size > 2 -> "$summary +${acceptedCargoTypes.size - 2}"
-                                        else -> summary
+                            RetourCargoMultiSelectDropdownField(
+                                label = strings.acceptedCargoTypesLabel,
+                                options = remember(language, strings) {
+                                    CargoType.entries.map { DropdownOption(it, strings.cargoTypeName(it)) }
+                                },
+                                selectedValues = acceptedCargoTypes,
+                                onToggle = { selectedType ->
+                                    acceptedCargoTypes = if (selectedType in acceptedCargoTypes) {
+                                        acceptedCargoTypes - selectedType
+                                    } else {
+                                        acceptedCargoTypes + selectedType
                                     }
-                                }
-
-                            Box(modifier = Modifier.weight(1f)) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .border(
-                                            width = 1.dp,
-                                            color = MaterialTheme.colorScheme.outline,
-                                            shape = RoundedCornerShape(14.dp)
-                                        )
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .clickable { acceptedCargoMenuExpanded = true }
-                                        .padding(horizontal = 10.dp, vertical = 12.dp)
-                                        .testTag("publish_accepted_cargo_field")
-                                ) {
-                                    Text(
-                                        text = strings.acceptedCargoTypesLabel,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        maxLines = 2,
-                                        softWrap = true
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = acceptedCargoSummary,
-                                            modifier = Modifier.weight(1f),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            maxLines = 2,
-                                            softWrap = true,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Icon(
-                                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                                DropdownMenu(
-                                    expanded = acceptedCargoMenuExpanded,
-                                    onDismissRequest = { acceptedCargoMenuExpanded = false },
-                                    modifier = Modifier.widthIn(max = 300.dp)
-                                ) {
-                                    CargoType.entries.forEach { cType ->
-                                        val selected = cType in acceptedCargoTypes
-                                        DropdownMenuItem(
-                                            text = { Text(strings.cargoTypeName(cType)) },
-                                            leadingIcon = {
-                                                Checkbox(
-                                                    checked = selected,
-                                                    onCheckedChange = null
-                                                )
-                                            },
-                                            onClick = {
-                                                acceptedCargoTypes = if (selected) {
-                                                    acceptedCargoTypes - cType
-                                                } else {
-                                                    acceptedCargoTypes + cType
-                                                }
-                                                errors = errors - "acceptedCargo"
-                                            }
-                                        )
-                                    }
-                                }
-                            }
+                                    errors = errors - "acceptedCargo"
+                                },
+                                leadingIcon = Icons.Rounded.Inventory2,
+                                testTag = "publish_accepted_cargo_field",
+                                modifier = Modifier.weight(1f)
+                            )
                         }
 
                         FreightDatePickerField(
