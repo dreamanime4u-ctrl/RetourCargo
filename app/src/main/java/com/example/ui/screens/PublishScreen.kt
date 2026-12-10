@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,9 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,10 +25,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.SwapVert
 import com.example.data.remote.friendlyFirestoreErrorMessage
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -34,6 +41,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -192,6 +200,7 @@ fun PublishScreen(
     var acceptedCargoTypes by remember(editingTruck) {
         mutableStateOf(editingTruck?.acceptedCargoTypes ?: emptySet())
     }
+    var acceptedCargoMenuExpanded by remember { mutableStateOf(false) }
     var availableSpaceText by remember(editingTruck) {
         mutableStateOf(editingTruck?.availableSpaceDescription ?: "")
     }
@@ -554,20 +563,83 @@ fun PublishScreen(
                                 testTag = "publish_truck_type_dropdown",
                                 modifier = Modifier.weight(1f)
                             )
-                            FreightDatePickerField(
-                                label = strings.travelDateLabel,
-                                selectedDateIso = travelOrPickupDateIso,
-                                language = language,
-                                strings = strings,
-                                errorText = strings.validationMessage(errors["date"]),
-                                testTag = "publish_date_field",
-                                onDateSelected = {
-                                    travelOrPickupDateIso = it
-                                    errors = errors - "date" - "pickupDate"
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
+
+                            val acceptedCargoSummary = acceptedCargoTypes
+                                .take(2)
+                                .joinToString("، ") { strings.cargoTypeName(it) }
+                                .let { summary ->
+                                    when {
+                                        acceptedCargoTypes.isEmpty() -> strings.acceptedCargoTypesLabel
+                                        acceptedCargoTypes.size > 2 -> "$summary +${acceptedCargoTypes.size - 2}"
+                                        else -> summary
+                                    }
+                                }
+
+                            Box(modifier = Modifier.weight(1f)) {
+                                OutlinedTextField(
+                                    value = acceptedCargoSummary,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text(strings.acceptedCargoTypesLabel, maxLines = 2) },
+                                    trailingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                                            contentDescription = null
+                                        )
+                                    },
+                                    maxLines = 2,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("publish_accepted_cargo_field")
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .clickable { acceptedCargoMenuExpanded = true }
+                                        .testTag("publish_accepted_cargo_dropdown")
+                                )
+                                DropdownMenu(
+                                    expanded = acceptedCargoMenuExpanded,
+                                    onDismissRequest = { acceptedCargoMenuExpanded = false },
+                                    modifier = Modifier.widthIn(min = 220.dp, max = 340.dp)
+                                ) {
+                                    CargoType.entries.forEach { cType ->
+                                        val selected = cType in acceptedCargoTypes
+                                        DropdownMenuItem(
+                                            text = { Text(strings.cargoTypeName(cType)) },
+                                            leadingIcon = {
+                                                Checkbox(
+                                                    checked = selected,
+                                                    onCheckedChange = null
+                                                )
+                                            },
+                                            onClick = {
+                                                acceptedCargoTypes = if (selected) {
+                                                    acceptedCargoTypes - cType
+                                                } else {
+                                                    acceptedCargoTypes + cType
+                                                }
+                                                errors = errors - "acceptedCargo"
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
+
+                        FreightDatePickerField(
+                            label = strings.travelDateLabel,
+                            selectedDateIso = travelOrPickupDateIso,
+                            language = language,
+                            strings = strings,
+                            errorText = strings.validationMessage(errors["date"]),
+                            testTag = "publish_date_field",
+                            onDateSelected = {
+                                travelOrPickupDateIso = it
+                                errors = errors - "date" - "pickupDate"
+                            }
+                        )
 
                         AnimatedVisibility(visible = truckType == TruckType.OTHER) {
                             OutlinedTextField(
@@ -606,31 +678,6 @@ fun PublishScreen(
                                 .testTag("publish_capacity_input")
                         )
 
-                        Text(
-                            text = strings.acceptedCargoTypesLabel,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            CargoType.entries.forEach { cType ->
-                                val selected = cType in acceptedCargoTypes
-                                Tactile3DChip(
-                                    text = strings.cargoTypeName(cType),
-                                    selected = selected,
-                                    onClick = {
-                                        acceptedCargoTypes = if (selected) {
-                                            acceptedCargoTypes - cType
-                                        } else {
-                                            acceptedCargoTypes + cType
-                                        }
-                                        errors = errors - "acceptedCargo"
-                                    }
-                                )
-                            }
-                        }
                         errors["acceptedCargo"]?.let { err ->
                             Text(
                                 text = strings.validationMessage(err) ?: "",
@@ -877,11 +924,6 @@ fun PublishScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("publish_phone_input")
-                    )
-                    Text(
-                        text = strings.phoneVerificationOptionalNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
