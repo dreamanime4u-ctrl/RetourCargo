@@ -371,7 +371,7 @@ fun <T> RetourCargoDropdownField(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 64.dp)
+                    .defaultMinSize(minHeight = 76.dp)
                     .graphicsLayer { translationY = offsetY.toPx() }
                     .shadow(
                         elevation = shadowDp,
@@ -421,13 +421,13 @@ fun <T> RetourCargoDropdownField(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(30.dp)
                                 .background(
                                     MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                                     RoundedCornerShape(10.dp)
@@ -438,7 +438,7 @@ fun <T> RetourCargoDropdownField(
                                 imageVector = leadingIcon,
                                 contentDescription = null,
                                 tint = if (expanded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(17.dp)
                             )
                         }
 
@@ -447,16 +447,16 @@ fun <T> RetourCargoDropdownField(
                                 text = label,
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 3,
+                                softWrap = true
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = selectedLabel,
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 3,
+                                softWrap = true
                             )
                         }
 
@@ -465,7 +465,7 @@ fun <T> RetourCargoDropdownField(
                             contentDescription = null,
                             tint = if (expanded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
                             modifier = Modifier
-                                .size(22.dp)
+                                .size(20.dp)
                                 .rotate(arrowRotation)
                         )
                     }
