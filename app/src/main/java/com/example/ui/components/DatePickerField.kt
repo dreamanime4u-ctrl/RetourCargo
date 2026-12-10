@@ -259,7 +259,7 @@ fun CityDropdownField(
                                     imageVector = leadingIcon,
                                     contentDescription = null,
                                     tint = leadingIconTint,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                                 Text(
                                     text = selectedCity?.displayName(language) ?: placeholder,
