@@ -259,7 +259,7 @@ fun CityDropdownField(
                                     imageVector = leadingIcon,
                                     contentDescription = null,
                                     tint = leadingIconTint,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(19.dp)
                                 )
                                 Text(
                                     text = selectedCity?.displayName(language) ?: placeholder,
@@ -802,7 +802,7 @@ fun CitySelectorField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 76.dp)
+                .defaultMinSize(minHeight = 66.dp)
                 .graphicsLayer { translationY = offsetY.toPx() }
                 .shadow(
                     elevation = shadowDp,
@@ -834,9 +834,9 @@ fun CitySelectorField(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
