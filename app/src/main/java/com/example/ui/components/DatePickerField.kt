@@ -834,13 +834,13 @@ fun CitySelectorField(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(30.dp)
                             .background(leadingContainerColor, RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -856,8 +856,8 @@ fun CitySelectorField(
                             text = label,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = Int.MAX_VALUE,
+                            softWrap = true
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -870,8 +870,8 @@ fun CitySelectorField(
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = Int.MAX_VALUE,
+                            softWrap = true
                         )
                     }
                     if (city != null && onClear != null) {
@@ -967,13 +967,13 @@ fun FreightDatePickerField(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(30.dp)
                             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -989,8 +989,8 @@ fun FreightDatePickerField(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = Int.MAX_VALUE,
+                            softWrap = true
                         )
                         Spacer(modifier = Modifier.height(1.dp))
                         Text(
@@ -1001,8 +1001,8 @@ fun FreightDatePickerField(
                             },
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = Int.MAX_VALUE,
+                            softWrap = true
                         )
                     }
                 }

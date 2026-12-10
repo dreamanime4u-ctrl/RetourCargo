@@ -226,7 +226,7 @@ fun Primary3DButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    minHeight: Dp = 50.dp,
+    minHeight: Dp = 44.dp,
     cornerRadius: Dp = 16.dp
 ) {
     Tactile3DButtonBase(
@@ -274,7 +274,7 @@ fun Secondary3DButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    minHeight: Dp = 54.dp,
+    minHeight: Dp = 44.dp,
     cornerRadius: Dp = 16.dp
 ) {
     Tactile3DButtonBase(
@@ -287,7 +287,7 @@ fun Secondary3DButton(
         cornerRadius = cornerRadius,
         restingElevation = 8.dp,
         restingBevel = 2.5.dp,
-        minHeight = minHeight,
+        minHeight = minHeight.coerceAtMost(44.dp),
         topHighlightAlpha = 0.28f,
         borderColor = Color.White.copy(alpha = 0.16f),
         modifier = modifier
@@ -333,7 +333,7 @@ fun Search3DButton(
         cornerRadius = 16.dp,
         restingElevation = 9.dp,
         restingBevel = 2.5.dp,
-        minHeight = 50.dp,
+        minHeight = 44.dp,
         topHighlightAlpha = 0.34f,
         borderColor = Color.White.copy(alpha = 0.18f),
         modifier = modifier
@@ -365,9 +365,9 @@ fun BlueCall3DButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    minHeight: Dp = 48.dp,
-    cornerRadius: Dp = 13.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 11.dp, vertical = 8.dp)
+    minHeight: Dp = 40.dp,
+    cornerRadius: Dp = 12.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 9.dp, vertical = 6.dp)
 ) {
     Tactile3DButtonBase(
         onClick = onClick,
@@ -379,14 +379,14 @@ fun BlueCall3DButton(
         cornerRadius = cornerRadius,
         restingElevation = 6.dp,
         restingBevel = 2.dp,
-        minHeight = minHeight,
+        minHeight = minHeight.coerceAtMost(40.dp),
         topHighlightAlpha = 0.32f,
         borderColor = Color.White.copy(alpha = 0.2f),
         contentPadding = contentPadding,
         modifier = modifier
     ) {
         if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(imageVector = icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
             if (text.isNotBlank()) Spacer(modifier = Modifier.width(6.dp))
         }
         if (text.isNotBlank()) {
@@ -405,9 +405,9 @@ fun Success3DButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    minHeight: Dp = 48.dp,
+    minHeight: Dp = 40.dp,
     cornerRadius: Dp = 13.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+    contentPadding: PaddingValues = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
 ) {
     Tactile3DButtonBase(
         onClick = onClick,
@@ -419,7 +419,7 @@ fun Success3DButton(
         cornerRadius = cornerRadius,
         restingElevation = 6.dp,
         restingBevel = 2.dp,
-        minHeight = minHeight,
+        minHeight = minHeight.coerceAtMost(40.dp),
         topHighlightAlpha = 0.32f,
         borderColor = Color.White.copy(alpha = 0.2f),
         contentPadding = contentPadding,
@@ -430,7 +430,7 @@ fun Success3DButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
         }
@@ -454,9 +454,9 @@ fun WhatsApp3DButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    minHeight: Dp = 48.dp,
+    minHeight: Dp = 40.dp,
     cornerRadius: Dp = 13.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 11.dp, vertical = 8.dp)
+    contentPadding: PaddingValues = PaddingValues(horizontal = 9.dp, vertical = 6.dp)
 ) {
     Tactile3DButtonBase(
         onClick = onClick,
@@ -468,7 +468,7 @@ fun WhatsApp3DButton(
         cornerRadius = cornerRadius,
         restingElevation = 6.dp,
         restingBevel = 2.dp,
-        minHeight = minHeight,
+        minHeight = minHeight.coerceAtMost(40.dp),
         topHighlightAlpha = 0.34f,
         borderColor = Color.White.copy(alpha = 0.22f),
         contentPadding = contentPadding,
@@ -479,7 +479,7 @@ fun WhatsApp3DButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(16.dp)
             )
             if (text.isNotBlank()) {
                 Spacer(modifier = Modifier.width(6.dp))
@@ -508,9 +508,9 @@ fun TactileSecondaryButton(
     icon: ImageVector? = null,
     isDestructive: Boolean = false,
     enabled: Boolean = true,
-    minHeight: Dp = 48.dp,
-    cornerRadius: Dp = 13.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+    minHeight: Dp = 40.dp,
+    cornerRadius: Dp = 12.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
 ) {
     val contentTint = if (isDestructive) {
         MaterialTheme.colorScheme.error
@@ -540,7 +540,7 @@ fun TactileSecondaryButton(
         cornerRadius = cornerRadius,
         restingElevation = 4.dp,
         restingBevel = 1.5.dp,
-        minHeight = minHeight,
+        minHeight = minHeight.coerceAtMost(40.dp),
         topHighlightAlpha = 0.85f,
         borderColor = borderTint,
         contentPadding = contentPadding,
@@ -787,7 +787,7 @@ fun Tactile3DIconButton(
     iconTint: Color = MaterialTheme.colorScheme.primary,
     borderColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.85f),
     shape: Shape = CircleShape,
-    size: Dp = 48.dp,
+    size: Dp = 40.dp,
     badgeCount: Int = 0,
     iconModifier: Modifier = Modifier
 ) {
@@ -809,7 +809,7 @@ fun Tactile3DIconButton(
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .size(size)
+            .size(size.coerceAtMost(40.dp))
             .graphicsLayer { translationY = translationYDp.toPx() }
             .shadow(
                 elevation = shadowDp,
@@ -912,7 +912,7 @@ fun Tactile3DChip(
 
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 40.dp)
+            .defaultMinSize(minHeight = 36.dp)
             .graphicsLayer { translationY = translationYDp.toPx() }
             .shadow(
                 elevation = shadowDp,
@@ -932,7 +932,7 @@ fun Tactile3DChip(
             Row(
                 modifier = Modifier
                     .background(Brush.verticalGradient(gradient))
-                    .padding(horizontal = 13.dp, vertical = 9.dp),
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -941,7 +941,7 @@ fun Tactile3DChip(
                         imageVector = leadingIcon,
                         contentDescription = null,
                         tint = textColor,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
                 Text(

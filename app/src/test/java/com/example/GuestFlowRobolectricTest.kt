@@ -65,7 +65,7 @@ class GuestFlowRobolectricTest {
     private val stringsFr = stringsFor(AppLanguage.FRENCH)
 
     @Test
-    fun truckAndCargoCardsDisplayPhoneAndTriggerCallAndWhatsApp() {
+    fun truckAndCargoCardsHidePhoneAndKeepCallAndWhatsAppActions() {
         val casa = MoroccanCitiesData.findById("casablanca")!!
         val agadir = MoroccanCitiesData.findById("agadir")!!
         val truck = TruckListing(
@@ -139,19 +139,25 @@ class GuestFlowRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Atlas Fret • +212612345678", useUnmergedTree = true)
+        // Search cards must not expose phone numbers, while retaining the contact actions.
+        composeRule.onNodeWithText("Atlas Fret", useUnmergedTree = true)
             .performScrollTo()
             .assertIsDisplayed()
+        assertTrue(
+            composeRule.onAllNodesWithText("+212612345678", useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()
+        )
+        assertTrue(
+            composeRule.onAllNodesWithText("+212700112233", useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()
+        )
+
         composeRule.onNodeWithTag("call_truck_t_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
         composeRule.onNodeWithTag("whatsapp_truck_t_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
-
-        composeRule.onNodeWithText("+212700112233", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsDisplayed()
         composeRule.onNodeWithTag("call_cargo_c_ui_1", useUnmergedTree = true)
             .performScrollTo()
             .performClick()
@@ -165,7 +171,6 @@ class GuestFlowRobolectricTest {
         assertTrue(calledCargo)
         assertTrue(whatsAppCargo)
     }
-
     @Test
     fun truckDetailBottomSheetDisplaysPhoneAndCallsWhatsAppHandlers() {
         val truck = SampleListingsData.initialTruckListings().first()
