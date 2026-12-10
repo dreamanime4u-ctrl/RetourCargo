@@ -507,22 +507,43 @@ fun FindScreen(
                                 )
                             }
 
-                            // Truck type vertical dropdown (in Trucks mode)
+                            // Compact side-by-side truck and cargo type filters.
                             if (filter.mode == SearchMode.TRUCKS) {
                                 Spacer(modifier = Modifier.height(12.dp))
                                 val truckOptions = remember(language, strings) {
                                     listOf(DropdownOption<TruckType?>(null, strings.allTypes)) +
                                         TruckType.entries.map { DropdownOption<TruckType?>(it, strings.truckTypeName(it)) }
                                 }
-                                RetourCargoDropdownField(
-                                    label = strings.truckTypeLabel,
-                                    selectedValue = filter.truckType,
-                                    options = truckOptions,
-                                    onOptionSelected = { onTruckTypeChange(it) },
-                                    leadingIcon = Icons.Rounded.LocalShipping,
-                                    testTag = "find_truck_type_dropdown",
-                                    isSelectedHighlight = filter.truckType != null
-                                )
+                                val cargoOptions = remember(language, strings) {
+                                    listOf(DropdownOption<CargoType?>(null, strings.allTypes)) +
+                                        CargoType.entries.map { DropdownOption<CargoType?>(it, strings.cargoTypeName(it)) }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    RetourCargoDropdownField(
+                                        label = strings.truckTypeLabel,
+                                        selectedValue = filter.truckType,
+                                        options = truckOptions,
+                                        onOptionSelected = { onTruckTypeChange(it) },
+                                        leadingIcon = Icons.Rounded.LocalShipping,
+                                        testTag = "find_truck_type_dropdown",
+                                        isSelectedHighlight = filter.truckType != null,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    RetourCargoDropdownField(
+                                        label = strings.cargoTypeLabel,
+                                        selectedValue = filter.cargoType,
+                                        options = cargoOptions,
+                                        onOptionSelected = { onCargoTypeChange(it) },
+                                        leadingIcon = Icons.Rounded.Inventory2,
+                                        testTag = "find_cargo_type_dropdown",
+                                        isSelectedHighlight = filter.cargoType != null,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
 
                                 if (filter.truckType == TruckType.OTHER) {
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -539,38 +560,37 @@ fun FindScreen(
                                             .testTag("find_custom_truck_type_input")
                                     )
                                 }
-                            }
-
-                            // Cargo type vertical dropdown (works for BOTH trucks' accepted cargo and cargo requests)
-                            Spacer(modifier = Modifier.height(10.dp))
-                            val cargoOptions = remember(language, strings) {
-                                listOf(DropdownOption<CargoType?>(null, strings.allTypes)) +
-                                    CargoType.entries.map { DropdownOption<CargoType?>(it, strings.cargoTypeName(it)) }
-                            }
-                            RetourCargoDropdownField(
-                                label = strings.cargoTypeLabel,
-                                selectedValue = filter.cargoType,
-                                options = cargoOptions,
-                                onOptionSelected = { onCargoTypeChange(it) },
-                                leadingIcon = Icons.Rounded.Inventory2,
-                                testTag = "find_cargo_type_dropdown",
-                                isSelectedHighlight = filter.cargoType != null
-                            )
-
-                            if (filter.mode == SearchMode.CARGO_REQUESTS && filter.cargoType == CargoType.OTHER) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                OutlinedTextField(
-                                    value = filter.customCargoTypeQuery,
-                                    onValueChange = onCustomCargoTypeQueryChange,
-                                    label = { Text(strings.customCargoTypeSearchLabel) },
-                                    placeholder = { Text(strings.customCargoTypeSearchPlaceholder) },
-                                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("find_custom_cargo_type_input")
+                            } else {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                val cargoOptions = remember(language, strings) {
+                                    listOf(DropdownOption<CargoType?>(null, strings.allTypes)) +
+                                        CargoType.entries.map { DropdownOption<CargoType?>(it, strings.cargoTypeName(it)) }
+                                }
+                                RetourCargoDropdownField(
+                                    label = strings.cargoTypeLabel,
+                                    selectedValue = filter.cargoType,
+                                    options = cargoOptions,
+                                    onOptionSelected = { onCargoTypeChange(it) },
+                                    leadingIcon = Icons.Rounded.Inventory2,
+                                    testTag = "find_cargo_type_dropdown",
+                                    isSelectedHighlight = filter.cargoType != null
                                 )
+
+                                if (filter.cargoType == CargoType.OTHER) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedTextField(
+                                        value = filter.customCargoTypeQuery,
+                                        onValueChange = onCustomCargoTypeQueryChange,
+                                        label = { Text(strings.customCargoTypeSearchLabel) },
+                                        placeholder = { Text(strings.customCargoTypeSearchPlaceholder) },
+                                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("find_custom_cargo_type_input")
+                                    )
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(10.dp))
