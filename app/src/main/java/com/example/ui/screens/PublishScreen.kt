@@ -34,6 +34,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,6 +73,7 @@ import com.example.ui.components.Elevated3DCard
 import com.example.ui.components.FreightDatePickerField
 import com.example.ui.components.Primary3DButton
 import com.example.ui.components.RetourCargoDropdownField
+import com.example.ui.components.RetourCargoMultiSelectDropdownField
 import com.example.ui.components.Tactile3DChip
 import com.example.ui.components.Tactile3DIconButton
 import com.example.ui.components.TactileSecondaryButton
@@ -183,6 +185,9 @@ fun PublishScreen(
     var truckType by remember(editingTruck) {
         mutableStateOf(editingTruck?.truckType ?: TruckType.MEDIUM_TRUCK)
     }
+    var truckTypeUserSelected by remember(editingTruck) {
+        mutableStateOf(editingTruck != null)
+    }
     var customTruckTypeText by remember(editingTruck) {
         mutableStateOf(editingTruck?.customTruckType ?: "")
     }
@@ -192,6 +197,7 @@ fun PublishScreen(
     var acceptedCargoTypes by remember(editingTruck) {
         mutableStateOf(editingTruck?.acceptedCargoTypes ?: emptySet())
     }
+    var acceptedCargoMenuExpanded by remember { mutableStateOf(false) }
     var availableSpaceText by remember(editingTruck) {
         mutableStateOf(editingTruck?.availableSpaceDescription ?: "")
     }
@@ -269,8 +275,7 @@ fun PublishScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
+                ) {                    Text(
                         text = if (isEditing) strings.editListingTitle else strings.publishTitle,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary,
@@ -492,18 +497,20 @@ fun PublishScreen(
                         )
                     }
 
-                    FreightDatePickerField(
-                        label = if (mode == PublishMode.DRIVER_TRUCK) strings.travelDateLabel else strings.pickupDateLabel,
-                        selectedDateIso = travelOrPickupDateIso,
-                        language = language,
-                        strings = strings,
-                        errorText = strings.validationMessage(errors["date"] ?: errors["pickupDate"]),
-                        testTag = "publish_date_field",
-                        onDateSelected = {
-                            travelOrPickupDateIso = it
-                            errors = errors - "date" - "pickupDate"
-                        }
-                    )
+                    if (mode == PublishMode.CARGO_OWNER) {
+                        FreightDatePickerField(
+                            label = strings.pickupDateLabel,
+                            selectedDateIso = travelOrPickupDateIso,
+                            language = language,
+                            strings = strings,
+                            errorText = strings.validationMessage(errors["pickupDate"]),
+                            testTag = "publish_date_field",
+                            onDateSelected = {
+                                travelOrPickupDateIso = it
+                                errors = errors - "date" - "pickupDate"
+                            }
+                        )
+                    }
 
                     if (mode == PublishMode.CARGO_OWNER) {
                         FreightDatePickerField(
@@ -535,16 +542,56 @@ fun PublishScreen(
                         val truckOptions = remember(language, strings) {
                             TruckType.entries.map { DropdownOption(it, strings.truckTypeName(it)) }
                         }
-                        RetourCargoDropdownField(
-                            label = strings.truckTypeLabel,
-                            selectedValue = truckType,
-                            options = truckOptions,
-                            onOptionSelected = {
-                                truckType = it
-                                errors = errors - "customTruckType"
-                            },
-                            leadingIcon = Icons.Rounded.LocalShipping,
-                            testTag = "publish_truck_type_dropdown"
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            RetourCargoDropdownField(
+                                label = strings.truckTypeLabel,
+                                selectedValue = truckType,
+                                options = truckOptions,
+                                onOptionSelected = {
+                                    truckType = it
+                                    truckTypeUserSelected = true
+                                    errors = errors - "customTruckType"
+                                },                                leadingIcon = Icons.Rounded.LocalShipping,
+                                testTag = "publish_truck_type_dropdown",
+                                showSelectedValue = truckTypeUserSelected,
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            RetourCargoMultiSelectDropdownField(
+                                label = strings.acceptedCargoTypesLabel,
+                                options = remember(language, strings) {
+                                    CargoType.entries.map { DropdownOption(it, strings.cargoTypeName(it)) }
+                                },
+                                selectedValues = acceptedCargoTypes,
+                                onToggle = { selectedType ->
+                                    acceptedCargoTypes = if (selectedType in acceptedCargoTypes) {
+                                        acceptedCargoTypes - selectedType
+                                    } else {
+                                        acceptedCargoTypes + selectedType
+                                    }
+                                    errors = errors - "acceptedCargo"
+                                },
+                                leadingIcon = Icons.Rounded.Inventory2,
+                                testTag = "publish_accepted_cargo_field",
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        FreightDatePickerField(
+                            label = strings.travelDateLabel,
+                            selectedDateIso = travelOrPickupDateIso,
+                            language = language,
+                            strings = strings,
+                            errorText = strings.validationMessage(errors["date"]),
+                            testTag = "publish_date_field",
+                            onDateSelected = {
+                                travelOrPickupDateIso = it
+                                errors = errors - "date" - "pickupDate"
+                            }
                         )
 
                         AnimatedVisibility(visible = truckType == TruckType.OTHER) {
@@ -584,31 +631,6 @@ fun PublishScreen(
                                 .testTag("publish_capacity_input")
                         )
 
-                        Text(
-                            text = strings.acceptedCargoTypesLabel,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            CargoType.entries.forEach { cType ->
-                                val selected = cType in acceptedCargoTypes
-                                Tactile3DChip(
-                                    text = strings.cargoTypeName(cType),
-                                    selected = selected,
-                                    onClick = {
-                                        acceptedCargoTypes = if (selected) {
-                                            acceptedCargoTypes - cType
-                                        } else {
-                                            acceptedCargoTypes + cType
-                                        }
-                                        errors = errors - "acceptedCargo"
-                                    }
-                                )
-                            }
-                        }
                         errors["acceptedCargo"]?.let { err ->
                             Text(
                                 text = strings.validationMessage(err) ?: "",
@@ -769,8 +791,7 @@ fun PublishScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
+                        modifier = Modifier                            .fillMaxWidth()
                             .testTag("publish_price_input")
                     )
 
@@ -855,11 +876,6 @@ fun PublishScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("publish_phone_input")
-                    )
-                    Text(
-                        text = strings.phoneVerificationOptionalNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

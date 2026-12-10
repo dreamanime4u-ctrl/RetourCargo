@@ -269,7 +269,7 @@ fun HomeScreen(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp)
+                    .padding(horizontal = 22.dp)
             ) {
                 val stackCards = maxWidth < 310.dp
                 if (stackCards) {
@@ -279,7 +279,6 @@ fun HomeScreen(
                     ) {
                         Hero3DActionCard(
                             title = strings.homeFindTruckButton,
-                            subtitle = strings.homeFindTruckSubtitle,
                             gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
                             bevelColor = OrangeBevelDark,
                             shadowColor = OrangeShadowTint,
@@ -290,7 +289,6 @@ fun HomeScreen(
                         )
                         Hero3DActionCard(
                             title = strings.actionOfferTruckTitle,
-                            subtitle = strings.actionOfferTruckSubtitle,
                             gradientColors = listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom),
                             bevelColor = NavyBevelDark,
                             shadowColor = NavyShadowTint,
@@ -309,7 +307,6 @@ fun HomeScreen(
                     ) {
                         Hero3DActionCard(
                             title = strings.homeFindTruckButton,
-                            subtitle = strings.homeFindTruckSubtitle,
                             gradientColors = listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom),
                             bevelColor = OrangeBevelDark,
                             shadowColor = OrangeShadowTint,
@@ -322,7 +319,6 @@ fun HomeScreen(
                         )
                         Hero3DActionCard(
                             title = strings.actionOfferTruckTitle,
-                            subtitle = strings.actionOfferTruckSubtitle,
                             gradientColors = listOf(NavyGradientTop, NavyGradientMid, NavyGradientBottom),
                             bevelColor = NavyBevelDark,
                             shadowColor = NavyShadowTint,
@@ -931,7 +927,6 @@ private object OffsetHelper {
 @Composable
 private fun Hero3DActionCard(
     title: String,
-    subtitle: String,
     gradientColors: List<Color>,
     bevelColor: Color,
     shadowColor: Color,
@@ -948,7 +943,7 @@ private fun Hero3DActionCard(
         contentColor = Color.White,
         cornerRadius = 18.dp,
         restingElevation = 3.dp,
-        minHeight = 148.dp,
+        minHeight = 92.dp,
         topHighlightAlpha = 0.12f,
         borderColor = bevelColor.copy(alpha = 0.72f),
         modifier = modifier.testTag(testTag)
@@ -956,30 +951,21 @@ private fun Hero3DActionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 7.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             art()
 
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 color = Color.White,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                color = Color.White.copy(alpha = 0.96f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-        }
+}
     }
 }
 

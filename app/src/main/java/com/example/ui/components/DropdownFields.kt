@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -315,7 +316,8 @@ fun <T> RetourCargoDropdownField(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     errorText: String? = null,
-    isSelectedHighlight: Boolean = true
+    isSelectedHighlight: Boolean = true,
+    showSelectedValue: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
     var anchorWidthPx by remember { mutableIntStateOf(0) }
@@ -371,7 +373,7 @@ fun <T> RetourCargoDropdownField(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 64.dp)
+                    .defaultMinSize(minHeight = 76.dp)
                     .graphicsLayer { translationY = offsetY.toPx() }
                     .shadow(
                         elevation = shadowDp,
@@ -414,20 +416,20 @@ fun <T> RetourCargoDropdownField(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .defaultMinSize(minHeight = 64.dp)
+                        .defaultMinSize(minHeight = 76.dp)
                         .testTag(testTag)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(30.dp)
                                 .background(
                                     MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                                     RoundedCornerShape(10.dp)
@@ -438,7 +440,7 @@ fun <T> RetourCargoDropdownField(
                                 imageVector = leadingIcon,
                                 contentDescription = null,
                                 tint = if (expanded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(17.dp)
                             )
                         }
 
@@ -447,17 +449,19 @@ fun <T> RetourCargoDropdownField(
                                 text = label,
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 3,
+                                softWrap = true
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = selectedLabel,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            if (showSelectedValue) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = selectedLabel,
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 3,
+                                    softWrap = true
+                                )
+                            }
                         }
 
                         Icon(
@@ -465,7 +469,7 @@ fun <T> RetourCargoDropdownField(
                             contentDescription = null,
                             tint = if (expanded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
                             modifier = Modifier
-                                .size(22.dp)
+                                .size(20.dp)
                                 .rotate(arrowRotation)
                         )
                     }
@@ -496,6 +500,179 @@ fun <T> RetourCargoDropdownField(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
+        }
+    }
+}
+
+
+/**
+ * Multi-select field matching RetourCargoDropdownField styling.
+ * Its popup is anchored to the field and prefers opening downward.
+ */
+@Composable
+fun <T> RetourCargoMultiSelectDropdownField(
+    label: String,
+    options: List<DropdownOption<T>>,
+    selectedValues: Set<T>,
+    onToggle: (T) -> Unit,
+    leadingIcon: ImageVector,
+    testTag: String,
+    modifier: Modifier = Modifier,
+    maxPreferredHeight: Dp = 260.dp
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var anchorWidthPx by remember { mutableIntStateOf(0) }
+    var anchorBoundsInWindow by remember { mutableStateOf<Rect?>(null) }
+    val density = LocalDensity.current
+    val shape = RoundedCornerShape(14.dp)
+    val widthModifier = if (anchorWidthPx > 0) {
+        Modifier.width(with(density) { anchorWidthPx.toDp() })
+    } else Modifier
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coordinates ->
+                anchorBoundsInWindow = coordinates.boundsInWindow()
+                anchorWidthPx = coordinates.size.width
+            }
+    ) {
+        Surface(
+            onClick = { expanded = true },
+            shape = shape,
+            color = Color.Transparent,
+            border = BorderStroke(
+                width = if (expanded) 1.5.dp else 1.dp,
+                color = if (expanded) MaterialTheme.colorScheme.secondary
+                else MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 76.dp)
+                .shadow(
+                    elevation = 3.dp,
+                    shape = shape,
+                    clip = false,
+                    ambientColor = CardShadowTint.copy(alpha = 0.14f),
+                    spotColor = CardShadowTint.copy(alpha = 0.18f)
+                )
+                .testTag(testTag)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(SurfaceGradientTop, SurfaceGradientBottom)))
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            RoundedCornerShape(10.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = leadingIcon,
+                        contentDescription = null,
+                        tint = if (expanded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 3,
+                        softWrap = true
+                    )
+                    if (selectedValues.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        val selectedSummary = options
+                            .filter { it.value in selectedValues }
+                            .joinToString("، ") { it.label }
+                        Text(
+                            text = selectedSummary,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = if (expanded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp).rotate(if (expanded) 180f else 0f)
+                )
+            }
+        }
+
+        if (expanded) {
+            val positionProvider = remember(density) {
+                DownwardDropdownPositionProvider(density = density)
+            }
+            Popup(
+                popupPositionProvider = positionProvider,
+                onDismissRequest = { expanded = false },
+                properties = PopupProperties(
+                    focusable = true,
+                    dismissOnBackPress = true,
+                    dismissOnClickOutside = true,
+                    clippingEnabled = true
+                )
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 4.dp,
+                    shadowElevation = 10.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+                    modifier = widthModifier.heightIn(max = maxPreferredHeight).testTag("${testTag}_menu")
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(vertical = 4.dp)
+                    ) {
+                        options.forEachIndexed { index, option ->
+                            val selected = option.value in selectedValues
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clickable { onToggle(option.value) }
+                                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = option.label,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Checkbox(
+                                    checked = selected,
+                                    onCheckedChange = { onToggle(option.value) }
+                                )
+                            }
+                            if (index < options.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
