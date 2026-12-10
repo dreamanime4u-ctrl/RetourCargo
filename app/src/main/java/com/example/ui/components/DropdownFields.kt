@@ -32,7 +32,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -76,6 +75,9 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.example.ui.theme.CardShadowTint
+import com.example.ui.theme.NavyPrimary
+import com.example.ui.theme.SuccessGreen
+import com.example.ui.theme.SuccessGreenContainer
 import com.example.ui.theme.SurfaceGradientBottom
 import com.example.ui.theme.SurfaceGradientTop
 import kotlinx.coroutines.launch
@@ -159,6 +161,7 @@ fun <T> DownwardDropdownPopup(
     onOptionSelected: (T) -> Unit,
     anchorBoundsInWindow: Rect?,
     menuTestTag: String,
+    popupTitle: String? = null,
     modifier: Modifier = Modifier,
     horizontalAlignment: DropdownHorizontalAlignment = DropdownHorizontalAlignment.AnchorStart,
     maxPreferredHeight: Dp = 300.dp,
@@ -240,8 +243,22 @@ fun <T> DownwardDropdownPopup(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
-                    .padding(vertical = 4.dp)
             ) {
+                if (!popupTitle.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(NavyPrimary)
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Text(
+                            text = popupTitle,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                    }
+                }
+                Column(modifier = Modifier.padding(vertical = 4.dp)) {
                 options.forEachIndexed { index, option ->
                     val isSelected = option.value == selectedValue
                     Row(
@@ -250,7 +267,7 @@ fun <T> DownwardDropdownPopup(
                             .defaultMinSize(minHeight = 48.dp)
                             .background(
                                 if (isSelected) {
-                                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.40f)
+                                    SuccessGreenContainer.copy(alpha = 0.78f)
                                 } else {
                                     Color.Transparent
                                 }
@@ -275,7 +292,7 @@ fun <T> DownwardDropdownPopup(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
                             color = if (isSelected) {
-                                MaterialTheme.colorScheme.secondary
+                                SuccessGreen
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
@@ -283,20 +300,13 @@ fun <T> DownwardDropdownPopup(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
                     }
                     if (index < options.lastIndex) {
                         HorizontalDivider(
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
                         )
                     }
+                }
                 }
             }
         }
@@ -475,6 +485,7 @@ fun <T> RetourCargoDropdownField(
                 onOptionSelected = onOptionSelected,
                 anchorBoundsInWindow = anchorBoundsInWindow,
                 menuTestTag = "${testTag}_menu",
+                popupTitle = label,
                 modifier = menuWidthModifier,
                 horizontalAlignment = DropdownHorizontalAlignment.AnchorStart,
                 maxPreferredHeight = 300.dp
