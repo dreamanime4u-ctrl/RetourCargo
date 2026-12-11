@@ -145,7 +145,6 @@ fun FindScreen(
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var filtersExpanded by remember { mutableStateOf(true) }
-    var showInitialReverseChipStyle by remember { mutableStateOf(true) }
     var routeValidationAttempted by remember { mutableStateOf(false) }
     var destinationResetWarning by remember { mutableStateOf(false) }
     var swapCount by remember { mutableStateOf(0) }
@@ -447,12 +446,9 @@ fun FindScreen(
                             ) {
                                 Tactile3DChip(
                                     text = strings.includeReverseReturnLabel,
-                                    selected = if (showInitialReverseChipStyle) filter.favoritesOnly else filter.includeReverseReturn,
+                                    selected = filter.includeReverseReturn,
                                     accentOrange = true,
-                                    onClick = {
-                                        showInitialReverseChipStyle = false
-                                        onToggleReverseReturn()
-                                    },
+                                    onClick = onToggleReverseReturn,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Tactile3DChip(
