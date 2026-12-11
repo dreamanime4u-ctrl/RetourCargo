@@ -876,6 +876,7 @@ fun Tactile3DChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
+    leadingIconTint: Color? = null,
     accentOrange: Boolean = false,
     allowTextWrap: Boolean = false,
     compactText: Boolean = false
@@ -947,14 +948,14 @@ fun Tactile3DChip(
                     Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.size(if (compactText) 14.dp else 16.dp)
+                        tint = if (selected) textColor else (leadingIconTint ?: textColor),
+                        modifier = Modifier.size(if (compactText) 17.dp else 16.dp)
                     )
                 }
                 Text(
                     text = text,
                     modifier = if (compactText) Modifier.weight(1f) else Modifier,
-                    style = (if (compactText) MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp) else MaterialTheme.typography.labelLarge).copy(
+                    style = (if (compactText) MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp) else MaterialTheme.typography.labelLarge).copy(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = textColor,
