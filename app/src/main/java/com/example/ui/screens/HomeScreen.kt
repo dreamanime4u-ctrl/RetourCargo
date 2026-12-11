@@ -296,7 +296,7 @@ fun HomeScreen(
                             bevelColor = NavyBevelDark,
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
-                            onClick = onNavigateToPublishTruck,
+                            onClick = { onNavigateToFind(null, null, SearchMode.CARGO) },
                             art = { OfferTruckHeroArt() },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -765,7 +765,7 @@ private fun HomeCurvedBrandHeader(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .height(52.dp)
                     ) {
                         Row(
                             modifier = Modifier.align(Alignment.CenterStart),
@@ -828,7 +828,7 @@ private fun HomeCurvedBrandHeader(
                         ) {
                             Text(
                                 text = "K",
-                                style = (if (isNarrowHeader) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
+                                style = (if (isNarrowHeader) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium)
                                     .copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
                                 color = OrangeAccent,
                                 maxLines = 1,
