@@ -226,6 +226,12 @@ fun FindScreen(
                         selected = filter.mode == SearchMode.TRUCKS,
                         onClick = { onModeChange(SearchMode.TRUCKS) },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = Color(0xFFFFEBD6),
+                            activeContentColor = Color(0xFF96440B),
+                            inactiveContainerColor = Color(0xFFF3F7FB),
+                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
                         icon = {
                             Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
                         },
@@ -241,6 +247,12 @@ fun FindScreen(
                         selected = filter.mode == SearchMode.CARGO_REQUESTS,
                         onClick = { onModeChange(SearchMode.CARGO_REQUESTS) },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = Color(0xFFDCEEF7),
+                            activeContentColor = Color(0xFF0A5D8A),
+                            inactiveContainerColor = Color(0xFFF3F7FB),
+                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
                         icon = {
                             Icon(Icons.Rounded.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
                         },
@@ -450,8 +462,9 @@ fun FindScreen(
                                     selected = filter.includeReverseReturn,
                                     accentOrange = true,
                                     onClick = onToggleReverseReturn,
-                                    modifier = Modifier.weight(1.35f),
-                                    allowTextWrap = true
+                                    modifier = Modifier.weight(1f),
+                                    allowTextWrap = true,
+                                    compactText = true
                                 )
                                 Tactile3DChip(
                                     text = strings.favoritesOnlyLabel,
@@ -459,7 +472,8 @@ fun FindScreen(
                                     leadingIcon = Icons.Rounded.Bookmark,
                                     accentOrange = true,
                                     onClick = onToggleFavoritesOnly,
-                                    modifier = Modifier.weight(0.85f).testTag("filter_favorites_only")
+                                    modifier = Modifier.weight(1f).testTag("filter_favorites_only"),
+                                    compactText = true
                                 )
                             }
 
