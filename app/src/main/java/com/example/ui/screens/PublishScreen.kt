@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Inventory2
@@ -553,21 +554,47 @@ fun PublishScreen(
                                 },
                                 leadingIcon = Icons.Rounded.LocalShipping,
                                 testTag = "publish_truck_type_dropdown",
+                                isSelectedHighlight = false,
                                 modifier = Modifier.weight(1f)
                             )
-                            FreightDatePickerField(
-                                label = strings.travelDateLabel,
-                                selectedDateIso = travelOrPickupDateIso,
-                                language = language,
-                                strings = strings,
-                                errorText = strings.validationMessage(errors["date"]),
-                                testTag = "publish_date_field",
-                                onDateSelected = {
-                                    travelOrPickupDateIso = it
-                                    errors = errors - "date"
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CalendarToday,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = strings.travelDateLabel,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        overflow = TextOverflow.Clip
+                                    )
+                                }
+                                FreightDatePickerField(
+                                    label = "",
+                                    selectedDateIso = travelOrPickupDateIso,
+                                    language = language,
+                                    strings = strings,
+                                    errorText = strings.validationMessage(errors["date"]),
+                                    testTag = "publish_date_field",
+                                    onDateSelected = {
+                                        travelOrPickupDateIso = it
+                                        errors = errors - "date"
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         }
 
                         AnimatedVisibility(visible = truckType == TruckType.OTHER) {
@@ -887,11 +914,6 @@ fun PublishScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("publish_phone_input")
-                    )
-                    Text(
-                        text = strings.phoneVerificationOptionalNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
