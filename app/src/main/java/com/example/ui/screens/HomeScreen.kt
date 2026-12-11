@@ -296,7 +296,7 @@ fun HomeScreen(
                             bevelColor = NavyBevelDark,
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
-                            onClick = { onNavigateToFind(null, null, SearchMode.CARGO) },
+                            onClick = { onNavigateToFind(null, null, SearchMode.CARGO_REQUESTS) },
                             art = { OfferTruckHeroArt() },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -328,7 +328,7 @@ fun HomeScreen(
                             bevelColor = NavyBevelDark,
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
-                            onClick = onNavigateToPublishTruck,
+                            onClick = { onNavigateToFind(null, null, SearchMode.CARGO_REQUESTS) },
                             art = { OfferTruckHeroArt() },
                             modifier = Modifier
                                 .weight(1f)
