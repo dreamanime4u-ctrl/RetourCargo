@@ -26,6 +26,8 @@ import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.SwapVert
 import com.example.data.remote.friendlyFirestoreErrorMessage
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -192,6 +194,8 @@ fun PublishScreen(
     var acceptedCargoTypes by remember(editingTruck) {
         mutableStateOf(editingTruck?.acceptedCargoTypes ?: emptySet())
     }
+    var pendingAcceptedCargoTypes by remember { mutableStateOf<Set<CargoType>>(emptySet()) }
+    var showAcceptedCargoDialog by remember { mutableStateOf(false) }
     var availableSpaceText by remember(editingTruck) {
         mutableStateOf(editingTruck?.availableSpaceDescription ?: "")
     }
@@ -492,20 +496,19 @@ fun PublishScreen(
                         )
                     }
 
-                    FreightDatePickerField(
-                        label = if (mode == PublishMode.DRIVER_TRUCK) strings.travelDateLabel else strings.pickupDateLabel,
-                        selectedDateIso = travelOrPickupDateIso,
-                        language = language,
-                        strings = strings,
-                        errorText = strings.validationMessage(errors["date"] ?: errors["pickupDate"]),
-                        testTag = "publish_date_field",
-                        onDateSelected = {
-                            travelOrPickupDateIso = it
-                            errors = errors - "date" - "pickupDate"
-                        }
-                    )
-
                     if (mode == PublishMode.CARGO_OWNER) {
+                        FreightDatePickerField(
+                            label = strings.pickupDateLabel,
+                            selectedDateIso = travelOrPickupDateIso,
+                            language = language,
+                            strings = strings,
+                            errorText = strings.validationMessage(errors["pickupDate"]),
+                            testTag = "publish_date_field",
+                            onDateSelected = {
+                                travelOrPickupDateIso = it
+                                errors = errors - "date" - "pickupDate"
+                            }
+                        )
                         FreightDatePickerField(
                             label = strings.deliveryDateLabel,
                             selectedDateIso = deliveryDateIso,
@@ -535,17 +538,37 @@ fun PublishScreen(
                         val truckOptions = remember(language, strings) {
                             TruckType.entries.map { DropdownOption(it, strings.truckTypeName(it)) }
                         }
-                        RetourCargoDropdownField(
-                            label = strings.truckTypeLabel,
-                            selectedValue = truckType,
-                            options = truckOptions,
-                            onOptionSelected = {
-                                truckType = it
-                                errors = errors - "customTruckType"
-                            },
-                            leadingIcon = Icons.Rounded.LocalShipping,
-                            testTag = "publish_truck_type_dropdown"
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            RetourCargoDropdownField(
+                                label = strings.truckTypeLabel,
+                                selectedValue = truckType,
+                                options = truckOptions,
+                                onOptionSelected = {
+                                    truckType = it
+                                    errors = errors - "customTruckType"
+                                },
+                                leadingIcon = Icons.Rounded.LocalShipping,
+                                testTag = "publish_truck_type_dropdown",
+                                modifier = Modifier.weight(1f)
+                            )
+                            FreightDatePickerField(
+                                label = strings.travelDateLabel,
+                                selectedDateIso = travelOrPickupDateIso,
+                                language = language,
+                                strings = strings,
+                                errorText = strings.validationMessage(errors["date"]),
+                                testTag = "publish_date_field",
+                                onDateSelected = {
+                                    travelOrPickupDateIso = it
+                                    errors = errors - "date"
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
 
                         AnimatedVisibility(visible = truckType == TruckType.OTHER) {
                             OutlinedTextField(
@@ -589,25 +612,34 @@ fun PublishScreen(
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary
                         )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        Surface(
+                            onClick = {
+                                pendingAcceptedCargoTypes = acceptedCargoTypes.toSet()
+                                showAcceptedCargoDialog = true
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outline
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("publish_accepted_cargo_selector")
                         ) {
-                            CargoType.entries.forEach { cType ->
-                                val selected = cType in acceptedCargoTypes
-                                Tactile3DChip(
-                                    text = strings.cargoTypeName(cType),
-                                    selected = selected,
-                                    onClick = {
-                                        acceptedCargoTypes = if (selected) {
-                                            acceptedCargoTypes - cType
-                                        } else {
-                                            acceptedCargoTypes + cType
-                                        }
-                                        errors = errors - "acceptedCargo"
-                                    }
-                                )
-                            }
+                            Text(
+                                text = if (acceptedCargoTypes.isEmpty()) {
+                                    strings.acceptedCargoTypesLabel
+                                } else {
+                                    acceptedCargoTypes.joinToString(" • ") { strings.cargoTypeName(it) }
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                softWrap = true,
+                                overflow = TextOverflow.Clip,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
+                            )
                         }
                         errors["acceptedCargo"]?.let { err ->
                             Text(
@@ -999,6 +1031,52 @@ fun PublishScreen(
             )
 
             Spacer(modifier = Modifier.height(24.dp))
+        }
+
+        if (showAcceptedCargoDialog) {
+            AlertDialog(
+                onDismissRequest = { showAcceptedCargoDialog = false },
+                title = { Text(strings.acceptedCargoTypesLabel) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CargoType.entries.forEach { cargoOption ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = cargoOption in pendingAcceptedCargoTypes,
+                                    onCheckedChange = { checked ->
+                                        pendingAcceptedCargoTypes = if (checked) {
+                                            pendingAcceptedCargoTypes + cargoOption
+                                        } else {
+                                            pendingAcceptedCargoTypes - cargoOption
+                                        }
+                                    }
+                                )
+                                Text(
+                                    text = strings.cargoTypeName(cargoOption),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            acceptedCargoTypes = pendingAcceptedCargoTypes
+                            errors = errors - "acceptedCargo"
+                            showAcceptedCargoDialog = false
+                        }
+                    ) { Text(strings.saveProfileButton) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAcceptedCargoDialog = false }) {
+                        Text(strings.cancel)
+                    }
+                }
+            )
         }
     }
 }
