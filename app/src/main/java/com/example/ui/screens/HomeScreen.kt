@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Scale
@@ -769,7 +770,7 @@ private fun HomeCurvedBrandHeader(
                         Row(
                             modifier = Modifier.align(Alignment.CenterStart),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             IconButton(
                                 onClick = onOpenAccount,
@@ -860,12 +861,11 @@ private fun HomeCurvedBrandHeader(
                                     .minimumInteractiveComponentSize()
                                     .testTag("home_language_toggle")
                             ) {
-                                Text(
-                                    text = if (language == AppLanguage.ARABIC) "العربية" else "FR",
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                Icon(
+                                    imageVector = Icons.Rounded.Language,
+                                    contentDescription = strings.languageSection,
+                                    tint = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp).size(22.dp)
                                 )
                             }
 
