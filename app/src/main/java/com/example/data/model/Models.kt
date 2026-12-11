@@ -250,7 +250,7 @@ data class SearchFilter(
     val maxWeightTons: Double? = null,
     val minPriceMad: Int? = null,
     val maxPriceMad: Int? = null,
-    val includeReverseReturn: Boolean = true,
+    val includeReverseReturn: Boolean = false,
     val favoritesOnly: Boolean = false
 )
 
