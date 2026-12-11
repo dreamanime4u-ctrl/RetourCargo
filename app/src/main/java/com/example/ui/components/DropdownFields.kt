@@ -380,7 +380,7 @@ fun <T> RetourCargoDropdownField(
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 2,
                 softWrap = true,
@@ -476,7 +476,7 @@ fun <T> RetourCargoDropdownField(
                             Text(
                                 text = selectedLabel,
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface,
