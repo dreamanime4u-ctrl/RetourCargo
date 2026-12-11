@@ -75,7 +75,7 @@ object FrenchStrings : AppStrings {
     override val maxWeightLabel = "Poids max (tonnes)"
     override val minPriceLabel = "Prix min (MAD)"
     override val maxPriceLabel = "Prix max (MAD)"
-    override val includeReverseReturnLabel = "Inclure les trajets retour inverses"
+    override val includeReverseReturnLabel = "Inclure les trajets retour"
     override val favoritesOnlyLabel = "Favoris uniquement"
     override val tonsUnit = "T"
     override val kgUnit = "kg"
