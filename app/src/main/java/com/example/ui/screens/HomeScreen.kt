@@ -639,33 +639,13 @@ fun HomeScreen(
                         }
                     }
                 } else {
-                    // Cargo Requests Tab Selected: Direct publish shortcut + Cargo Request Cards ONLY
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp)
-                        ) {
-                            TactileSecondaryButton(
-                                text = strings.publishCargoShortcut,
-                                icon = Icons.Rounded.AddCircleOutline,
-                                onClick = onNavigateToPublishCargo,
-                                minHeight = 48.dp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("home_need_cargo_action")
-                            )
-                        }
-                    }
-
+                    // Cargo Requests Tab Selected: show available cargo listings only.
                     val displayedCargo = activeCargo.take(4)
                     if (displayedCargo.isEmpty()) {
                         item {
                             EmptyStateView(
                                 title = strings.emptySearchTitle,
                                 subtitle = strings.emptySearchSubtitle,
-                                actionLabel = strings.actionNeedCargoTitle,
-                                onAction = onNavigateToPublishCargo,
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             )
                         }
