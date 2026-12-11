@@ -75,7 +75,7 @@ object ArabicStrings : AppStrings {
     override val maxWeightLabel = "الحد الأقصى للوزن (طن)"
     override val minPriceLabel = "أدنى سعر (درهم)"
     override val maxPriceLabel = "أقصى سعر (درهم)"
-    override val includeReverseReturnLabel = "تضمين رحلات العودة المعاكسة"
+    override val includeReverseReturnLabel = "تضمين رحلات العودة"
     override val favoritesOnlyLabel = "المفضلة فقط"
     override val tonsUnit = "طن"
     override val kgUnit = "كلغ"
