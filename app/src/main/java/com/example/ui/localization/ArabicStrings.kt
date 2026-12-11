@@ -5,8 +5,8 @@ import com.example.data.model.ReportReason
 import com.example.data.model.TruckType
 
 object ArabicStrings : AppStrings {
-    override val appName = "RetourCargo"
-    override val slogan = "كل البضائع. كل الطرق."
+    override val appName = "KORSSA"
+    override val slogan = "نقل أسهل وفرص أكثر"
     override val brandTagline = "رجوع ذكي. نقل مربح."
     override val navHome = "الرئيسية"
     override val navSearch = "البحث"
@@ -30,7 +30,7 @@ object ArabicStrings : AppStrings {
     override val searchModeTrucksShort = "شاحنات"
     override val searchModeCargoShort = "بضائع"
     override val quickSearchTabTrucks = "عروض الشاحنات"
-    override val quickSearchTabCargo = "طلبات نقل البضائع"
+    override val quickSearchTabCargo = "البضائع المتاحة"
     override val departureCityLabel = "مدينة الانطلاق"
     override val destinationCityLabel = "مدينة الوصول"
     override val selectCityHint = "اختر المدينة"
@@ -39,7 +39,7 @@ object ArabicStrings : AppStrings {
     override val searchOpportunitiesButton = "بحث عن فرص النقل"
     override val availableOpportunitiesSection = "فرص النقل المتاحة"
     override val availableTrucksSection = "الشاحنات المتاحة"
-    override val cargoRequestsSection = "طلبات نقل البضائع"
+    override val cargoRequestsSection = "البضائع المتاحة"
     override val recentOpportunitiesSection = "أحدث فرص النقل"
     override val returnTripOpportunitiesSection = "فرص رحلات العودة"
     override val truckOfferBadge = "عرض شاحنة"
