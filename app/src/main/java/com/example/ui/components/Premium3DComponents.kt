@@ -257,8 +257,9 @@ fun Primary3DButton(
             text = text,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Clip
         )
     }
 }
@@ -305,8 +306,9 @@ fun Secondary3DButton(
             text = text,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Clip
         )
     }
 }
@@ -349,8 +351,9 @@ fun Search3DButton(
             text = text,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Clip
         )
     }
 }
@@ -438,8 +441,9 @@ fun Success3DButton(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Clip
         )
     }
 }
