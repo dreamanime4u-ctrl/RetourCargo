@@ -288,7 +288,8 @@ fun <T> DownwardDropdownPopup(
                     ) {
                         Text(
                             text = option.label,
-                            style = resolvedTextStyle.copy(
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
                             color = if (isSelected) {
@@ -296,8 +297,9 @@ fun <T> DownwardDropdownPopup(
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            maxLines = 3,
+                            softWrap = true,
+                            overflow = TextOverflow.Clip,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -472,9 +474,12 @@ fun <T> RetourCargoDropdownField(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = selectedLabel,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = 3,
                                 softWrap = true,
                                 overflow = TextOverflow.Clip
                             )
