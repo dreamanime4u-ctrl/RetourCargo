@@ -985,15 +985,17 @@ fun FreightDatePickerField(
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            softWrap = true,
-                            overflow = TextOverflow.Clip
-                        )
-                        Spacer(modifier = Modifier.height(1.dp))
+                        if (label.isNotBlank()) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                softWrap = true,
+                                overflow = TextOverflow.Clip
+                            )
+                            Spacer(modifier = Modifier.height(1.dp))
+                        }
                         Text(
                             text = if (selectedDateIso.isNotBlank()) {
                                 formatFreightDate(selectedDateIso, language, strings)
