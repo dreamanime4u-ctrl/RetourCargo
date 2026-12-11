@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,12 +26,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +43,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -145,6 +150,7 @@ fun FindScreen(
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
+    var showDateOptions by remember { mutableStateOf(false) }
     var filtersExpanded by remember { mutableStateOf(true) }
     var routeValidationAttempted by remember { mutableStateOf(false) }
     var destinationResetWarning by remember { mutableStateOf(false) }
@@ -482,47 +488,36 @@ fun FindScreen(
 
                             Spacer(modifier = Modifier.height(12.dp))
 
-                            // Date Filter Chips (wrapped cleanly for all screen widths)
-                            Text(
-                                text = strings.dateFilterLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Tactile3DChip(
-                                    text = strings.dateAny,
-                                    selected = filter.dateFilter == DateFilterOption.ANY,
-                                    onClick = { onDateFilterChange(DateFilterOption.ANY, null) }
-                                )
-                                Tactile3DChip(
-                                    text = strings.dateToday,
-                                    selected = filter.dateFilter == DateFilterOption.TODAY,
-                                    onClick = { onDateFilterChange(DateFilterOption.TODAY, null) }
-                                )
-                                Tactile3DChip(
-                                    text = strings.dateTomorrow,
-                                    selected = filter.dateFilter == DateFilterOption.TOMORROW,
-                                    onClick = { onDateFilterChange(DateFilterOption.TOMORROW, null) }
-                                )
-                                val specificLabel = if (filter.dateFilter == DateFilterOption.SPECIFIC &&
-                                    !filter.specificDateIso.isNullOrBlank()
-                                ) {
-                                    formatFreightDate(filter.specificDateIso, language, strings)
-                                } else {
-                                    strings.datePick
-                                }
-                                Tactile3DChip(
-                                    text = specificLabel,
-                                    selected = filter.dateFilter == DateFilterOption.SPECIFIC,
-                                    onClick = { showDatePicker = true }
-                                )
+                            // A single date field opens the date-options popup.
+                            val selectedDateLabel = when (filter.dateFilter) {
+                                DateFilterOption.TODAY -> strings.dateToday
+                                DateFilterOption.TOMORROW -> strings.dateTomorrow
+                                DateFilterOption.SPECIFIC -> filter.specificDateIso
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?.let { formatFreightDate(it, language, strings) }
+                                    ?: strings.datePick
+                                DateFilterOption.ANY -> strings.datePick
                             }
-
+                            Surface(
+                                onClick = { showDateOptions = true },
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier.fillMaxWidth().testTag("find_date_filter_field")
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(strings.dateFilterLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(selectedDateLabel, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                             // Truck and cargo selectors share the same component and sit side by side.
                             Spacer(modifier = Modifier.height(12.dp))
                             val truckOptions = remember(language, strings) {
@@ -821,6 +816,27 @@ fun FindScreen(
                 }
             }
         }
+    }
+
+    if (showDateOptions) {
+        AlertDialog(
+            onDismissRequest = { showDateOptions = false },
+            title = { Text(strings.dateFilterLabel, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(onClick = { onDateFilterChange(DateFilterOption.TODAY, null); showDateOptions = false }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().testTag("find_date_today_option")) {
+                        Text(strings.dateToday, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+                    }
+                    Surface(onClick = { onDateFilterChange(DateFilterOption.TOMORROW, null); showDateOptions = false }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().testTag("find_date_tomorrow_option")) {
+                        Text(strings.dateTomorrow, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+                    }
+                    Surface(onClick = { showDateOptions = false; showDatePicker = true }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().testTag("find_date_custom_option")) {
+                        Text(strings.datePick, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDateOptions = false }) { Text(strings.cancel) } }
+        )
     }
 
     if (showDatePicker) {
