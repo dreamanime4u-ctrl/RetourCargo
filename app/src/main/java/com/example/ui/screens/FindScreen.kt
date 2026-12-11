@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
@@ -467,7 +468,10 @@ fun FindScreen(
                                 Tactile3DChip(
                                     text = strings.includeReverseReturnLabel,
                                     selected = filter.includeReverseReturn,
+                                    leadingIcon = Icons.Rounded.SwapVert,
+                                    leadingIconTint = Color(0xFFB3540F),
                                     accentOrange = true,
+                                    allowTextWrap = true,
                                     onClick = onToggleReverseReturn,
                                     modifier = Modifier.weight(1f),
                                     compactText = true
@@ -476,11 +480,12 @@ fun FindScreen(
                                     text = strings.favoritesOnlyLabel,
                                     selected = filter.favoritesOnly,
                                     leadingIcon = Icons.Rounded.Bookmark,
-                                    accentOrange = true,
+                                    leadingIconTint = Color(0xFF0B6FA4),
+                                    accentOrange = false,
+                                    allowTextWrap = true,
                                     onClick = onToggleFavoritesOnly,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .offset(x = (-4).dp)
                                         .testTag("filter_favorites_only"),
                                     compactText = true
                                 )
@@ -842,13 +847,13 @@ fun FindScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(onClick = { onDateFilterChange(DateFilterOption.TODAY, null); showDateOptions = false }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().testTag("find_date_today_option")) {
-                        Text(strings.dateToday, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+                        Text(strings.dateToday, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp))
                     }
                     Surface(onClick = { onDateFilterChange(DateFilterOption.TOMORROW, null); showDateOptions = false }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().testTag("find_date_tomorrow_option")) {
-                        Text(strings.dateTomorrow, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+                        Text(strings.dateTomorrow, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp))
                     }
                     Surface(onClick = { showDateOptions = false; showDatePicker = true }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().testTag("find_date_custom_option")) {
-                        Text(if (language == AppLanguage.ARABIC) "تحديد تاريخ اختياري" else "Choisir une date", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+                        Text(if (language == AppLanguage.ARABIC) "تحديد تاريخ اختياري" else "Choisir une date", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp))
                     }
                 }
             },
