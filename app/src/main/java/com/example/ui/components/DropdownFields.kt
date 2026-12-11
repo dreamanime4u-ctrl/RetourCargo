@@ -475,8 +475,8 @@ fun <T> RetourCargoDropdownField(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = selectedLabel,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 13.sp,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface,
