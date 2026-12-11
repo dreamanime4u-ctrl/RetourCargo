@@ -955,7 +955,7 @@ fun Tactile3DChip(
                 Text(
                     text = text,
                     modifier = if (compactText) Modifier.weight(1f) else Modifier,
-                    style = (if (compactText) MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp) else MaterialTheme.typography.labelLarge).copy(
+                    style = (if (compactText) MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp) else MaterialTheme.typography.labelLarge).copy(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = textColor,
