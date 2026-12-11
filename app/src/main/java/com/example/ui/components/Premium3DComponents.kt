@@ -875,7 +875,8 @@ fun Tactile3DChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
-    accentOrange: Boolean = false
+    accentOrange: Boolean = false,
+    allowTextWrap: Boolean = false
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -954,8 +955,9 @@ fun Tactile3DChip(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = textColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = if (allowTextWrap) 2 else 1,
+                    softWrap = allowTextWrap,
+                    overflow = if (allowTextWrap) TextOverflow.Clip else TextOverflow.Ellipsis
                 )
             }
         }
