@@ -202,7 +202,7 @@ fun FindScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = strings.searchScreenTitle,
+                        text = if (filter.mode == SearchMode.TRUCKS) strings.modeTrucks else strings.modeCargoRequests,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
@@ -450,7 +450,8 @@ fun FindScreen(
                                     selected = filter.includeReverseReturn,
                                     accentOrange = true,
                                     onClick = onToggleReverseReturn,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1.35f),
+                                    allowTextWrap = true
                                 )
                                 Tactile3DChip(
                                     text = strings.favoritesOnlyLabel,
@@ -458,7 +459,7 @@ fun FindScreen(
                                     leadingIcon = Icons.Rounded.Bookmark,
                                     accentOrange = true,
                                     onClick = onToggleFavoritesOnly,
-                                    modifier = Modifier.weight(1f).testTag("filter_favorites_only")
+                                    modifier = Modifier.weight(0.85f).testTag("filter_favorites_only")
                                 )
                             }
 
