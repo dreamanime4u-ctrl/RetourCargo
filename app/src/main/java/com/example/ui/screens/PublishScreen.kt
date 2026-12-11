@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.SwapVert
@@ -48,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -645,28 +647,43 @@ fun PublishScreen(
                                 showAcceptedCargoDialog = true
                             },
                             shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface,
+                            color = Color.Transparent,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
-                                MaterialTheme.colorScheme.outline
+                                Color(0xFFD5E0EA)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("publish_accepted_cargo_selector")
                         ) {
-                            Text(
-                                text = if (acceptedCargoTypes.isEmpty()) {
-                                    strings.acceptedCargoTypesLabel
-                                } else {
-                                    acceptedCargoTypes.joinToString(" • ") { strings.cargoTypeName(it) }
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                softWrap = true,
-                                overflow = TextOverflow.Clip,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF3F7FB))))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = if (acceptedCargoTypes.isEmpty()) {
+                                        strings.acceptedCargoTypesLabel
+                                    } else {
+                                        acceptedCargoTypes.joinToString(" • ") { strings.cargoTypeName(it) }
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    softWrap = true,
+                                    overflow = TextOverflow.Clip,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
                         errors["acceptedCargo"]?.let { err ->
                             Text(
