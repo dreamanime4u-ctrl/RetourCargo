@@ -178,6 +178,7 @@ fun FindScreen(
         filter.maxWeightTons != null ||
         filter.minPriceMad != null ||
         filter.maxPriceMad != null ||
+        filter.includeReverseReturn ||
         filter.favoritesOnly
 
     Column(
