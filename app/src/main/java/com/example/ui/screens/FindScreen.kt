@@ -473,7 +473,7 @@ fun FindScreen(
                                     accentOrange = true,
                                     allowTextWrap = false,
                                     onClick = onToggleReverseReturn,
-                                    modifier = Modifier.weight(1.3f),
+                                    modifier = Modifier.weight(1.5f),
                                     compactText = true
                                 )
                                 Tactile3DChip(
@@ -485,7 +485,7 @@ fun FindScreen(
                                     allowTextWrap = false,
                                     onClick = onToggleFavoritesOnly,
                                     modifier = Modifier
-                                        .weight(0.9f)
+                                        .weight(0.85f)
                                         .testTag("filter_favorites_only"),
                                     compactText = true
                                 )
@@ -509,12 +509,14 @@ fun FindScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                                 ) {
-                                    Icon(Icons.Rounded.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                     Text(
                                         text = strings.dateFilterLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.primary,
+                                        textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    Icon(Icons.Rounded.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Surface(
@@ -529,14 +531,16 @@ fun FindScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         Text(
                                             text = selectedDateLabel,
                                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                                             color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
+                                            modifier = Modifier.weight(1f),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
