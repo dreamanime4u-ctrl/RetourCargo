@@ -402,7 +402,7 @@ fun <T> RetourCargoDropdownField(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 64.dp)
+                    .defaultMinSize(minHeight = 66.dp)
                     .graphicsLayer { translationY = offsetY.toPx() }
                     .shadow(
                         elevation = shadowDp,
@@ -456,6 +456,19 @@ fun <T> RetourCargoDropdownField(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = leadingIcon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = selectedLabel,
