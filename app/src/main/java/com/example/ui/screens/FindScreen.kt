@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -462,7 +463,7 @@ fun FindScreen(
                                     selected = filter.includeReverseReturn,
                                     accentOrange = true,
                                     onClick = onToggleReverseReturn,
-                                    modifier = Modifier.weight(1.15f),
+                                    modifier = Modifier.weight(1f),
                                     compactText = true
                                 )
                                 Tactile3DChip(
@@ -472,7 +473,8 @@ fun FindScreen(
                                     accentOrange = true,
                                     onClick = onToggleFavoritesOnly,
                                     modifier = Modifier
-                                        .weight(0.85f)
+                                        .weight(1f)
+                                        .offset(x = (-4).dp)
                                         .testTag("filter_favorites_only"),
                                     compactText = true
                                 )
