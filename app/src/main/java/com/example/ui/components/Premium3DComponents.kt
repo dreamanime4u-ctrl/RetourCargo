@@ -876,7 +876,8 @@ fun Tactile3DChip(
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     accentOrange: Boolean = false,
-    allowTextWrap: Boolean = false
+    allowTextWrap: Boolean = false,
+    compactText: Boolean = false
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -937,7 +938,7 @@ fun Tactile3DChip(
             Row(
                 modifier = Modifier
                     .background(Brush.verticalGradient(gradient))
-                    .padding(horizontal = 13.dp, vertical = 9.dp),
+                    .padding(horizontal = 11.dp, vertical = if (compactText) 7.dp else 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
