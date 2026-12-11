@@ -901,22 +901,13 @@ private fun HomeCurvedBrandHeader(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Centered Slogans ("كل البضائع. كل الطرق." + "Toutes les marchandises. Toutes les routes.")
                 Text(
-                    text = "كل البضائع. كل الطرق.",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    text = "نقل أسهل وفرص أكثر",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Toutes les marchandises. Toutes les routes.",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    softWrap = false
                 )
             }
         }
@@ -948,7 +939,7 @@ private fun Hero3DActionCard(
         contentColor = Color.White,
         cornerRadius = 18.dp,
         restingElevation = 3.dp,
-        minHeight = 148.dp,
+        minHeight = 116.dp,
         topHighlightAlpha = 0.12f,
         borderColor = bevelColor.copy(alpha = 0.72f),
         modifier = modifier.testTag(testTag)
@@ -967,17 +958,9 @@ private fun Hero3DActionCard(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = Color.White,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                color = Color.White.copy(alpha = 0.96f),
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
+                softWrap = true,
+                overflow = TextOverflow.Clip
             )
         }
     }
