@@ -989,8 +989,9 @@ fun FreightDatePickerField(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Clip
                         )
                         Spacer(modifier = Modifier.height(1.dp))
                         Text(
@@ -1001,8 +1002,9 @@ fun FreightDatePickerField(
                             },
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Clip
                         )
                     }
                 }
