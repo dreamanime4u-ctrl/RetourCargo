@@ -194,7 +194,7 @@ class GuestFlowRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(truck.phoneNumber).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(truck.phoneNumber).assertDoesNotExist()
         composeRule.onNodeWithTag("detail_call_button").performScrollTo().performClick()
         composeRule.onNodeWithTag("detail_whatsapp_button").performScrollTo().performClick()
         composeRule.waitForIdle()
