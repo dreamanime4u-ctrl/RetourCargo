@@ -955,13 +955,13 @@ fun Tactile3DChip(
                 Text(
                     text = text,
                     modifier = if (compactText) Modifier.weight(1f) else Modifier,
-                    style = (if (compactText) MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp) else MaterialTheme.typography.labelLarge).copy(
+                    style = (if (compactText) MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp) else MaterialTheme.typography.labelLarge).copy(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = textColor,
                     maxLines = if (allowTextWrap) 2 else 1,
                     softWrap = allowTextWrap,
-                    overflow = if (allowTextWrap) TextOverflow.Clip else TextOverflow.Ellipsis
+                    overflow = TextOverflow.Clip
                 )
             }
         }
