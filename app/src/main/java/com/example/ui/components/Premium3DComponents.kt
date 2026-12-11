@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.ui.theme.CardShadowTint
 import com.example.ui.theme.GreenBevelDark
 import com.example.ui.theme.GreenGradientBottom
@@ -936,23 +937,24 @@ fun Tactile3DChip(
             border = border
         ) {
             Row(
-                modifier = Modifier
+                modifier = (if (compactText) Modifier.fillMaxWidth() else Modifier)
                     .background(Brush.verticalGradient(gradient))
-                    .padding(horizontal = 11.dp, vertical = if (compactText) 7.dp else 9.dp),
+                    .padding(horizontal = if (compactText) 6.dp else 11.dp, vertical = if (compactText) 7.dp else 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (compactText) 4.dp else 6.dp)
             ) {
                 if (leadingIcon != null) {
                     Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
                         tint = textColor,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(if (compactText) 14.dp else 16.dp)
                     )
                 }
                 Text(
                     text = text,
-                    style = (if (compactText) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge).copy(
+                    modifier = if (compactText) Modifier.weight(1f) else Modifier,
+                    style = (if (compactText) MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp) else MaterialTheme.typography.labelLarge).copy(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = textColor,
