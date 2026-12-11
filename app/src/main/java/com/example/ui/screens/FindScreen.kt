@@ -471,9 +471,9 @@ fun FindScreen(
                                     leadingIcon = Icons.Rounded.SwapVert,
                                     leadingIconTint = Color(0xFFB3540F),
                                     accentOrange = true,
-                                    allowTextWrap = true,
+                                    allowTextWrap = false,
                                     onClick = onToggleReverseReturn,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1.3f),
                                     compactText = true
                                 )
                                 Tactile3DChip(
@@ -482,10 +482,10 @@ fun FindScreen(
                                     leadingIcon = Icons.Rounded.Bookmark,
                                     leadingIconTint = Color(0xFF0B6FA4),
                                     accentOrange = false,
-                                    allowTextWrap = true,
+                                    allowTextWrap = false,
                                     onClick = onToggleFavoritesOnly,
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .weight(0.9f)
                                         .testTag("filter_favorites_only"),
                                     compactText = true
                                 )
