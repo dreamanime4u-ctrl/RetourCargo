@@ -831,7 +831,7 @@ fun FindScreen(
                         Text(strings.dateTomorrow, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
                     }
                     Surface(onClick = { showDateOptions = false; showDatePicker = true }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().testTag("find_date_custom_option")) {
-                        Text(strings.datePick, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+                        Text(if (language == AppLanguage.ARABIC) "تحديد تاريخ اختياري" else "Choisir une date", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
                     }
                 }
             },
