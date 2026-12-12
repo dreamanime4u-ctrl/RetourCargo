@@ -268,7 +268,7 @@ fun <T> DownwardDropdownPopup(
                             .defaultMinSize(minHeight = 48.dp)
                             .background(
                                 if (isSelected) {
-                                    SuccessGreenContainer.copy(alpha = 0.78f)
+                                    NavyContainer.copy(alpha = 0.82f)
                                 } else {
                                     Color.Transparent
                                 }
