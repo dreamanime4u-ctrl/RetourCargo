@@ -278,8 +278,8 @@ class RetourCargoDomainTest {
         val ar = stringsFor(AppLanguage.ARABIC)
         val fr = stringsFor(AppLanguage.FRENCH)
 
-        assertEquals("كل البضائع. كل الطرق.", ar.slogan)
-        assertEquals("Toutes les marchandises. Toutes les routes.", fr.slogan)
+        assertEquals("نقل أسهل وفرص أكثر", ar.slogan)
+        assertEquals("Transport plus simple, plus d’opportunités", fr.slogan)
 
         TruckType.entries.forEach { type ->
             assertTrue(ar.truckTypeName(type).isNotBlank())

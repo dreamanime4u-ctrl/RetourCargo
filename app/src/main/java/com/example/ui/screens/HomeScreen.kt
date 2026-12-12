@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Scale
@@ -295,7 +296,7 @@ fun HomeScreen(
                             bevelColor = NavyBevelDark,
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
-                            onClick = onNavigateToPublishTruck,
+                            onClick = { onNavigateToFind(null, null, SearchMode.CARGO_REQUESTS) },
                             art = { OfferTruckHeroArt() },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -327,7 +328,7 @@ fun HomeScreen(
                             bevelColor = NavyBevelDark,
                             shadowColor = NavyShadowTint,
                             testTag = "home_offer_truck_action",
-                            onClick = onNavigateToPublishTruck,
+                            onClick = { onNavigateToFind(null, null, SearchMode.CARGO_REQUESTS) },
                             art = { OfferTruckHeroArt() },
                             modifier = Modifier
                                 .weight(1f)
@@ -638,33 +639,13 @@ fun HomeScreen(
                         }
                     }
                 } else {
-                    // Cargo Requests Tab Selected: Direct publish shortcut + Cargo Request Cards ONLY
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp)
-                        ) {
-                            TactileSecondaryButton(
-                                text = strings.publishCargoShortcut,
-                                icon = Icons.Rounded.AddCircleOutline,
-                                onClick = onNavigateToPublishCargo,
-                                minHeight = 48.dp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("home_need_cargo_action")
-                            )
-                        }
-                    }
-
+                    // Cargo Requests Tab Selected: show available cargo listings only.
                     val displayedCargo = activeCargo.take(4)
                     if (displayedCargo.isEmpty()) {
                         item {
                             EmptyStateView(
                                 title = strings.emptySearchTitle,
                                 subtitle = strings.emptySearchSubtitle,
-                                actionLabel = strings.actionNeedCargoTitle,
-                                onAction = onNavigateToPublishCargo,
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             )
                         }
@@ -764,12 +745,12 @@ private fun HomeCurvedBrandHeader(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .height(52.dp)
                     ) {
                         Row(
                             modifier = Modifier.align(Alignment.CenterStart),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             IconButton(
                                 onClick = onOpenAccount,
@@ -827,7 +808,7 @@ private fun HomeCurvedBrandHeader(
                         ) {
                             Text(
                                 text = "K",
-                                style = (if (isNarrowHeader) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
+                                style = (if (isNarrowHeader) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium)
                                     .copy(fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
                                 color = OrangeAccent,
                                 maxLines = 1,
@@ -860,12 +841,11 @@ private fun HomeCurvedBrandHeader(
                                     .minimumInteractiveComponentSize()
                                     .testTag("home_language_toggle")
                             ) {
-                                Text(
-                                    text = if (language == AppLanguage.ARABIC) "العربية" else "FR",
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                Icon(
+                                    imageVector = Icons.Rounded.Language,
+                                    contentDescription = strings.languageSection,
+                                    tint = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp).size(22.dp)
                                 )
                             }
 
@@ -901,22 +881,13 @@ private fun HomeCurvedBrandHeader(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Centered Slogans ("كل البضائع. كل الطرق." + "Toutes les marchandises. Toutes les routes.")
                 Text(
-                    text = "كل البضائع. كل الطرق.",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    text = "نقل أسهل وفرص أكثر",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Toutes les marchandises. Toutes les routes.",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    softWrap = false
                 )
             }
         }
@@ -948,7 +919,7 @@ private fun Hero3DActionCard(
         contentColor = Color.White,
         cornerRadius = 18.dp,
         restingElevation = 3.dp,
-        minHeight = 148.dp,
+        minHeight = 116.dp,
         topHighlightAlpha = 0.12f,
         borderColor = bevelColor.copy(alpha = 0.72f),
         modifier = modifier.testTag(testTag)
@@ -967,17 +938,9 @@ private fun Hero3DActionCard(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = Color.White,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                color = Color.White.copy(alpha = 0.96f),
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
+                softWrap = true,
+                overflow = TextOverflow.Clip
             )
         }
     }
@@ -1117,7 +1080,7 @@ private fun QuickOpportunityPillTab(
     val gradient = if (selected) {
         listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom)
     } else {
-        listOf(Color(0xFFF6F9FF), Color(0xFFE7EFFC))
+        listOf(Color(0xFFFFFFFF), Color(0xFFF1F6F9))
     }
     val contentColor = if (selected) Color.White else NavyPrimaryDark
     val shadowColor = if (selected) OrangeShadowTint else NavyShadowTint

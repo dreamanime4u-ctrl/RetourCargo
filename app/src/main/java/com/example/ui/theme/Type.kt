@@ -33,73 +33,73 @@ fun retourCargoTypography(language: AppLanguage): Typography {
             displaySmall = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 34.sp,
+                fontSize = 35.sp,
                 lineHeight = 44.sp
             ),
             headlineMedium = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 29.sp,
+                fontSize = 30.sp,
                 lineHeight = 39.sp
             ),
             headlineSmall = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 25.sp,
+                fontSize = 26.sp,
                 lineHeight = 34.sp
             ),
             titleLarge = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 23.sp,
+                fontSize = 24.sp,
                 lineHeight = 31.sp
             ),
             titleMedium = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 21.sp,
+                fontSize = 22.sp,
                 lineHeight = 29.sp
             ),
             titleSmall = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 18.5.sp,
+                fontSize = 19.5.sp,
                 lineHeight = 26.sp
             ),
             bodyLarge = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Normal,
-                fontSize = 19.5.sp,
+                fontSize = 20.5.sp,
                 lineHeight = 28.sp
             ),
             bodyMedium = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Normal,
-                fontSize = 18.sp,
+                fontSize = 19.sp,
                 lineHeight = 26.sp
             ),
             bodySmall = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Normal,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 lineHeight = 23.sp
             ),
             labelLarge = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 18.sp,
+                fontSize = 19.sp,
                 lineHeight = 24.sp
             ),
             labelMedium = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Medium,
-                fontSize = 15.5.sp,
+                fontSize = 16.5.sp,
                 lineHeight = 21.sp
             ),
             labelSmall = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 lineHeight = 18.sp
             )
         )
@@ -108,73 +108,73 @@ fun retourCargoTypography(language: AppLanguage): Typography {
             displaySmall = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 28.sp,
+                fontSize = 29.sp,
                 lineHeight = 36.sp
             ),
             headlineMedium = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
+                fontSize = 25.sp,
                 lineHeight = 32.sp
             ),
             headlineSmall = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
+                fontSize = 21.sp,
                 lineHeight = 28.sp
             ),
             titleLarge = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                fontSize = 19.sp,
                 lineHeight = 26.sp
             ),
             titleMedium = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 lineHeight = 22.sp
             ),
             titleSmall = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 14.5.sp,
+                fontSize = 15.5.sp,
                 lineHeight = 20.sp
             ),
             bodyLarge = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Normal,
-                fontSize = 15.5.sp,
+                fontSize = 16.5.sp,
                 lineHeight = 22.sp
             ),
             bodyMedium = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Normal,
-                fontSize = 14.5.sp,
+                fontSize = 15.5.sp,
                 lineHeight = 21.sp
             ),
             bodySmall = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Normal,
-                fontSize = 12.5.sp,
+                fontSize = 13.5.sp,
                 lineHeight = 17.sp
             ),
             labelLarge = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 lineHeight = 20.sp
             ),
             labelMedium = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Medium,
-                fontSize = 12.5.sp,
+                fontSize = 13.5.sp,
                 lineHeight = 17.sp
             ),
             labelSmall = TextStyle(
                 fontFamily = activeFont,
                 fontWeight = FontWeight.Medium,
-                fontSize = 11.5.sp,
+                fontSize = 12.5.sp,
                 lineHeight = 15.sp
             )
         )

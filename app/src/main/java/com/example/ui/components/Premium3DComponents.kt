@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.ui.theme.CardShadowTint
 import com.example.ui.theme.GreenBevelDark
 import com.example.ui.theme.GreenGradientBottom
@@ -257,8 +258,9 @@ fun Primary3DButton(
             text = text,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Clip
         )
     }
 }
@@ -305,8 +307,9 @@ fun Secondary3DButton(
             text = text,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Clip
         )
     }
 }
@@ -349,8 +352,9 @@ fun Search3DButton(
             text = text,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Clip
         )
     }
 }
@@ -438,8 +442,9 @@ fun Success3DButton(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Clip
         )
     }
 }
@@ -871,7 +876,10 @@ fun Tactile3DChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
-    accentOrange: Boolean = false
+    leadingIconTint: Color? = null,
+    accentOrange: Boolean = false,
+    allowTextWrap: Boolean = false,
+    compactText: Boolean = false
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -930,28 +938,30 @@ fun Tactile3DChip(
             border = border
         ) {
             Row(
-                modifier = Modifier
+                modifier = (if (compactText) Modifier.fillMaxWidth() else Modifier)
                     .background(Brush.verticalGradient(gradient))
-                    .padding(horizontal = 13.dp, vertical = 9.dp),
+                    .padding(horizontal = if (compactText) 6.dp else 11.dp, vertical = if (compactText) 7.dp else 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (compactText) 4.dp else 6.dp)
             ) {
                 if (leadingIcon != null) {
                     Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.size(16.dp)
+                        tint = if (selected) textColor else (leadingIconTint ?: textColor),
+                        modifier = Modifier.size(if (compactText) 17.dp else 16.dp)
                     )
                 }
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.labelLarge.copy(
+                    modifier = if (compactText) Modifier.weight(1f) else Modifier,
+                    style = (if (compactText) MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp) else MaterialTheme.typography.labelLarge).copy(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = textColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = if (allowTextWrap) 2 else 1,
+                    softWrap = allowTextWrap,
+                    overflow = TextOverflow.Clip
                 )
             }
         }
@@ -1127,7 +1137,7 @@ fun PremiumNavigationItem(
         label = "nav_icon_scale"
     )
     val labelColor by animateColorAsState(
-        targetValue = if (selected) OrangeAccent else MaterialTheme.colorScheme.primary,
+        targetValue = if (selected) OrangeAccent else Color(0xFF0B6FA4),
         animationSpec = tween(durationMillis = 160),
         label = "nav_label_color"
     )
@@ -1159,13 +1169,13 @@ fun PremiumNavigationItem(
                                     elevation = pillElevation,
                                     shape = pillShape,
                                     clip = false,
-                                    ambientColor = OrangeShadowTint.copy(alpha = 0.45f),
-                                    spotColor = OrangeShadowTint.copy(alpha = 0.55f)
+                                    ambientColor = Color(0xFF8C4B21).copy(alpha = 0.45f),
+                                    spotColor = Color(0xFF8C4B21).copy(alpha = 0.55f)
                                 )
                                 .clip(pillShape)
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom)
+                                        listOf(Color(0xFFB3540F), Color(0xFFB3540F), Color(0xFFB3540F))
                                     )
                                 )
                                 .border(1.dp, Color.White.copy(alpha = 0.28f), pillShape)
@@ -1177,14 +1187,14 @@ fun PremiumNavigationItem(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                val iconTint = if (selected) Color.White else MaterialTheme.colorScheme.primary
+                val iconTint = if (selected) Color.White else Color(0xFF0B6FA4)
                 val iconVector = if (selected) selectedIcon else unselectedIcon
 
                 if (badgeCount > 0) {
                     BadgedBox(
                         badge = {
                             Badge(
-                                containerColor = if (selected) MaterialTheme.colorScheme.primary else OrangeAccent,
+                                containerColor = if (selected) Color(0xFF0B6FA4) else OrangeAccent,
                                 contentColor = Color.White
                             ) {
                                 Text(badgeCount.toString())

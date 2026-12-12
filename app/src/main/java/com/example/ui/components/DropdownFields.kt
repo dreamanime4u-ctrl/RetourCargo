@@ -71,15 +71,18 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.example.ui.theme.CardShadowTint
+import com.example.ui.theme.NavyContainer
 import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.SuccessGreenContainer
 import com.example.ui.theme.SurfaceGradientBottom
 import com.example.ui.theme.SurfaceGradientTop
+import com.example.ui.theme.SurfaceVariantLight
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -216,7 +219,7 @@ fun <T> DownwardDropdownPopup(
         )
     }
 
-    val resolvedTextStyle = itemTextStyle ?: MaterialTheme.typography.bodyLarge
+    val resolvedTextStyle = itemTextStyle ?: MaterialTheme.typography.bodyMedium
 
     Popup(
         popupPositionProvider = positionProvider,
@@ -230,7 +233,7 @@ fun <T> DownwardDropdownPopup(
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = SurfaceVariantLight,
             tonalElevation = 4.dp,
             shadowElevation = 10.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
@@ -242,6 +245,7 @@ fun <T> DownwardDropdownPopup(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(SurfaceVariantLight)
                     .verticalScroll(scrollState)
             ) {
                 if (!popupTitle.isNullOrBlank()) {
@@ -267,9 +271,9 @@ fun <T> DownwardDropdownPopup(
                             .defaultMinSize(minHeight = 48.dp)
                             .background(
                                 if (isSelected) {
-                                    SuccessGreenContainer.copy(alpha = 0.78f)
+                                    NavyContainer.copy(alpha = 0.82f)
                                 } else {
-                                    Color.Transparent
+                                    SurfaceVariantLight
                                 }
                             )
                             .semantics {
@@ -292,12 +296,13 @@ fun <T> DownwardDropdownPopup(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
                             color = if (isSelected) {
-                                SuccessGreen
+                                MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            maxLines = 3,
+                            softWrap = true,
+                            overflow = TextOverflow.Clip,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -377,10 +382,11 @@ fun <T> RetourCargoDropdownField(
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2,
+                softWrap = true,
+                overflow = TextOverflow.Clip
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -401,7 +407,7 @@ fun <T> RetourCargoDropdownField(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 64.dp)
+                    .defaultMinSize(minHeight = 66.dp)
                     .graphicsLayer { translationY = offsetY.toPx() }
                     .shadow(
                         elevation = shadowDp,
@@ -455,13 +461,29 @@ fun <T> RetourCargoDropdownField(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = leadingIcon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = selectedLabel,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                ),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 3,
+                                softWrap = true,
+                                overflow = TextOverflow.Clip
                             )
                         }
 
