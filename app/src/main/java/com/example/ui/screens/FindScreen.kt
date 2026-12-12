@@ -47,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,11 +56,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
@@ -505,11 +508,14 @@ fun FindScreen(
                                     ?: strings.datePick
                                 DateFilterOption.ANY -> strings.datePick
                             }
-                            Column(modifier = Modifier.fillMaxWidth()) {
+                            CompositionLocalProvider(
+                LocalLayoutDirection provides if (language == AppLanguage.ARABIC) LayoutDirection.Rtl else LayoutDirection.Ltr
+            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.End
+                                    horizontalArrangement = Arrangement.Start
                                 ) {
                                     Icon(
                                         Icons.Rounded.CalendarToday,
@@ -522,7 +528,7 @@ fun FindScreen(
                                         text = strings.dateFilterLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.primary,
-                                        textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start
+                                        textAlign = if (language == AppLanguage.ARABIC) TextAlign.Start
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
@@ -542,7 +548,7 @@ fun FindScreen(
                                             text = selectedDateLabel,
                                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                                             color = MaterialTheme.colorScheme.onSurface,
-                                            textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
+                                            textAlign = TextAlign.Start,
                                             modifier = Modifier.weight(1f),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -556,7 +562,8 @@ fun FindScreen(
                                     }
                                 }
                             }
-                            // Date, truck type, and cargo type use one consistent vertical stack.
+                                        }
+// Date, truck type, and cargo type use one consistent vertical stack.
                             Spacer(modifier = Modifier.height(12.dp))
                             val truckOptions = remember(language, strings) {
                                 listOf(DropdownOption<TruckType?>(null, strings.allTypes)) +
