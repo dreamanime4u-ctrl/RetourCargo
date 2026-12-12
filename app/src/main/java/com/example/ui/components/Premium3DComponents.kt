@@ -1137,7 +1137,7 @@ fun PremiumNavigationItem(
         label = "nav_icon_scale"
     )
     val labelColor by animateColorAsState(
-        targetValue = if (selected) OrangeAccent else MaterialTheme.colorScheme.primary,
+        targetValue = if (selected) OrangeAccent else Color(0xFF0B6FA4),
         animationSpec = tween(durationMillis = 160),
         label = "nav_label_color"
     )
@@ -1169,8 +1169,8 @@ fun PremiumNavigationItem(
                                     elevation = pillElevation,
                                     shape = pillShape,
                                     clip = false,
-                                    ambientColor = OrangeShadowTint.copy(alpha = 0.45f),
-                                    spotColor = OrangeShadowTint.copy(alpha = 0.55f)
+                                    ambientColor = Color(0xFF8C4B21).copy(alpha = 0.45f),
+                                    spotColor = Color(0xFF8C4B21).copy(alpha = 0.55f)
                                 )
                                 .clip(pillShape)
                                 .background(
@@ -1187,14 +1187,14 @@ fun PremiumNavigationItem(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                val iconTint = if (selected) Color.White else MaterialTheme.colorScheme.primary
+                val iconTint = if (selected) Color.White else Color(0xFF0B6FA4)
                 val iconVector = if (selected) selectedIcon else unselectedIcon
 
                 if (badgeCount > 0) {
                     BadgedBox(
                         badge = {
                             Badge(
-                                containerColor = if (selected) MaterialTheme.colorScheme.primary else OrangeAccent,
+                                containerColor = if (selected) Color(0xFF0B6FA4) else OrangeAccent,
                                 contentColor = Color.White
                             ) {
                                 Text(badgeCount.toString())
