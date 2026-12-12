@@ -541,28 +541,11 @@ fun PublishScreen(
                         val truckOptions = remember(language, strings) {
                             TruckType.entries.map { DropdownOption(it, strings.truckTypeName(it)) }
                         }
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.Top
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            RetourCargoDropdownField(
-                                label = strings.truckTypeLabel,
-                                selectedValue = truckType,
-                                options = truckOptions,
-                                onOptionSelected = {
-                                    truckType = it
-                                    errors = errors - "customTruckType"
-                                },
-                                leadingIcon = Icons.Rounded.LocalShipping,
-                                testTag = "publish_truck_type_dropdown",
-                                isSelectedHighlight = false,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -578,8 +561,8 @@ fun PublishScreen(
                                         text = strings.travelDateLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.primary,
-                                        maxLines = 2,
-                                        softWrap = true,
+                                        maxLines = 1,
+                                        softWrap = false,
                                         overflow = TextOverflow.Clip
                                     )
                                 }
@@ -597,6 +580,19 @@ fun PublishScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
+                            RetourCargoDropdownField(
+                                label = strings.truckTypeLabel,
+                                selectedValue = truckType,
+                                options = truckOptions,
+                                onOptionSelected = {
+                                    truckType = it
+                                    errors = errors - "customTruckType"
+                                },
+                                leadingIcon = Icons.Rounded.LocalShipping,
+                                testTag = "publish_truck_type_dropdown",
+                                isSelectedHighlight = false,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
 
                         AnimatedVisibility(visible = truckType == TruckType.OTHER) {
@@ -617,24 +613,6 @@ fun PublishScreen(
                                     .testTag("publish_custom_truck_type_input")
                             )
                         }
-
-                        OutlinedTextField(
-                            value = capacityText,
-                            onValueChange = {
-                                capacityText = it
-                                errors = errors - "capacity"
-                            },
-                            label = { Text(strings.availableCapacityInputLabel) },
-                            suffix = { Text(strings.tonsUnit) },
-                            isError = errors["capacity"] != null,
-                            supportingText = errors["capacity"]?.let { { Text(strings.validationMessage(it) ?: "") } },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("publish_capacity_input")
-                        )
 
                         Text(
                             text = strings.acceptedCargoTypesLabel,
@@ -659,7 +637,7 @@ fun PublishScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF3F7FB))))
+                                    .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF1F6F9))))
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -692,6 +670,24 @@ fun PublishScreen(
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
+
+                        OutlinedTextField(
+                            value = capacityText,
+                            onValueChange = {
+                                capacityText = it
+                                errors = errors - "capacity"
+                            },
+                            label = { Text(strings.availableCapacityInputLabel) },
+                            suffix = { Text(strings.tonsUnit) },
+                            isError = errors["capacity"] != null,
+                            supportingText = errors["capacity"]?.let { { Text(strings.validationMessage(it) ?: "") } },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("publish_capacity_input")
+                        )
 
                         OutlinedTextField(
                             value = availableSpaceText,
