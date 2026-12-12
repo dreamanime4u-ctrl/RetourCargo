@@ -32,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -82,7 +83,6 @@ import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.SuccessGreenContainer
 import com.example.ui.theme.SurfaceGradientBottom
 import com.example.ui.theme.SurfaceGradientTop
-import com.example.ui.theme.SurfaceVariantLight
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -233,7 +233,7 @@ fun <T> DownwardDropdownPopup(
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = SurfaceVariantLight,
+            color = MaterialTheme.colorScheme.surface,
             tonalElevation = 4.dp,
             shadowElevation = 10.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
@@ -245,7 +245,7 @@ fun <T> DownwardDropdownPopup(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(SurfaceVariantLight)
+                    .background(MaterialTheme.colorScheme.surface)
                     .verticalScroll(scrollState)
             ) {
                 if (!popupTitle.isNullOrBlank()) {
@@ -273,7 +273,7 @@ fun <T> DownwardDropdownPopup(
                                 if (isSelected) {
                                     NavyContainer.copy(alpha = 0.82f)
                                 } else {
-                                    SurfaceVariantLight
+                                    MaterialTheme.colorScheme.surface
                                 }
                             )
                             .semantics {
@@ -290,6 +290,14 @@ fun <T> DownwardDropdownPopup(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         Text(
                             text = option.label,
                             style = resolvedTextStyle.copy(
