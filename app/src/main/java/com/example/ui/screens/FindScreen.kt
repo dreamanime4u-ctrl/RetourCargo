@@ -876,8 +876,12 @@ fun FindScreen(
                 Text(
                     text = strings.dateFilterLabel,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Start
                 )
             },
             text = {
@@ -893,7 +897,7 @@ fun FindScreen(
                         Surface(
                             onClick = onClick,
                             shape = optionShape,
-                            color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
                                 else MaterialTheme.colorScheme.surface,
                             border = BorderStroke(
                                 1.dp,
@@ -913,7 +917,7 @@ fun FindScreen(
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
+                                    textAlign = TextAlign.Start,
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (selected) {
@@ -950,7 +954,7 @@ fun FindScreen(
             confirmButton = {
                 TextButton(onClick = { showDateOptions = false }) { Text(strings.cancel) }
             },
-            shape = RoundedCornerShape(22.dp)
+            shape = RoundedCornerShape(18.dp)
         )
     }
 
