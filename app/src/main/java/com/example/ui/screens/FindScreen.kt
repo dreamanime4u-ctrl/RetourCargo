@@ -235,9 +235,9 @@ fun FindScreen(
                         onClick = { onModeChange(SearchMode.TRUCKS) },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                         colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = Color(0xFFFFEBD6),
-                            activeContentColor = Color(0xFF96440B),
-                            inactiveContainerColor = Color(0xFFF3F7FB),
+                            activeContainerColor = Color(0xFFF0D9C5),
+                            activeContentColor = Color(0xFF96501F),
+                            inactiveContainerColor = Color(0xFFF1F6F9),
                             inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         icon = {
@@ -256,9 +256,9 @@ fun FindScreen(
                         onClick = { onModeChange(SearchMode.CARGO_REQUESTS) },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                         colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = Color(0xFFDCEEF7),
-                            activeContentColor = Color(0xFF0A5D8A),
-                            inactiveContainerColor = Color(0xFFF3F7FB),
+                            activeContainerColor = Color(0xFFD4E7F0),
+                            activeContentColor = Color(0xFF216681),
+                            inactiveContainerColor = Color(0xFFF1F6F9),
                             inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         icon = {
@@ -544,7 +544,7 @@ fun FindScreen(
                                     }
                                 }
                             }
-                            // Truck and cargo selectors share the same component and sit side by side.
+                            // Date, truck type, and cargo type use one consistent vertical stack.
                             Spacer(modifier = Modifier.height(12.dp))
                             val truckOptions = remember(language, strings) {
                                 listOf(DropdownOption<TruckType?>(null, strings.allTypes)) +
@@ -554,10 +554,9 @@ fun FindScreen(
                                 listOf(DropdownOption<CargoType?>(null, strings.allTypes)) +
                                     CargoType.entries.map { DropdownOption<CargoType?>(it, strings.cargoTypeName(it)) }
                             }
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.Top
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 if (filter.mode == SearchMode.TRUCKS) {
                                     RetourCargoDropdownField(
@@ -568,7 +567,7 @@ fun FindScreen(
                                         leadingIcon = Icons.Rounded.LocalShipping,
                                         testTag = "find_truck_type_dropdown",
                                         isSelectedHighlight = filter.truckType != null,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                                 RetourCargoDropdownField(
@@ -579,7 +578,7 @@ fun FindScreen(
                                     leadingIcon = Icons.Rounded.Inventory2,
                                     testTag = "find_cargo_type_dropdown",
                                     isSelectedHighlight = filter.cargoType != null,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
 
