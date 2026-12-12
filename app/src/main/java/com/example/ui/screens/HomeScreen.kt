@@ -1080,7 +1080,7 @@ private fun QuickOpportunityPillTab(
     val gradient = if (selected) {
         listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom)
     } else {
-        listOf(Color(0xFFF6F9FF), Color(0xFFE7EFFC))
+        listOf(Color(0xFFFFFFFF), Color(0xFFF1F6F9))
     }
     val contentColor = if (selected) Color.White else NavyPrimaryDark
     val shadowColor = if (selected) OrangeShadowTint else NavyShadowTint
