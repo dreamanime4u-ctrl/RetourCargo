@@ -1071,6 +1071,7 @@ fun PublishScreen(
         if (showAcceptedCargoDialog) {
             AlertDialog(
                 onDismissRequest = { showAcceptedCargoDialog = false },
+                containerColor = MaterialTheme.colorScheme.surface,
                 title = { Text(strings.acceptedCargoTypesLabel) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1091,6 +1092,9 @@ fun PublishScreen(
                                 )
                                 Text(
                                     text = strings.cargoTypeName(cargoOption),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = if (cargoOption in pendingAcceptedCargoTypes) FontWeight.SemiBold else FontWeight.Medium
+                                    ),
                                     modifier = Modifier.weight(1f)
                                 )
                             }
