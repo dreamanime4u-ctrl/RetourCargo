@@ -528,7 +528,10 @@ fun FindScreen(
                                         text = strings.dateFilterLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.primary,
-                                        textAlign = if (language == AppLanguage.ARABIC) TextAlign.Start
+                                        textAlign = TextAlign.Start,
+                                        modifier = Modifier
+                                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
