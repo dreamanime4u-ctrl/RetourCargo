@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Clear
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -507,16 +509,21 @@ fun FindScreen(
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    horizontalArrangement = Arrangement.End
                                 ) {
+                                    Icon(
+                                        Icons.Rounded.CalendarToday,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(7.dp))
                                     Text(
                                         text = strings.dateFilterLabel,
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.primary,
-                                        textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
-                                        modifier = Modifier.weight(1f)
+                                        textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start
                                     )
-                                    Icon(Icons.Rounded.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Surface(
@@ -540,7 +547,12 @@ fun FindScreen(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Icon(
+                                            Icons.Rounded.CalendarToday,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                 }
                             }
@@ -844,23 +856,91 @@ fun FindScreen(
     }
 
     if (showDateOptions) {
+        val selectedDateOption = filter.dateFilter
         AlertDialog(
             onDismissRequest = { showDateOptions = false },
-            title = { Text(strings.dateFilterLabel, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurface,
+            title = {
+                Text(
+                    text = strings.dateFilterLabel,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Surface(onClick = { onDateFilterChange(DateFilterOption.TODAY, null); showDateOptions = false }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().testTag("find_date_today_option")) {
-                        Text(strings.dateToday, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp))
+                    val optionShape = RoundedCornerShape(12.dp)
+                    @Composable
+                    fun DateOptionRow(
+                        label: String,
+                        selected: Boolean,
+                        testTag: String,
+                        onClick: () -> Unit
+                    ) {
+                        Surface(
+                            onClick = onClick,
+                            shape = optionShape,
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+                                else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            modifier = Modifier.fillMaxWidth().testTag(testTag)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Surface(onClick = { onDateFilterChange(DateFilterOption.TOMORROW, null); showDateOptions = false }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().testTag("find_date_tomorrow_option")) {
-                        Text(strings.dateTomorrow, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp))
-                    }
-                    Surface(onClick = { showDateOptions = false; showDatePicker = true }, shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().testTag("find_date_custom_option")) {
-                        Text(if (language == AppLanguage.ARABIC) "تحديد تاريخ اختياري" else "Choisir une date", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp))
-                    }
+                    DateOptionRow(
+                        label = strings.dateToday,
+                        selected = selectedDateOption == DateFilterOption.TODAY,
+                        testTag = "find_date_today_option",
+                        onClick = { onDateFilterChange(DateFilterOption.TODAY, null); showDateOptions = false }
+                    )
+                    DateOptionRow(
+                        label = strings.dateTomorrow,
+                        selected = selectedDateOption == DateFilterOption.TOMORROW,
+                        testTag = "find_date_tomorrow_option",
+                        onClick = { onDateFilterChange(DateFilterOption.TOMORROW, null); showDateOptions = false }
+                    )
+                    DateOptionRow(
+                        label = if (language == AppLanguage.ARABIC) "تحديد تاريخ اختياري" else "Choisir une date",
+                        selected = selectedDateOption == DateFilterOption.SPECIFIC,
+                        testTag = "find_date_custom_option",
+                        onClick = { showDateOptions = false; showDatePicker = true }
+                    )
                 }
             },
-            confirmButton = { TextButton(onClick = { showDateOptions = false }) { Text(strings.cancel) } }
+            confirmButton = {
+                TextButton(onClick = { showDateOptions = false }) { Text(strings.cancel) }
+            },
+            shape = RoundedCornerShape(22.dp)
         )
     }
 
