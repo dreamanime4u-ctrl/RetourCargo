@@ -82,6 +82,7 @@ import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.SuccessGreenContainer
 import com.example.ui.theme.SurfaceGradientBottom
 import com.example.ui.theme.SurfaceGradientTop
+import com.example.ui.theme.SurfaceVariantLight
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -218,7 +219,7 @@ fun <T> DownwardDropdownPopup(
         )
     }
 
-    val resolvedTextStyle = itemTextStyle ?: MaterialTheme.typography.bodyLarge
+    val resolvedTextStyle = itemTextStyle ?: MaterialTheme.typography.bodyMedium
 
     Popup(
         popupPositionProvider = positionProvider,
@@ -232,7 +233,7 @@ fun <T> DownwardDropdownPopup(
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = SurfaceVariantLight,
             tonalElevation = 4.dp,
             shadowElevation = 10.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
@@ -244,6 +245,7 @@ fun <T> DownwardDropdownPopup(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(SurfaceVariantLight)
                     .verticalScroll(scrollState)
             ) {
                 if (!popupTitle.isNullOrBlank()) {
@@ -271,7 +273,7 @@ fun <T> DownwardDropdownPopup(
                                 if (isSelected) {
                                     NavyContainer.copy(alpha = 0.82f)
                                 } else {
-                                    Color.Transparent
+                                    SurfaceVariantLight
                                 }
                             )
                             .semantics {
@@ -290,12 +292,11 @@ fun <T> DownwardDropdownPopup(
                     ) {
                         Text(
                             text = option.label,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 12.sp,
+                            style = resolvedTextStyle.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
                             color = if (isSelected) {
-                                SuccessGreen
+                                MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
@@ -477,7 +478,6 @@ fun <T> RetourCargoDropdownField(
                             Text(
                                 text = selectedLabel,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface,
