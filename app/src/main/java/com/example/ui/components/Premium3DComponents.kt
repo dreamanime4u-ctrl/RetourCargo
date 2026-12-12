@@ -1175,7 +1175,7 @@ fun PremiumNavigationItem(
                                 .clip(pillShape)
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(OrangeGradientTop, OrangeGradientMid, OrangeGradientBottom)
+                                        listOf(Color(0xFFB3540F), Color(0xFFB3540F), Color(0xFFB3540F))
                                     )
                                 )
                                 .border(1.dp, Color.White.copy(alpha = 0.28f), pillShape)
