@@ -252,13 +252,13 @@ fun <T> DownwardDropdownPopup(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(NavyPrimary)
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
                             .padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
                         Text(
                             text = popupTitle,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -271,7 +271,7 @@ fun <T> DownwardDropdownPopup(
                             .defaultMinSize(minHeight = 48.dp)
                             .background(
                                 if (isSelected) {
-                                    NavyContainer.copy(alpha = 0.82f)
+                                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
                                 } else {
                                     MaterialTheme.colorScheme.surface
                                 }

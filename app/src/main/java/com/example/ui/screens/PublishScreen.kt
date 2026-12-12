@@ -1072,12 +1072,30 @@ fun PublishScreen(
             AlertDialog(
                 onDismissRequest = { showAcceptedCargoDialog = false },
                 containerColor = MaterialTheme.colorScheme.surface,
-                title = { Text(strings.acceptedCargoTypesLabel) },
+                shape = RoundedCornerShape(18.dp),
+                tonalElevation = 3.dp,
+                title = {
+                    Text(
+                        text = strings.acceptedCargoTypesLabel,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         CargoType.entries.forEach { cargoOption ->
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        if (cargoOption in pendingAcceptedCargoTypes) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                                        else MaterialTheme.colorScheme.surface,
+                                        RoundedCornerShape(10.dp)
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(
