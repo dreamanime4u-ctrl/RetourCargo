@@ -473,7 +473,7 @@ fun FindScreen(
                                     accentOrange = true,
                                     allowTextWrap = false,
                                     onClick = onToggleReverseReturn,
-                                    modifier = Modifier.weight(1.5f),
+                                    modifier = Modifier.weight(1f),
                                     compactText = true
                                 )
                                 Tactile3DChip(
@@ -485,7 +485,7 @@ fun FindScreen(
                                     allowTextWrap = false,
                                     onClick = onToggleFavoritesOnly,
                                     modifier = Modifier
-                                        .weight(0.85f)
+                                        .weight(1f)
                                         .testTag("filter_favorites_only"),
                                     compactText = true
                                 )
