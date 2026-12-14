@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,12 +26,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -38,6 +45,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +59,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AppLanguage
 import com.example.data.model.CargoRequest
@@ -144,8 +153,8 @@ fun FindScreen(
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
+    var showDateOptions by remember { mutableStateOf(false) }
     var filtersExpanded by remember { mutableStateOf(true) }
-    var showInitialReverseChipStyle by remember { mutableStateOf(true) }
     var routeValidationAttempted by remember { mutableStateOf(false) }
     var destinationResetWarning by remember { mutableStateOf(false) }
     var swapCount by remember { mutableStateOf(0) }
@@ -179,6 +188,7 @@ fun FindScreen(
         filter.maxWeightTons != null ||
         filter.minPriceMad != null ||
         filter.maxPriceMad != null ||
+        filter.includeReverseReturn ||
         filter.favoritesOnly
 
     Column(
@@ -202,7 +212,7 @@ fun FindScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = strings.searchScreenTitle,
+                        text = if (filter.mode == SearchMode.TRUCKS) strings.modeTrucks else strings.modeCargoRequests,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
@@ -226,6 +236,12 @@ fun FindScreen(
                         selected = filter.mode == SearchMode.TRUCKS,
                         onClick = { onModeChange(SearchMode.TRUCKS) },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = Color(0xFFF0D9C5),
+                            activeContentColor = Color(0xFF96501F),
+                            inactiveContainerColor = Color(0xFFF1F6F9),
+                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
                         icon = {
                             Icon(Icons.Rounded.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
                         },
@@ -241,6 +257,12 @@ fun FindScreen(
                         selected = filter.mode == SearchMode.CARGO_REQUESTS,
                         onClick = { onModeChange(SearchMode.CARGO_REQUESTS) },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = Color(0xFFD4E7F0),
+                            activeContentColor = Color(0xFF216681),
+                            inactiveContainerColor = Color(0xFFF1F6F9),
+                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
                         icon = {
                             Icon(Icons.Rounded.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
                         },
@@ -447,68 +469,94 @@ fun FindScreen(
                             ) {
                                 Tactile3DChip(
                                     text = strings.includeReverseReturnLabel,
-                                    selected = if (showInitialReverseChipStyle) filter.favoritesOnly else filter.includeReverseReturn,
+                                    selected = filter.includeReverseReturn,
+                                    leadingIcon = Icons.Rounded.SwapVert,
+                                    leadingIconTint = Color(0xFFC87535),
                                     accentOrange = true,
-                                    onClick = {
-                                        showInitialReverseChipStyle = false
-                                        onToggleReverseReturn()
-                                    },
-                                    modifier = Modifier.weight(1f)
+                                    allowTextWrap = false,
+                                    onClick = onToggleReverseReturn,
+                                    modifier = Modifier.weight(1f),
+                                    compactText = true
                                 )
                                 Tactile3DChip(
                                     text = strings.favoritesOnlyLabel,
                                     selected = filter.favoritesOnly,
                                     leadingIcon = Icons.Rounded.Bookmark,
-                                    accentOrange = true,
+                                    leadingIconTint = Color(0xFF4A91B2),
+                                    accentOrange = false,
+                                    allowTextWrap = false,
                                     onClick = onToggleFavoritesOnly,
-                                    modifier = Modifier.weight(1f).testTag("filter_favorites_only")
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("filter_favorites_only"),
+                                    compactText = true
                                 )
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))
 
-                            // Date Filter Chips (wrapped cleanly for all screen widths)
-                            Text(
-                                text = strings.dateFilterLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Tactile3DChip(
-                                    text = strings.dateAny,
-                                    selected = filter.dateFilter == DateFilterOption.ANY,
-                                    onClick = { onDateFilterChange(DateFilterOption.ANY, null) }
-                                )
-                                Tactile3DChip(
-                                    text = strings.dateToday,
-                                    selected = filter.dateFilter == DateFilterOption.TODAY,
-                                    onClick = { onDateFilterChange(DateFilterOption.TODAY, null) }
-                                )
-                                Tactile3DChip(
-                                    text = strings.dateTomorrow,
-                                    selected = filter.dateFilter == DateFilterOption.TOMORROW,
-                                    onClick = { onDateFilterChange(DateFilterOption.TOMORROW, null) }
-                                )
-                                val specificLabel = if (filter.dateFilter == DateFilterOption.SPECIFIC &&
-                                    !filter.specificDateIso.isNullOrBlank()
-                                ) {
-                                    formatFreightDate(filter.specificDateIso, language, strings)
-                                } else {
-                                    strings.datePick
-                                }
-                                Tactile3DChip(
-                                    text = specificLabel,
-                                    selected = filter.dateFilter == DateFilterOption.SPECIFIC,
-                                    onClick = { showDatePicker = true }
-                                )
+                            // Date title and icon follow the truck/cargo selector heading pattern.
+                            val selectedDateLabel = when (filter.dateFilter) {
+                                DateFilterOption.TODAY -> strings.dateToday
+                                DateFilterOption.TOMORROW -> strings.dateTomorrow
+                                DateFilterOption.SPECIFIC -> filter.specificDateIso
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?.let { formatFreightDate(it, language, strings) }
+                                    ?: strings.datePick
+                                DateFilterOption.ANY -> strings.datePick
                             }
-
-                            // Truck and cargo selectors share the same component and sit side by side.
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.CalendarToday,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(7.dp))
+                                    Text(
+                                        text = strings.dateFilterLabel,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Surface(
+                                    onClick = { showDateOptions = true },
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                    modifier = Modifier.fillMaxWidth().testTag("find_date_filter_field")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = selectedDateLabel,
+                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Icon(
+                                            Icons.Rounded.CalendarToday,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            // Date, truck type, and cargo type use one consistent vertical stack.
                             Spacer(modifier = Modifier.height(12.dp))
                             val truckOptions = remember(language, strings) {
                                 listOf(DropdownOption<TruckType?>(null, strings.allTypes)) +
@@ -518,10 +566,9 @@ fun FindScreen(
                                 listOf(DropdownOption<CargoType?>(null, strings.allTypes)) +
                                     CargoType.entries.map { DropdownOption<CargoType?>(it, strings.cargoTypeName(it)) }
                             }
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.Top
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 if (filter.mode == SearchMode.TRUCKS) {
                                     RetourCargoDropdownField(
@@ -532,7 +579,7 @@ fun FindScreen(
                                         leadingIcon = Icons.Rounded.LocalShipping,
                                         testTag = "find_truck_type_dropdown",
                                         isSelectedHighlight = filter.truckType != null,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                                 RetourCargoDropdownField(
@@ -543,7 +590,7 @@ fun FindScreen(
                                     leadingIcon = Icons.Rounded.Inventory2,
                                     testTag = "find_cargo_type_dropdown",
                                     isSelectedHighlight = filter.cargoType != null,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
 
@@ -806,6 +853,95 @@ fun FindScreen(
                 }
             }
         }
+    }
+
+    if (showDateOptions) {
+        val selectedDateOption = filter.dateFilter
+        AlertDialog(
+            onDismissRequest = { showDateOptions = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurface,
+            title = {
+                Text(
+                    text = strings.dateFilterLabel,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val optionShape = RoundedCornerShape(12.dp)
+                    @Composable
+                    fun DateOptionRow(
+                        label: String,
+                        selected: Boolean,
+                        testTag: String,
+                        onClick: () -> Unit
+                    ) {
+                        Surface(
+                            onClick = onClick,
+                            shape = optionShape,
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+                                else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            modifier = Modifier.fillMaxWidth().testTag(testTag)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = if (language == AppLanguage.ARABIC) TextAlign.End else TextAlign.Start,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    DateOptionRow(
+                        label = strings.dateToday,
+                        selected = selectedDateOption == DateFilterOption.TODAY,
+                        testTag = "find_date_today_option",
+                        onClick = { onDateFilterChange(DateFilterOption.TODAY, null); showDateOptions = false }
+                    )
+                    DateOptionRow(
+                        label = strings.dateTomorrow,
+                        selected = selectedDateOption == DateFilterOption.TOMORROW,
+                        testTag = "find_date_tomorrow_option",
+                        onClick = { onDateFilterChange(DateFilterOption.TOMORROW, null); showDateOptions = false }
+                    )
+                    DateOptionRow(
+                        label = if (language == AppLanguage.ARABIC) "تحديد تاريخ اختياري" else "Choisir une date",
+                        selected = selectedDateOption == DateFilterOption.SPECIFIC,
+                        testTag = "find_date_custom_option",
+                        onClick = { showDateOptions = false; showDatePicker = true }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDateOptions = false }) { Text(strings.cancel) }
+            },
+            shape = RoundedCornerShape(22.dp)
+        )
     }
 
     if (showDatePicker) {

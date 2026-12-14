@@ -234,12 +234,7 @@ fun TruckDetailBottomSheet(
             DetailInfoRow(
                 Icons.Rounded.Person,
                 strings.contactLabel,
-                listOfNotNull(listing.driverName, listing.companyName).joinToString(" • ")
-            )
-            DetailInfoRow(
-                Icons.Rounded.Phone,
-                strings.directPhoneLabel,
-                listing.phoneNumber
+                listing.driverName
             )
             DetailInfoRow(Icons.Rounded.Schedule, strings.publishedOnLabel, formatTimestampDate(listing.createdAtMillis, language))
 
@@ -556,12 +551,7 @@ fun CargoDetailBottomSheet(
             DetailInfoRow(
                 Icons.Rounded.Person,
                 strings.contactLabel,
-                listOfNotNull(request.ownerName, request.companyName).joinToString(" • ")
-            )
-            DetailInfoRow(
-                Icons.Rounded.Phone,
-                strings.directPhoneLabel,
-                request.phoneNumber
+                request.ownerName
             )
             DetailInfoRow(Icons.Rounded.Schedule, strings.publishedOnLabel, formatTimestampDate(request.createdAtMillis, language))
 
