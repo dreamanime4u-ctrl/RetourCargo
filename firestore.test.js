@@ -244,9 +244,11 @@ test("Admin registry is strictly locked from all clients and suspended users are
 
 // --- 3. TRUCK LISTINGS & CARGO REQUESTS (KOTLIN-MIRRORED PAYLOADS & QUERIES) ---
 
-test("Truck listings: create, filtered list queries, owner partial update, terminal state lock, delete", async () => {
+test("Truck listings: backend-only create, filtered list queries, owner partial update, terminal state lock, delete", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await seedDocument("users", ALICE_UID, validUserPayload(ALICE_UID));
+  await seedDocument("users", BOB_UID, validUserPayload(BOB_UID));
 
   // Listing creation is now backend-only through publishListing.
   await assertFails(aliceDb.collection("truck_listings").doc("client_create_forbidden").set(validTruckPayload(ALICE_UID)));
@@ -328,9 +330,11 @@ test("Truck listings: create, filtered list queries, owner partial update, termi
   await assertSucceeds(aliceDb.collection("truck_listings").doc("truck_1").delete());
 });
 
-test("Cargo requests: create, filtered list queries, owner partial update, terminal lock, bounds", async () => {
+test("Cargo requests: backend-only create, filtered list queries, owner partial update, terminal lock, bounds", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await seedDocument("users", ALICE_UID, validUserPayload(ALICE_UID));
+  await seedDocument("users", BOB_UID, validUserPayload(BOB_UID));
 
   // Cargo creation is now backend-only through publishListing.
   await assertFails(aliceDb.collection("cargo_requests").doc("client_create_forbidden").set(validCargoPayload(ALICE_UID)));
@@ -442,6 +446,8 @@ test("User subcollections (favorites, blocked_users, notifications): strict owne
 // --- 5. REVIEWS, REPORTS, AND CUSTOM CITIES ---
 
 test("Reviews, reports, and custom cities enforce existence, bounds, and privacy", async () => {
+  await seedDocument("users", ALICE_UID, validUserPayload(ALICE_UID));
+  await seedDocument("users", BOB_UID, validUserPayload(BOB_UID));
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().collection("truck_listings").doc("truck_real").set(
       validTruckPayload(ALICE_UID, { status: "completed" })
