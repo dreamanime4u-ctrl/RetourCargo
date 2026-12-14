@@ -208,7 +208,9 @@ service cloud.firestore {
         incoming().status == existing().status &&
         incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'fcmToken', 'updatedAt']);
 
-      allow delete: if isOwner(userId) && isValidId(userId);
+      // Profile deletion is backend-only through the account deletion callable.
+      // This prevents a suspended user from deleting and recreating an ACTIVE profile.
+      allow delete: if false;
 
       match /favorites/{listingId} {
         allow get: if isOwner(userId) && isValidId(listingId);
