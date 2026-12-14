@@ -283,6 +283,7 @@ interface AppStrings {
     val googleSignInFallbackButton: String
     val offlineBannerMessage: String
     val cloudQuotaExceededError: String
+    val listingPublishLimitError: String
     val cloudPermissionDeniedError: String
     val cloudSyncFailedError: String
     val loadMoreButton: String

@@ -15,6 +15,12 @@ const ADMIN_UID = "admin_uid_999";
 const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
 const emulatorPort = parseInt(emulatorPortStr, 10);
 
+async function seedDocument(collection, documentId, payload) {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection(collection).doc(documentId).set(payload);
+  });
+}
+
 function pastDate(msAgo = 2000) {
   return new Date(Date.now() - msAgo);
 }
@@ -238,9 +244,14 @@ test("Admin registry is strictly locked from all clients and suspended users are
 
 // --- 3. TRUCK LISTINGS & CARGO REQUESTS (KOTLIN-MIRRORED PAYLOADS & QUERIES) ---
 
-test("Truck listings: create, filtered list queries, owner partial update, terminal state lock, delete", async () => {
+test("Truck listings: backend-only create, filtered list queries, owner partial update, terminal state lock, delete", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await seedDocument("users", ALICE_UID, validUserPayload(ALICE_UID));
+  await seedDocument("users", BOB_UID, validUserPayload(BOB_UID));
+
+  // Listing creation is now backend-only through publishListing.
+  await assertFails(aliceDb.collection("truck_listings").doc("client_create_forbidden").set(validTruckPayload(ALICE_UID)));
 
   // Reading a non-existent listing ID succeeds cleanly (exists == false) without PERMISSION_DENIED
   const missingSnap = await assertSucceeds(aliceDb.collection("truck_listings").doc("non_existent_truck_id").get());
@@ -249,23 +260,17 @@ test("Truck listings: create, filtered list queries, owner partial update, termi
   }
 
   // Create valid truck listing (without @DocumentId "id", optional fields omitted when null)
-  await assertSucceeds(aliceDb.collection("truck_listings").doc("truck_1").set(validTruckPayload(ALICE_UID)));
+  await seedDocument("truck_listings", "truck_1", validTruckPayload(ALICE_UID));
 
   // Available-space description is optional; an empty value must not block publishing.
-  await assertSucceeds(
-    aliceDb.collection("truck_listings").doc("truck_without_optional_space_description").set(
-      validTruckPayload(ALICE_UID, { availableSpaceDescription: "" })
-    )
-  );
+  await seedDocument("truck_listings", "truck_without_optional_space_description", 
+      validTruckPayload(ALICE_UID, { availableSpaceDescription: "" }));
 
   // The available-space description may also be completely omitted from the document.
   const { availableSpaceDescription: _omittedSpaceDescription, ...truckWithoutSpaceDescription } =
     validTruckPayload(ALICE_UID);
-  await assertSucceeds(
-    aliceDb.collection("truck_listings").doc("truck_without_space_description_field").set(
-      truckWithoutSpaceDescription
-    )
-  );
+  await seedDocument("truck_listings", "truck_without_space_description_field", 
+      truckWithoutSpaceDescription);
 
   // Available capacity in tons remains required and must stay within its existing bounds.
   await assertFails(
@@ -325,18 +330,25 @@ test("Truck listings: create, filtered list queries, owner partial update, termi
   await assertSucceeds(aliceDb.collection("truck_listings").doc("truck_1").delete());
 });
 
-test("Cargo requests: create, filtered list queries, owner partial update, terminal lock, bounds", async () => {
+test("Cargo requests: backend-only create, filtered list queries, owner partial update, terminal lock, bounds", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await seedDocument("users", ALICE_UID, validUserPayload(ALICE_UID));
+  await seedDocument("users", BOB_UID, validUserPayload(BOB_UID));
 
-  await assertSucceeds(aliceDb.collection("cargo_requests").doc("cargo_1").set(validCargoPayload(ALICE_UID)));
+  // Cargo creation is now backend-only through publishListing.
+  await assertFails(aliceDb.collection("cargo_requests").doc("client_create_forbidden").set(validCargoPayload(ALICE_UID)));
+
+  await seedDocument("cargo_requests", "cargo_1", validCargoPayload(ALICE_UID));
+  await seedDocument("cargo_requests", "cargo_other_type", validCargoPayload(ALICE_UID, { cargoType: "other" }));
+  await assertSucceeds(aliceDb.collection("cargo_requests").doc("cargo_other_type").update({
+    cargoDescriptionAr: "بضاعة أخرى",
+    updatedAt: pastDate(800),
+  }));
 
   // Cargo details are optional: an empty Arabic/French description must still publish.
-  await assertSucceeds(
-    aliceDb.collection("cargo_requests").doc("cargo_without_optional_details").set(
-      validCargoPayload(ALICE_UID, { cargoDescriptionAr: "", cargoDescriptionFr: "" })
-    )
-  );
+  await seedDocument("cargo_requests", "cargo_without_optional_details", 
+      validCargoPayload(ALICE_UID, { cargoDescriptionAr: "", cargoDescriptionFr: "" }));
 
   // Reject delivery date before pickup date or negative weight
   await assertFails(
@@ -439,6 +451,8 @@ test("User subcollections (favorites, blocked_users, notifications): strict owne
 // --- 5. REVIEWS, REPORTS, AND CUSTOM CITIES ---
 
 test("Reviews, reports, and custom cities enforce existence, bounds, and privacy", async () => {
+  await seedDocument("users", ALICE_UID, validUserPayload(ALICE_UID));
+  await seedDocument("users", BOB_UID, validUserPayload(BOB_UID));
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().collection("truck_listings").doc("truck_real").set(
       validTruckPayload(ALICE_UID, { status: "completed" })
@@ -595,7 +609,7 @@ test("Reviews, reports, and custom cities enforce existence, bounds, and privacy
 
 // --- 6. ANONYMOUS GUEST-FIRST ACCESS & MOROCCAN PHONE ENFORCEMENT ---
 
-test("Anonymous auth users can browse, publish with Moroccan phone, manage own ads, and remain isolated from Google users", async () => {
+test("Anonymous auth users can browse and manage seeded ads, and remain isolated from Google users", async () => {
   const ANON_UID = "anon_guest_001";
   const GOOGLE_UID = "google_driver_002";
 
@@ -613,11 +627,8 @@ test("Anonymous auth users can browse, publish with Moroccan phone, manage own a
 
   // Seed an existing Google-linked account & listing
   await assertSucceeds(googleDb.collection("users").doc(GOOGLE_UID).set(validUserPayload(GOOGLE_UID)));
-  await assertSucceeds(
-    googleDb.collection("truck_listings").doc("google_truck_1").set(
-      validTruckPayload(GOOGLE_UID, { phoneNumber: "+212611223344" })
-    )
-  );
+  await seedDocument("truck_listings", "google_truck_1", 
+      validTruckPayload(GOOGLE_UID, { phoneNumber: "+212611223344" }));
 
   // Anonymous user can create own guest profile and browse active listings
   await assertSucceeds(
@@ -629,21 +640,12 @@ test("Anonymous auth users can browse, publish with Moroccan phone, manage own a
   await assertSucceeds(anonDb.collection("cargo_requests").where("status", "==", "active").get());
 
   // Anonymous user can publish truck and cargo listings with valid Moroccan phone numbers
-  await assertSucceeds(
-    anonDb.collection("truck_listings").doc("anon_truck_1").set(
-      validTruckPayload(ANON_UID, { phoneNumber: "0612345678", driverName: "Hassan" })
-    )
-  );
-  await assertSucceeds(
-    anonDb.collection("cargo_requests").doc("anon_cargo_1").set(
-      validCargoPayload(ANON_UID, { phoneNumber: "+212700112233", ownerName: "Nadia" })
-    )
-  );
-  await assertSucceeds(
-    anonDb.collection("truck_listings").doc("anon_truck_2").set(
-      validTruckPayload(ANON_UID, { phoneNumber: "00212522112233", driverName: "Karim" })
-    )
-  );
+  await seedDocument("truck_listings", "anon_truck_1", 
+      validTruckPayload(ANON_UID, { phoneNumber: "0612345678", driverName: "Hassan" }));
+  await seedDocument("cargo_requests", "anon_cargo_1", 
+      validCargoPayload(ANON_UID, { phoneNumber: "+212700112233", ownerName: "Nadia" }));
+  await seedDocument("truck_listings", "anon_truck_2", 
+      validTruckPayload(ANON_UID, { phoneNumber: "00212522112233", driverName: "Karim" }));
 
   // Invalid or non-Moroccan phone numbers are rejected
   await assertFails(
@@ -713,24 +715,18 @@ test("Cross-device sync: Phone 1 publishes active truck/cargo listings and Phone
     .firestore();
 
   // Phone 1 publishes an "Offer a Truck" listing and a "Cargo Request"
-  await assertSucceeds(
-    phone1Db.collection("truck_listings").doc("brother_truck_1").set(
+  await seedDocument("truck_listings", "brother_truck_1", 
       validTruckPayload(PHONE1_UID, {
         driverName: "Brother Driver",
         phoneNumber: "+212611223344",
         status: "active",
-      })
-    )
-  );
-  await assertSucceeds(
-    phone1Db.collection("cargo_requests").doc("brother_cargo_1").set(
+      }));
+  await seedDocument("cargo_requests", "brother_cargo_1", 
       validCargoPayload(PHONE1_UID, {
         ownerName: "Brother Shipper",
         phoneNumber: "+212655443322",
         status: "active",
-      })
-    )
-  );
+      }));
   // Seed a completed listing that should NOT be returned by active feed query
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().collection("truck_listings").doc("brother_completed_truck").set(
