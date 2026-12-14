@@ -90,7 +90,7 @@ fun friendlyFirestoreErrorMessage(throwable: Throwable, strings: AppStrings): St
         functionsException?.code == FirebaseFunctionsException.Code.UNAUTHENTICATED ->
             strings.guestLaunchRetryMessage
         functionsException?.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED ->
-            functionsException.message?.takeIf { it.isNotBlank() } ?: strings.cloudQuotaExceededError
+            strings.listingPublishLimitError
         functionsException?.code == FirebaseFunctionsException.Code.PERMISSION_DENIED ->
             strings.cloudPermissionDeniedError
         firestoreException?.code == FirebaseFirestoreException.Code.UNAUTHENTICATED ||
