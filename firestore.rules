@@ -110,7 +110,7 @@ service cloud.firestore {
         isValidCityMap(data.pickupCity) &&
         isValidCityMap(data.destinationCity) &&
         data.pickupCity.id != data.destinationCity.id &&
-        data.cargoType in ['pallets', 'food', 'agricultural', 'construction', 'furniture', 'textiles', 'industrial', 'general'] &&
+        data.cargoType in ['pallets', 'food', 'agricultural', 'construction', 'furniture', 'textiles', 'industrial', 'general', 'other'] &&
         data.cargoDescriptionAr is string && data.cargoDescriptionAr.size() <= 1000 &&
         data.cargoDescriptionFr is string && data.cargoDescriptionFr.size() <= 1000 &&
         data.weightValue is number &&
