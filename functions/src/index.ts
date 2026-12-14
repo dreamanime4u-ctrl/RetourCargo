@@ -520,7 +520,7 @@ function validateNewListing(category: string, value: unknown, uid: string): Reco
       !optionalTextValid("availableSpaceDescription", 300) ||
       !optionalTextValid("additionalInfoAr", 1000) || !optionalTextValid("additionalInfoFr", 1000) ||
       (value.askingPriceMad !== undefined &&
-        (!Number.isInteger(value.askingPriceMad) || (value.askingPriceMad as number) <= 0 || (value.askingPriceMad as number) > 1000000))
+        (typeof value.askingPriceMad !== "number" || !Number.isInteger(value.askingPriceMad) || value.askingPriceMad <= 0 || value.askingPriceMad > 1000000))
     ) {
       throw new HttpsError("invalid-argument", "يرجى التحقق من معلومات الشاحنة والحمولة والمدن.");
     }
@@ -540,7 +540,7 @@ function validateNewListing(category: string, value: unknown, uid: string): Reco
       value.preferredDeliveryDateIso < value.preferredPickupDateIso ||
       typeof value.ownerName !== "string" || value.ownerName.length < 1 || value.ownerName.length > 100 ||
       (value.budgetMad !== undefined &&
-        (!Number.isInteger(value.budgetMad) || (value.budgetMad as number) <= 0 || (value.budgetMad as number) > 1000000))
+        (typeof value.budgetMad !== "number" || !Number.isInteger(value.budgetMad) || value.budgetMad <= 0 || value.budgetMad > 1000000))
     ) {
       throw new HttpsError("invalid-argument", "يرجى التحقق من معلومات البضاعة والوزن والمدن والتواريخ.");
     }
