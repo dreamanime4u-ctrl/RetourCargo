@@ -390,7 +390,7 @@ fun BlueCall3DButton(
             if (text.isNotBlank()) Spacer(modifier = Modifier.width(6.dp))
         }
         if (text.isNotBlank()) {
-            Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = text, style = (if (compactText) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge).copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -871,7 +871,10 @@ fun Tactile3DChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
-    accentOrange: Boolean = false
+    leadingIconTint: Color? = null,
+    accentOrange: Boolean = false,
+    allowTextWrap: Boolean = false,
+    compactText: Boolean = false
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -932,7 +935,7 @@ fun Tactile3DChip(
             Row(
                 modifier = Modifier
                     .background(Brush.verticalGradient(gradient))
-                    .padding(horizontal = 13.dp, vertical = 9.dp),
+                     .padding(horizontal = if (compactText) 8.dp else 13.dp, vertical = if (compactText) 7.dp else 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -940,8 +943,8 @@ fun Tactile3DChip(
                     Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
-                        tint = textColor,
-                        modifier = Modifier.size(16.dp)
+                        tint = leadingIconTint ?: textColor,
+                        modifier = Modifier.size(if (compactText) 14.dp else 16.dp)
                     )
                 }
                 Text(
@@ -950,7 +953,8 @@ fun Tactile3DChip(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = textColor,
-                    maxLines = 1,
+                    maxLines = if (allowTextWrap) 2 else 1,
+                    softWrap = allowTextWrap,
                     overflow = TextOverflow.Ellipsis
                 )
             }
