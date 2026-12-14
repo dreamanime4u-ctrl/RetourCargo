@@ -271,7 +271,8 @@ export const deleteUserAccountCascade = onCall(
         db.collection("reports").where("reporterId", "==", uid)
       );
 
-      // Remove installation-account activity records linked to this account.
+      // Remove installation-account activity and publishing-limit records linked to this account.
+      await db.collection("listing_publish_limits").doc(uid).delete();
       await deleteMatchingDocuments(
         db.collection("installation_account_activity").where("userId", "==", uid)
       );
@@ -554,7 +555,7 @@ function validateNewListing(category: string, value: unknown, uid: string): Reco
       throw new HttpsError("invalid-argument", "يرجى التحقق من معلومات الشاحنة والحمولة والمدن.");
     }
   } else {
-    const cargoTypes = ["pallets", "food", "agricultural", "construction", "furniture", "textiles", "industrial", "general"];
+    const cargoTypes = ["pallets", "food", "agricultural", "construction", "furniture", "textiles", "industrial", "general", "other"];
     if (
       !isValidCityPayload(value.pickupCity) || !isValidCityPayload(value.destinationCity) ||
       value.pickupCity.id === value.destinationCity.id ||
