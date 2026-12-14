@@ -7,6 +7,7 @@ import com.example.ui.localization.AppStrings
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
@@ -53,13 +54,14 @@ fun handleFirestoreError(
 ): String {
     val causes = generateSequence(exception) { it.cause }.toList()
     val firestoreError = causes.filterIsInstance<FirebaseFirestoreException>().firstOrNull()
+    val functionsError = causes.filterIsInstance<FirebaseFunctionsException>().firstOrNull()
     val rootError = firestoreError
         ?: causes.firstOrNull { it !is CancellationException }
         ?: exception
 
     val currentUser = runCatching { Firebase.auth.currentUser }.getOrNull()
     val providerIds = currentUser?.providerData?.map { it.providerId } ?: emptyList()
-    val errorCode = firestoreError?.code?.name ?: rootError::class.simpleName ?: "UNKNOWN"
+    val errorCode = firestoreError?.code?.name ?: functionsError?.code?.name ?: rootError::class.simpleName ?: "UNKNOWN"
 
     val jsonString = buildFirestoreDiagnosticJson(
         errorMessage = rootError.message ?: rootError.toString(),
@@ -82,8 +84,15 @@ fun friendlyFirestoreErrorMessage(throwable: Throwable, strings: AppStrings): St
     }
 
     val firestoreException = causes.filterIsInstance<FirebaseFirestoreException>().firstOrNull()
-    val rawMessage = firestoreException?.message ?: throwable.message ?: ""
+    val functionsException = causes.filterIsInstance<FirebaseFunctionsException>().firstOrNull()
+    val rawMessage = firestoreException?.message ?: functionsException?.message ?: throwable.message ?: ""
     return when {
+        functionsException?.code == FirebaseFunctionsException.Code.UNAUTHENTICATED ->
+            strings.guestLaunchRetryMessage
+        functionsException?.code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED ->
+            strings.listingPublishLimitError
+        functionsException?.code == FirebaseFunctionsException.Code.PERMISSION_DENIED ->
+            strings.cloudPermissionDeniedError
         firestoreException?.code == FirebaseFirestoreException.Code.UNAUTHENTICATED ||
             rawMessage.contains("Authenticated Firebase session required", ignoreCase = true) ->
             strings.guestLaunchRetryMessage
