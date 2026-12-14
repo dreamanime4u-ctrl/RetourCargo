@@ -260,16 +260,16 @@ test("Truck listings: backend-only create, filtered list queries, owner partial 
   }
 
   // Create valid truck listing (without @DocumentId "id", optional fields omitted when null)
-  await seedDocument("truck_listings", "truck_1", (validTruckPayload(ALICE_UID));
+  await seedDocument("truck_listings", "truck_1", validTruckPayload(ALICE_UID));
 
   // Available-space description is optional; an empty value must not block publishing.
-  await seedDocument("truck_listings", "truck_without_optional_space_description", (
+  await seedDocument("truck_listings", "truck_without_optional_space_description", 
       validTruckPayload(ALICE_UID, { availableSpaceDescription: "" }));
 
   // The available-space description may also be completely omitted from the document.
   const { availableSpaceDescription: _omittedSpaceDescription, ...truckWithoutSpaceDescription } =
     validTruckPayload(ALICE_UID);
-  await seedDocument("truck_listings", "truck_without_space_description_field", (
+  await seedDocument("truck_listings", "truck_without_space_description_field", 
       truckWithoutSpaceDescription);
 
   // Available capacity in tons remains required and must stay within its existing bounds.
@@ -339,10 +339,10 @@ test("Cargo requests: backend-only create, filtered list queries, owner partial 
   // Cargo creation is now backend-only through publishListing.
   await assertFails(aliceDb.collection("cargo_requests").doc("client_create_forbidden").set(validCargoPayload(ALICE_UID)));
 
-  await seedDocument("cargo_requests", "cargo_1", (validCargoPayload(ALICE_UID));
+  await seedDocument("cargo_requests", "cargo_1", validCargoPayload(ALICE_UID));
 
   // Cargo details are optional: an empty Arabic/French description must still publish.
-  await seedDocument("cargo_requests", "cargo_without_optional_details", (
+  await seedDocument("cargo_requests", "cargo_without_optional_details", 
       validCargoPayload(ALICE_UID, { cargoDescriptionAr: "", cargoDescriptionFr: "" }));
 
   // Reject delivery date before pickup date or negative weight
@@ -622,7 +622,7 @@ test("Anonymous auth users can browse and manage seeded ads, and remain isolated
 
   // Seed an existing Google-linked account & listing
   await assertSucceeds(googleDb.collection("users").doc(GOOGLE_UID).set(validUserPayload(GOOGLE_UID)));
-  await seedDocument("truck_listings", "google_truck_1", (
+  await seedDocument("truck_listings", "google_truck_1", 
       validTruckPayload(GOOGLE_UID, { phoneNumber: "+212611223344" }));
 
   // Anonymous user can create own guest profile and browse active listings
@@ -635,11 +635,11 @@ test("Anonymous auth users can browse and manage seeded ads, and remain isolated
   await assertSucceeds(anonDb.collection("cargo_requests").where("status", "==", "active").get());
 
   // Anonymous user can publish truck and cargo listings with valid Moroccan phone numbers
-  await seedDocument("truck_listings", "anon_truck_1", (
+  await seedDocument("truck_listings", "anon_truck_1", 
       validTruckPayload(ANON_UID, { phoneNumber: "0612345678", driverName: "Hassan" }));
-  await seedDocument("cargo_requests", "anon_cargo_1", (
+  await seedDocument("cargo_requests", "anon_cargo_1", 
       validCargoPayload(ANON_UID, { phoneNumber: "+212700112233", ownerName: "Nadia" }));
-  await seedDocument("truck_listings", "anon_truck_2", (
+  await seedDocument("truck_listings", "anon_truck_2", 
       validTruckPayload(ANON_UID, { phoneNumber: "00212522112233", driverName: "Karim" }));
 
   // Invalid or non-Moroccan phone numbers are rejected
@@ -710,13 +710,13 @@ test("Cross-device sync: Phone 1 publishes active truck/cargo listings and Phone
     .firestore();
 
   // Phone 1 publishes an "Offer a Truck" listing and a "Cargo Request"
-  await seedDocument("truck_listings", "brother_truck_1", (
+  await seedDocument("truck_listings", "brother_truck_1", 
       validTruckPayload(PHONE1_UID, {
         driverName: "Brother Driver",
         phoneNumber: "+212611223344",
         status: "active",
       }));
-  await seedDocument("cargo_requests", "brother_cargo_1", (
+  await seedDocument("cargo_requests", "brother_cargo_1", 
       validCargoPayload(PHONE1_UID, {
         ownerName: "Brother Shipper",
         phoneNumber: "+212655443322",
