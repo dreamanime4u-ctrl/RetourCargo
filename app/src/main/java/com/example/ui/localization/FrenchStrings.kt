@@ -265,6 +265,7 @@ object FrenchStrings : AppStrings {
     override val googleSignInFallbackButton = "Continuer avec Google"
     override val offlineBannerMessage = "Mode hors ligne — affichage des données en cache."
     override val cloudQuotaExceededError = "Quota temporairement dépassé. Veuillez réessayer plus tard."
+    override val listingPublishLimitError = "Vous pourrez publier une nouvelle annonce 24 heures après votre dernière publication."
     override val cloudPermissionDeniedError = "Autorisation refusée ou compte suspendu."
     override val cloudSyncFailedError = "Synchronisation cloud indisponible pour le moment."
     override val loadMoreButton = "Charger plus"
