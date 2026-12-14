@@ -245,13 +245,6 @@ export const deleteUserAccountCascade = onCall(
 
     try {
       const userRef = db.collection("users").doc(uid);
-      const profileSnap = await userRef.get();
-      if (profileSnap.exists && profileSnap.get("status") === "SUSPENDED") {
-        throw new HttpsError(
-          "permission-denied",
-          "Suspended accounts cannot delete their account."
-        );
-      }
 
       // Remove all user-scoped documents.
       for (const sub of ["favorites", "blocked_users", "notifications"]) {
