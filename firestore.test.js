@@ -340,6 +340,11 @@ test("Cargo requests: backend-only create, filtered list queries, owner partial 
   await assertFails(aliceDb.collection("cargo_requests").doc("client_create_forbidden").set(validCargoPayload(ALICE_UID)));
 
   await seedDocument("cargo_requests", "cargo_1", validCargoPayload(ALICE_UID));
+  await seedDocument("cargo_requests", "cargo_other_type", validCargoPayload(ALICE_UID, { cargoType: "other" }));
+  await assertSucceeds(aliceDb.collection("cargo_requests").doc("cargo_other_type").update({
+    cargoDescriptionAr: "بضاعة أخرى",
+    updatedAt: pastDate(800),
+  }));
 
   // Cargo details are optional: an empty Arabic/French description must still publish.
   await seedDocument("cargo_requests", "cargo_without_optional_details", 
