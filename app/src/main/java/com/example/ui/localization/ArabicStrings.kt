@@ -265,6 +265,7 @@ object ArabicStrings : AppStrings {
     override val googleSignInFallbackButton = "الدخول بحساب Google"
     override val offlineBannerMessage = "أنت غير متصل بالإنترنت — يتم عرض البيانات المخزنة مؤقتاً."
     override val cloudQuotaExceededError = "تم تجاوز الحصة المؤقتة للخادم، يرجى المحاولة لاحقاً."
+    override val listingPublishLimitError = "يمكنك نشر إعلان جديد بعد مرور 24 ساعة على آخر إعلان نشرته."
     override val cloudPermissionDeniedError = "ليست لديك صلاحية تنفيذ هذا الإجراء أو الحساب مقيد."
     override val cloudSyncFailedError = "تعذر الاتصال بالسحابة حالياً، يرجى إعادة المحاولة."
     override val loadMoreButton = "تحميل المزيد"
