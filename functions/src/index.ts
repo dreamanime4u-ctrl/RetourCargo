@@ -658,7 +658,6 @@ export const publishListing = onCall(async (request) => {
       transaction.set(activityRef, {
         installationId,
         userId: uid,
-        lastSeenAt: serverNow,
         lastPublishAt: serverNow,
         lastListingId: listingId,
         lastCategory: category,
