@@ -271,6 +271,11 @@ export const deleteUserAccountCascade = onCall(
         db.collection("reports").where("reporterId", "==", uid)
       );
 
+      // Remove installation-account activity records linked to this account.
+      await deleteMatchingDocuments(
+        db.collection("installation_account_activity").where("userId", "==", uid)
+      );
+
       // Keep shared custom cities available, but remove the creator association.
       const cities = await db.collection("cities").where("createdBy", "==", uid).get();
       for (let offset = 0; offset < cities.docs.length; offset += 400) {
@@ -308,6 +313,30 @@ export const adminSetAccountStatus = onCall(async (request) => {
     updatedAt: FieldValue.serverTimestamp(),
   });
   return { updated: true, targetUserId, status };
+});
+
+export const adminSetVerificationStatus = onCall(async (request) => {
+  await requireAdminCaller(request);
+
+  const targetUserId = String(request.data?.targetUserId ?? "").trim();
+  const verificationStatus = String(request.data?.verificationStatus ?? "").trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(targetUserId) ||
+      !["UNVERIFIED", "PENDING", "VERIFIED", "REJECTED"].includes(verificationStatus)) {
+    throw new HttpsError("invalid-argument", "Invalid targetUserId or verificationStatus.");
+  }
+
+  const userRef = db.collection("users").doc(targetUserId);
+  const userSnap = await userRef.get();
+  if (!userSnap.exists) {
+    throw new HttpsError("not-found", "User account not found.");
+  }
+
+  await userRef.update({
+    verificationStatus,
+    verificationReviewedAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  return { updated: true, targetUserId, verificationStatus };
 });
 
 export const adminModerateListing = onCall(async (request) => {
