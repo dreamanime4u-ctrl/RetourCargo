@@ -572,7 +572,17 @@ class FirestoreMarketplaceRepository(
                 ref.update(FirestoreMappers.truckToUpdateMap(listing)).await()
             } else {
                 val createdListing = listing.copy(id = docId, ownerId = uid, isSample = false)
-                ref.set(FirestoreMappers.truckToCreateMap(createdListing, uid)).await()
+                val listingData = FirestoreMappers.truckToCreateMap(createdListing, uid)
+                    .filterKeys { it != "createdAt" && it != "updatedAt" }
+                FirebaseFunctions.getInstance()
+                    .getHttpsCallable("publishListing")
+                    .call(
+                        mapOf(
+                            "category" to "truck",
+                            "listingId" to docId,
+                            "listingData" to listingData
+                        )
+                    ).await()
                 notifyOwnerAboutImmediateCargoMatches(uid, createdListing)
             }
             Result.success(Unit)
@@ -599,7 +609,17 @@ class FirestoreMarketplaceRepository(
                 ref.update(FirestoreMappers.cargoToUpdateMap(request)).await()
             } else {
                 val createdCargo = request.copy(id = docId, ownerId = uid, isSample = false)
-                ref.set(FirestoreMappers.cargoToCreateMap(createdCargo, uid)).await()
+                val listingData = FirestoreMappers.cargoToCreateMap(createdCargo, uid)
+                    .filterKeys { it != "createdAt" && it != "updatedAt" }
+                FirebaseFunctions.getInstance()
+                    .getHttpsCallable("publishListing")
+                    .call(
+                        mapOf(
+                            "category" to "cargo",
+                            "listingId" to docId,
+                            "listingData" to listingData
+                        )
+                    ).await()
                 notifyOwnerAboutImmediateTruckMatches(uid, createdCargo)
             }
             Result.success(Unit)
