@@ -31,6 +31,7 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
@@ -574,13 +575,15 @@ class FirestoreMarketplaceRepository(
                 val createdListing = listing.copy(id = docId, ownerId = uid, isSample = false)
                 val listingData = FirestoreMappers.truckToCreateMap(createdListing, uid)
                     .filterKeys { it != "createdAt" && it != "updatedAt" }
+                val installationId = FirebaseInstallations.getInstance().id.await()
                 FirebaseFunctions.getInstance()
                     .getHttpsCallable("publishListing")
                     .call(
                         mapOf(
                             "category" to "truck",
                             "listingId" to docId,
-                            "listingData" to listingData
+                            "listingData" to listingData,
+                            "installationId" to installationId
                         )
                     ).await()
                 notifyOwnerAboutImmediateCargoMatches(uid, createdListing)
@@ -611,13 +614,15 @@ class FirestoreMarketplaceRepository(
                 val createdCargo = request.copy(id = docId, ownerId = uid, isSample = false)
                 val listingData = FirestoreMappers.cargoToCreateMap(createdCargo, uid)
                     .filterKeys { it != "createdAt" && it != "updatedAt" }
+                val installationId = FirebaseInstallations.getInstance().id.await()
                 FirebaseFunctions.getInstance()
                     .getHttpsCallable("publishListing")
                     .call(
                         mapOf(
                             "category" to "cargo",
                             "listingId" to docId,
-                            "listingData" to listingData
+                            "listingData" to listingData,
+                            "installationId" to installationId
                         )
                     ).await()
                 notifyOwnerAboutImmediateTruckMatches(uid, createdCargo)
