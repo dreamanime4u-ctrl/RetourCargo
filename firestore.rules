@@ -29,10 +29,9 @@ service cloud.firestore {
     }
 
     function isAccountNotSuspended() {
-      return isSignedIn() && (
-        !exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status != 'SUSPENDED'
-      );
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'ACTIVE';
     }
 
     function isValidTimestamp(ts) {
@@ -111,7 +110,7 @@ service cloud.firestore {
         isValidCityMap(data.pickupCity) &&
         isValidCityMap(data.destinationCity) &&
         data.pickupCity.id != data.destinationCity.id &&
-        data.cargoType in ['pallets', 'food', 'agricultural', 'construction', 'furniture', 'textiles', 'industrial', 'general'] &&
+        data.cargoType in ['pallets', 'food', 'agricultural', 'construction', 'furniture', 'textiles', 'industrial', 'general', 'other'] &&
         data.cargoDescriptionAr is string && data.cargoDescriptionAr.size() <= 1000 &&
         data.cargoDescriptionFr is string && data.cargoDescriptionFr.size() <= 1000 &&
         data.weightValue is number &&
@@ -208,7 +207,9 @@ service cloud.firestore {
         incoming().status == existing().status &&
         incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'companyName', 'phoneNumber', 'email', 'homeCity', 'role', 'fcmToken', 'updatedAt']);
 
-      allow delete: if isOwner(userId) && isValidId(userId);
+      // Profile deletion is backend-only through the account deletion callable.
+      // This prevents a suspended user from deleting and recreating an ACTIVE profile.
+      allow delete: if false;
 
       match /favorites/{listingId} {
         allow get: if isOwner(userId) && isValidId(listingId);
@@ -267,15 +268,8 @@ service cloud.firestore {
         resource.data.ownerId == request.auth.uid
       );
 
-      allow create: if isSignedIn() &&
-        isValidId(listingId) &&
-        incoming().ownerId == request.auth.uid &&
-        incoming().status == 'active' &&
-        incoming().keys().hasAll(['ownerId', 'departureCity', 'destinationCity', 'travelDateIso', 'truckType', 'availableCapacityTons', 'acceptedCargoTypes', 'priceNegotiable', 'driverName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['ownerId', 'departureCity', 'destinationCity', 'travelDateIso', 'truckType', 'availableCapacityTons', 'acceptedCargoTypes', 'availableSpaceDescription', 'askingPriceMad', 'priceNegotiable', 'additionalInfoAr', 'additionalInfoFr', 'driverName', 'companyName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
-        isValidTruckListing(incoming()) &&
-        isValidMoroccanPhone(incoming().phoneNumber) &&
-        isAccountNotSuspended();
+      // New listings are created only by the trusted publishListing callable.
+      allow create: if false;
 
       allow update: if isSignedIn() &&
         isValidId(listingId) &&
@@ -305,15 +299,8 @@ service cloud.firestore {
         resource.data.ownerId == request.auth.uid
       );
 
-      allow create: if isSignedIn() &&
-        isValidId(requestId) &&
-        incoming().ownerId == request.auth.uid &&
-        incoming().status == 'active' &&
-        incoming().keys().hasAll(['ownerId', 'pickupCity', 'destinationCity', 'cargoType', 'cargoDescriptionAr', 'cargoDescriptionFr', 'weightValue', 'weightUnit', 'dimensionsOrVolume', 'preferredPickupDateIso', 'preferredDeliveryDateIso', 'priceNegotiable', 'ownerName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['ownerId', 'pickupCity', 'destinationCity', 'cargoType', 'cargoDescriptionAr', 'cargoDescriptionFr', 'weightValue', 'weightUnit', 'dimensionsOrVolume', 'preferredPickupDateIso', 'preferredDeliveryDateIso', 'budgetMad', 'priceNegotiable', 'ownerName', 'companyName', 'phoneNumber', 'status', 'createdAt', 'updatedAt']) &&
-        isValidCargoRequest(incoming()) &&
-        isValidMoroccanPhone(incoming().phoneNumber) &&
-        isAccountNotSuspended();
+      // New requests are created only by the trusted publishListing callable.
+      allow create: if false;
 
       allow update: if isSignedIn() &&
         isValidId(requestId) &&
