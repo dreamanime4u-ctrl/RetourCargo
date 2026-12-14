@@ -507,7 +507,7 @@ function validateNewListing(category: string, value: unknown, uid: string): Reco
 
   if (category === "truck") {
     const truckTypes = ["small_delivery", "medium_truck", "large_truck", "semi_trailer", "refrigerated", "flatbed", "other"];
-    const cargoTypes = ["pallets", "food", "agricultural", "construction", "furniture", "textiles", "industrial", "general"];
+    const cargoTypes = ["pallets", "food", "agricultural", "construction", "furniture", "textiles", "industrial", "general", "other"];
     if (
       !isValidCityPayload(value.departureCity) || !isValidCityPayload(value.destinationCity) ||
       value.departureCity.id === value.destinationCity.id ||
@@ -571,6 +571,9 @@ export const publishListing = onCall(async (request) => {
   }
 
   const listingData = validateNewListing(category, request.data?.listingData, uid);
+  const installationId = request.data?.installationId;
+  const validInstallationId = typeof installationId === "string" &&
+    /^[a-zA-Z0-9_-]{10,160}$/.test(installationId);
   const userRef = db.collection("users").doc(uid);
   const limitRef = db.collection("listing_publish_limits").doc(uid);
   const collectionName = category === "truck" ? "truck_listings" : "cargo_requests";
@@ -618,6 +621,19 @@ export const publishListing = onCall(async (request) => {
       verifiedAtPublish: verified,
       updatedAt: serverNow,
     }, { merge: true });
+
+    if (validInstallationId) {
+      const activityRef = db.collection("installation_account_activity")
+        .doc(`${installationId}_${uid}`);
+      transaction.set(activityRef, {
+        installationId,
+        userId: uid,
+        lastSeenAt: serverNow,
+        lastPublishAt: serverNow,
+        lastListingId: listingId,
+        lastCategory: category,
+      }, { merge: true });
+    }
 
     return { published: true, listingId, category, verified };
   });
